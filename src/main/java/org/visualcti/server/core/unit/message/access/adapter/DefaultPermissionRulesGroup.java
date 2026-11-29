@@ -95,9 +95,8 @@ public class DefaultPermissionRulesGroup implements PermissionsGroup {
                     continue;
                 }
                 // analyzing the xml-item
-                if (item instanceof Element
-                        && Objects.equals(AccessPermissions.ROOT_ELEMENT_NAME, ((Element) item).getName())
-                ) {
+                final String rootElementName = AccessPermissions.ROOT_ELEMENT_NAME;
+                if (item instanceof Element && Objects.equals(rootElementName, ((Element) item).getName())) {
                     // processing xml-element
                     final DefaultPermissionsRule rule = new DefaultPermissionsRule();
                     rule.setXML((Element) item);
@@ -141,6 +140,10 @@ public class DefaultPermissionRulesGroup implements PermissionsGroup {
     @Override
     public String getDescription() {
         return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
     }
 
     @Override

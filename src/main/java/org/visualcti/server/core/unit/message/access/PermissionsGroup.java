@@ -62,7 +62,6 @@ public interface PermissionsGroup extends XmlAware {
     String ROOT_ELEMENT_NAME = "filter";
     String DEFAULT_TYPE_ATTRIBUTE_NAME = "default";
 
-
     @Override
     default String getRootElementName() {
         return ROOT_ELEMENT_NAME;
@@ -84,7 +83,6 @@ public interface PermissionsGroup extends XmlAware {
                 rootXml.addContent(new Comment(rule.getDescription()));
             }
             rootXml.addContent(rule.getXML());
-
         });
         return rootXml.setAttribute(DEFAULT_TYPE_ATTRIBUTE_NAME, defaultType().type());
     }
@@ -119,7 +117,7 @@ public interface PermissionsGroup extends XmlAware {
      * <acessor>
      * To get the rules(messages processing permissions) associated with the filter
      *
-     * @return allow errors flag value
+     * @return stream of associated rules
      * @see Stream
      * @see AccessPermissions
      */

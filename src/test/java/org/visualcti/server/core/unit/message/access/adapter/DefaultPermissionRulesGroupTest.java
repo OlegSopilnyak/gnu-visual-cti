@@ -71,7 +71,7 @@ public class DefaultPermissionRulesGroupTest {
 
     @Before
     public void setUp() throws Exception {
-        rulesGroup = spy(new DefaultPermissionRulesGroup(){});
+        rulesGroup = spy(new DefaultPermissionRulesGroup());
     }
 
     @Test
@@ -91,7 +91,7 @@ public class DefaultPermissionRulesGroupTest {
     @Test
     public void shouldGetDefaultPermission() {
         // preparing test data
-        DefaultPermissionRulesGroup pureFilter = new DefaultPermissionRulesGroup(){};
+        DefaultPermissionRulesGroup pureFilter = new DefaultPermissionRulesGroup();
         assertThat(pureFilter.defaultPermission().isPermitted()).isFalse();
         pureFilter.setDefaultType(AccessType.ALLOWED);
 
@@ -187,7 +187,7 @@ public class DefaultPermissionRulesGroupTest {
         ServerCommandRequest toCheck = mock(ServerCommandRequest.class);
         doReturn("test/command").when(toCheck).getUnitPath();
         doReturn(MessageFamilyType.SET).when(toCheck).getFamilyType();
-        DefaultPermissionRulesGroup pureFilter = new DefaultPermissionRulesGroup(){};
+        DefaultPermissionRulesGroup pureFilter = new DefaultPermissionRulesGroup();
         assertThat(pureFilter.defaultPermission().isPermitted()).isFalse();
         pureFilter.setDefaultType(AccessType.ALLOWED);
         assertThat(pureFilter.rules().toArray()).isEmpty();
