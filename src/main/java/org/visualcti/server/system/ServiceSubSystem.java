@@ -44,6 +44,7 @@ import static org.visualcti.server.core.unit.ServerUnit.UNIT_TYPE_PACKAGE;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import org.jdom.Comment;
 import org.jdom.DataConversionException;
 import org.jdom.Element;
@@ -262,8 +263,12 @@ public class ServiceSubSystem implements SubSystem {
 
         @Override
         public void setXML(final Element xml) throws IOException, DataConversionException, NumberFormatException, NullPointerException {
-            master.fromXml(xml.getChild(MASTER_SERVICE_ROOT_NAME));
-            basic.fromXml(xml.getChild(BASIC_SERVICE_ROOT_NAME));
+            if (Objects.equals(xml.getName(), getRootElementName())) {
+                master.fromXml(xml.getChild(MASTER_SERVICE_ROOT_NAME));
+                basic.fromXml(xml.getChild(BASIC_SERVICE_ROOT_NAME));
+            } else {
+                throw new IOException("Invalid XML element name: " + xml.getName());
+            }
         }
 
         boolean isValid() {

@@ -47,6 +47,7 @@ import java.io.Serializable;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Predicate;
 import org.jdom.DataConversionException;
 import org.jdom.Document;
 import org.jdom.Element;
@@ -66,6 +67,8 @@ import org.visualcti.util.Tools;
  * @version 3.01
  */
 public interface XmlAware extends Serializable {
+    // predicate to check if string is empty
+    Predicate<String> isEmpty = value -> value == null || value.trim().isEmpty();
     /**
      * <tester>
      * To check is string empty

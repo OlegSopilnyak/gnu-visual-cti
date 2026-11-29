@@ -37,6 +37,8 @@ Fax number: 217-356-3356
 */
 package org.visualcti.server.core.unit.message;
 
+import java.util.stream.Stream;
+
 /**
  * <p>Title: Visual CTI Java Telephony Server</p>
  * <p>Description: VisualCTI Applications Server,<br>
@@ -45,15 +47,15 @@ package org.visualcti.server.core.unit.message;
  * <p>Company: Prominic Ukraine Co.</p>
  *
  * @author Sopilnyak Oleg
- * @version 3.01
+ * @version 3.2
  */
 public enum MessageFamilyType {
     ERROR(-1, "The error detected in the Unit"),
-    STOP(0, "Stopping Unit Action Event and Command"),
-    START(1, "Starting Unit Action Event and Command"),
-    STATE(2, "Get Current State of the Unit Command Type"),
-    GET(3, "Get Data from the Unit Command Type"),
-    SET(4, "Set Data to the Unit Command Type");
+    STOP(0x01, "Stopping Unit Action Event and Command"),
+    START(0x02, "Starting Unit Action Event and Command"),
+    STATE(0x04, "Get Current State of the Unit Command Type"),
+    GET(0x08, "Get Data from the Unit Command Type"),
+    SET(0x10, "Set Data to the Unit Command Type");
     // the ID of event type
     public final int ID;
     // the description of event type
@@ -64,6 +66,9 @@ public enum MessageFamilyType {
         this.description = description;
     }
 
+    public String getDescription() {
+        return description;
+    }
 
     /**
      * <builder>
@@ -72,15 +77,9 @@ public enum MessageFamilyType {
      * @param input ID of the message family ID as integer
      * @return exists type instance or null if not found
      */
-    public static MessageFamilyType of(int input) {
-        for (final MessageFamilyType familyType : MessageFamilyType.values()) {
-            if (familyType.ID == input) {
-                return familyType;
-            }
-        }
-        return null;
+    public static MessageFamilyType of(final int input) {
+        return Stream.of(values()).filter(type -> type.ID == input).findFirst().orElse(null);
     }
-
 
     /**
      * <builder>
@@ -89,12 +88,7 @@ public enum MessageFamilyType {
      * @param input the name of the message family type as string
      * @return exists type instance or null if not found
      */
-    public static MessageFamilyType byName(String input) {
-        for (final MessageFamilyType messageType : MessageFamilyType.values()) {
-            if (messageType.name().equalsIgnoreCase(input)) {
-                return messageType;
-            }
-        }
-        return null;
+    public static MessageFamilyType of(final String input) {
+        return Stream.of(values()).filter(type -> type.name().equalsIgnoreCase(input)).findFirst().orElse(null);
     }
 }

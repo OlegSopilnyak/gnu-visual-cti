@@ -278,7 +278,7 @@ abstract class UnitMessageAdapter implements UnitMessage {
     @Override
     public void checkAndUpdateMessageType(final Element xml, final MessageFamilyType type) throws IOException {
         final String typeName = xml.getAttributeValue(BASE_MESSAGE_FAMILY_TYPE_ATTRIBUTE);
-        final MessageFamilyType messageType = MessageFamilyType.byName(typeName);
+        final MessageFamilyType messageType = MessageFamilyType.of(typeName);
         if (type != null && type != messageType) {
             Tools.error("Message family type '" + typeName + "' is invalid!");
             throw new IOException("Invalid message family type [" + typeName + "]");
