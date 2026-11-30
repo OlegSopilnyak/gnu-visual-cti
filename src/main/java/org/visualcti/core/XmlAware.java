@@ -47,6 +47,7 @@ import java.io.Serializable;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Predicate;
 import org.jdom.DataConversionException;
 import org.jdom.Document;
@@ -120,6 +121,19 @@ public interface XmlAware extends Serializable {
      */
     default void setXML(Element xml) throws IOException, DataConversionException, NumberFormatException, NullPointerException {
         throw new UnsupportedOperationException("Not supported yet. Should be override in child.");
+    }
+
+    /**
+     * <accessor>
+     * To get the value of attribute with the given name
+     *
+     * @param xml the xml-element to get attribute from
+     * @return the attribute's value
+     * @throws IOException if there is no attribute with the given name
+     */
+    static String attribute(final Element xml, final String attributeName) throws IOException {
+        return Optional.ofNullable(xml.getAttributeValue(attributeName))
+                .orElseThrow(() -> new IOException("Invalid the value of attribute with name: " + attributeName));
     }
 
     /**

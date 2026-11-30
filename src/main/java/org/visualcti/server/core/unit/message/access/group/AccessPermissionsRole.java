@@ -55,7 +55,7 @@ import org.visualcti.server.core.unit.message.access.PermissionsGroup;
  * @version 3.2
  * @see PermissionsGroup
  */
-public interface PermissionsRole extends XmlAware {
+public interface AccessPermissionsRole extends XmlAware {
     // The name of root configuration xml-element
     String ROOT_ELEMENT_NAME = "group";
     String ROLE_NAME_ATTRIBUTE_NAME = "name";

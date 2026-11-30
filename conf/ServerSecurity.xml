@@ -75,13 +75,12 @@ Fax number: 217-356-3356
         olegsopilnyak@yahoo.com
         <filter default="allowed">
             <!--Filter for Servers-->
-            <rule path="{Server}" type="allowed" error="true" event="stop|start|state" command="get|set"
-                  response="true">
+            <rule path="{Server}" type="allowed" error="true" event="stop|start|state" command="get|set" response="true">
                 <!--Permissible definition of a rule of a filter-->
             </rule>
         </filter>
     </user>
-    <user login="g" password="g" group="Guests" name="Jon Dow">
+    <user login="g" password="g" group="Guests" name="John Dow">
         JonDow@yahoo.com
         <filter default="denied">
             <!--Filter for Servers-->

@@ -42,28 +42,28 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.stream.Stream;
 import org.jdom.DataConversionException;
 import org.jdom.Element;
+import org.visualcti.core.XmlAware;
 import org.visualcti.server.core.unit.message.access.PermissionsGroup;
 import org.visualcti.server.core.unit.message.access.adapter.DefaultPermissionRulesGroup;
-import org.visualcti.server.core.unit.message.access.group.PermissionsRole;
+import org.visualcti.server.core.unit.message.access.group.AccessPermissionsRole;
 
 /**
  * <permisions>
  * <p>Title: Visual CTI Java Telephony Server</p>
  * <p>Description: VisualCTI Applications Server,<br>
- * Access:The declaration of the permissions roles for the server unit's messages processing</p>
+ * Access:Implementation:The declaration of the permissions roles for the server unit's messages processing</p>
  * <p>Copyright: Copyright (c) 2002 Prominic Technologies, Inc. & Prominic Ukraine Co.</p>
  * <p>Company: Prominic Ukraine Co.</p>
  *
  * @author Sopilnyak Oleg
  * @version 3.2
- * @see PermissionsRole
+ * @see AccessPermissionsRole
  */
 @SuppressWarnings("unchecked")
-public class DefaultPermissionsRole implements PermissionsRole {
+public class DefaultPermissionsRole implements AccessPermissionsRole {
     private String name = "Unknown";
     private String description = "";
     private final Collection<PermissionsGroup> permissionsGroups = new ArrayList<>();
@@ -84,7 +84,7 @@ public class DefaultPermissionsRole implements PermissionsRole {
             throws IOException, DataConversionException, NumberFormatException, NullPointerException {
         if (Objects.equals(xml.getName(), getRootElementName())) {
             // setting up group's name
-            this.name = attribute(xml);
+            this.name = XmlAware.attribute(xml, ROLE_NAME_ATTRIBUTE_NAME);
             this.description = xml.getText().trim();
             // adding message access groups of rules and descriptions of ones
             permissionsGroups.clear();
@@ -145,11 +145,5 @@ public class DefaultPermissionsRole implements PermissionsRole {
 
     public void addPermissionsGroup(final PermissionsGroup permissionsGroup) {
         permissionsGroups.add(permissionsGroup);
-    }
-
-    /// private methods
-    private static String attribute(final Element xml) throws IOException {
-        return Optional.ofNullable(xml.getAttributeValue(ROLE_NAME_ATTRIBUTE_NAME))
-                .orElseThrow(() -> new IOException("Invalid XML attribute name: " + ROLE_NAME_ATTRIBUTE_NAME));
     }
 }

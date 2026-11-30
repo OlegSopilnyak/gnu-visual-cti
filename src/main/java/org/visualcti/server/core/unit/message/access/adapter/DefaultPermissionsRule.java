@@ -46,6 +46,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jdom.DataConversionException;
 import org.jdom.Element;
+import org.visualcti.core.XmlAware;
 import org.visualcti.server.core.unit.message.MessageFamilyType;
 import org.visualcti.server.core.unit.message.access.AccessPermissions;
 import org.visualcti.server.core.unit.message.access.AccessType;
@@ -87,12 +88,12 @@ public class DefaultPermissionsRule implements AccessPermissions {
             throws IOException, DataConversionException, NumberFormatException, NullPointerException
     {
         if (Objects.equals(xml.getName(), getRootElementName())) {
-            unitPath = attribute(xml, RULE_PATH_ATTRIBUTE_NAME);
-            type = accessType(attribute(xml, RULE_TYPE_ATTRIBUTE_NAME));
-            needResponse = Boolean.parseBoolean(attribute(xml, RULE_RESPONSE_ATTRIBUTE_NAME));
-            usedCommandTypes = messageTypes(attribute(xml, RULE_COMMANDS_ATTRIBUTE_NAME));
-            acceptError = Boolean.parseBoolean(attribute(xml, RULE_ERROR_ATTRIBUTE_NAME));
-            usedEventTypes = messageTypes(attribute(xml, RULE_EVENTS_ATTRIBUTE_NAME));
+            unitPath = XmlAware.attribute(xml, RULE_PATH_ATTRIBUTE_NAME);
+            type = accessType(XmlAware.attribute(xml, RULE_TYPE_ATTRIBUTE_NAME));
+            needResponse = Boolean.parseBoolean(XmlAware.attribute(xml, RULE_RESPONSE_ATTRIBUTE_NAME));
+            usedCommandTypes = messageTypes(XmlAware.attribute(xml, RULE_COMMANDS_ATTRIBUTE_NAME));
+            acceptError = Boolean.parseBoolean(XmlAware.attribute(xml, RULE_ERROR_ATTRIBUTE_NAME));
+            usedEventTypes = messageTypes(XmlAware.attribute(xml, RULE_EVENTS_ATTRIBUTE_NAME));
         } else {
             throw new IOException("Invalid XML element name: " + xml.getName());
         }
@@ -166,11 +167,6 @@ public class DefaultPermissionsRule implements AccessPermissions {
     }
 
     /// private methods
-    private static String attribute(final Element xml, final String attributeName) throws IOException {
-        return Optional.ofNullable(xml.getAttributeValue(attributeName))
-                .orElseThrow(() -> new IOException("Invalid XML attribute name: " + attributeName));
-    }
-
     private static AccessType accessType(final String type) throws IOException {
         return Optional.ofNullable(AccessType.of(type))
                 .orElseThrow(() -> new IOException("Invalid AccessType value : " + type));

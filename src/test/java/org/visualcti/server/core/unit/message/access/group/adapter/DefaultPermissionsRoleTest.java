@@ -160,7 +160,6 @@ public class DefaultPermissionsRoleTest {
         Element xml = role.load(new ByteArrayInputStream(configurationXml.getBytes()));
         assertThat(role.getName()).isEqualTo("Unknown");
         assertThat(role.getDescription()).isEmpty();
-//        assertThat(role.getDescription()).isEqualTo("Users group, which has permissions to control the whole server");
         assertThat(role.filters().count()).isZero();
         // configure the message access rule
         String ruleUnitPath = "test.*";

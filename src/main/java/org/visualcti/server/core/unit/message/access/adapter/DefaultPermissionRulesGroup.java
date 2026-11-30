@@ -47,6 +47,7 @@ import org.jdom.Comment;
 import org.jdom.DataConversionException;
 import org.jdom.Element;
 import org.jdom.Text;
+import org.visualcti.core.XmlAware;
 import org.visualcti.server.core.unit.message.access.AccessPermissions;
 import org.visualcti.server.core.unit.message.access.AccessType;
 import org.visualcti.server.core.unit.message.access.PermissionsGroup;
@@ -85,7 +86,7 @@ public class DefaultPermissionRulesGroup implements PermissionsGroup {
             throws IOException, DataConversionException, NumberFormatException, NullPointerException {
         if (Objects.equals(xml.getName(), getRootElementName())) {
             // setting up default access type
-            defaultAccessType = accessType(attribute(xml));
+            defaultAccessType = accessType(XmlAware.attribute(xml, PermissionsGroup.DEFAULT_TYPE_ATTRIBUTE_NAME));
             // adding message access rules and descriptions of ones
             StringBuilder ruleDescription = new StringBuilder();
             permissions.clear();
@@ -156,11 +157,6 @@ public class DefaultPermissionRulesGroup implements PermissionsGroup {
     }
 
     /// private methods
-    private static String attribute(final Element xml) throws IOException {
-        return Optional.ofNullable(xml.getAttributeValue(PermissionsGroup.DEFAULT_TYPE_ATTRIBUTE_NAME))
-                .orElseThrow(() -> new IOException("Invalid XML attribute name: " + PermissionsGroup.DEFAULT_TYPE_ATTRIBUTE_NAME));
-    }
-
     private static AccessType accessType(final String type) throws IOException {
         return Optional.ofNullable(AccessType.of(type))
                 .orElseThrow(() -> new IOException("Invalid AccessType value : " + type));
