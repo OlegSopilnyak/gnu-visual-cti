@@ -92,10 +92,10 @@ public interface PermissionsGroup extends XmlAware {
      * To get the type of access to the unit's features by default
      *
      * @return the type of the access
-     * @see AccessType
+     * @see AccessRuleType
      * @see #DEFAULT_TYPE_ATTRIBUTE_NAME
      */
-    AccessType defaultType();
+    AccessRuleType defaultType();
 
     /**
      * <acessor>
@@ -103,7 +103,7 @@ public interface PermissionsGroup extends XmlAware {
      *
      * @return the default access permissions
      */
-    AccessPermissions defaultPermission();
+    AccessPermissionsRule defaultPermission();
 
     /**
      * <acessor>
@@ -119,9 +119,9 @@ public interface PermissionsGroup extends XmlAware {
      *
      * @return stream of associated rules
      * @see Stream
-     * @see AccessPermissions
+     * @see AccessPermissionsRule
      */
-    Stream<AccessPermissions> rules();
+    Stream<AccessPermissionsRule> rules();
 
     /**
      * <acessor>
@@ -131,7 +131,8 @@ public interface PermissionsGroup extends XmlAware {
      * @return true if the message is permitted, false otherwise
      */
     default boolean isPermitted(final UnitMessage message) {
-        return rules().filter(rule -> rule.isApplicableFor(message)).map(AccessPermissions::isPermitted)
-                .findFirst().orElseGet(() -> defaultPermission().isPermitted());
+        return rules().filter(rule -> rule.isObeyingFor(message))
+                .map(rule -> rule.isPermitted(message)).findFirst()
+                .orElseGet(() -> defaultPermission().isAllowed());
     }
 }

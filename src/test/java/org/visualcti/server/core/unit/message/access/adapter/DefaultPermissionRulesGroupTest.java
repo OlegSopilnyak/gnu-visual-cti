@@ -39,6 +39,7 @@ package org.visualcti.server.core.unit.message.access.adapter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -54,9 +55,9 @@ import org.jdom.Element;
 import org.junit.Before;
 import org.junit.Test;
 import org.visualcti.server.core.unit.message.MessageFamilyType;
-import org.visualcti.server.core.unit.message.UnitMessage;
-import org.visualcti.server.core.unit.message.access.AccessPermissions;
-import org.visualcti.server.core.unit.message.access.AccessType;
+import org.visualcti.server.core.unit.message.access.AccessPermissionsRule;
+import org.visualcti.server.core.unit.message.access.AccessRuleType;
+import org.visualcti.server.core.unit.message.action.UnitActionEvent;
 import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
 
 public class DefaultPermissionRulesGroupTest {
@@ -77,26 +78,26 @@ public class DefaultPermissionRulesGroupTest {
     @Test
     public void shouldGetDefaultAccessType() {
         // preparing test data
-        assertThat(rulesGroup.defaultType()).isSameAs(AccessType.DENIED);
-        rulesGroup.setDefaultType(AccessType.ALLOWED);
+        assertThat(rulesGroup.defaultType()).isSameAs(AccessRuleType.DENIED);
+        rulesGroup.setDefaultType(AccessRuleType.ALLOWED);
 
         // acting
-        AccessType type = rulesGroup.defaultType();
+        AccessRuleType type = rulesGroup.defaultType();
 
         // check results
-        assertThat(type).isSameAs(AccessType.ALLOWED);
-        assertThat(rulesGroup.defaultType()).isEqualTo(AccessType.ALLOWED);
+        assertThat(type).isSameAs(AccessRuleType.ALLOWED);
+        assertThat(rulesGroup.defaultType()).isEqualTo(AccessRuleType.ALLOWED);
     }
 
     @Test
     public void shouldGetDefaultPermission() {
         // preparing test data
         DefaultPermissionRulesGroup pureFilter = new DefaultPermissionRulesGroup();
-        assertThat(pureFilter.defaultPermission().isPermitted()).isFalse();
-        pureFilter.setDefaultType(AccessType.ALLOWED);
+        assertThat(pureFilter.defaultPermission().isAllowed()).isFalse();
+        pureFilter.setDefaultType(AccessRuleType.ALLOWED);
 
         // acting
-        boolean permitted = pureFilter.defaultPermission().isPermitted();
+        boolean permitted = pureFilter.defaultPermission().isAllowed();
 
         // check results
         assertThat(permitted).isTrue();
@@ -106,29 +107,34 @@ public class DefaultPermissionRulesGroupTest {
     public void shouldGetRules() {
         // preparing test data
         assertThat(rulesGroup.rules().toArray()).isEmpty();
-        AccessPermissions rule = spy(new DefaultPermissionsRule());
+        AccessPermissionsRule rule = spy(new DefaultPermissionsRule());
         rulesGroup.addPermission(rule);
 
         // acting
-        Stream<AccessPermissions> rules = rulesGroup.rules();
+        Stream<AccessPermissionsRule> rules = rulesGroup.rules();
 
         // check results
         assertThat(rules.toArray()).containsExactly(rule);
     }
 
     @Test
-    public void shouldBePermitted_EventMessage() {
+    public void shouldBePermitted_Message_RuleWorks() {
         // preparing test data
+        String ruleUnitPath = "test";
+        String messageUnitPath = "test/UnitPath";
+        MessageFamilyType messageType = MessageFamilyType.SET;
+        MessageFamilyType ruleMessageType = MessageFamilyType.SET;
+        AccessRuleType ruleType = AccessRuleType.ALLOWED;
         // preparing message to test
-        UnitMessage toCheck = mock(UnitMessage.class);
-        doReturn("testUnitPath").when(toCheck).getUnitPath();
-        doReturn(MessageFamilyType.SET).when(toCheck).getFamilyType();
+        UnitActionEvent toCheck = mock(UnitActionEvent.class);
+        doCallRealMethod().when(toCheck).getMessageType();
+        doReturn(messageUnitPath).when(toCheck).getUnitPath();
+        doReturn(messageType).when(toCheck).getFamilyType();
         // configure the message access rule
-        String ruleUnitPath = "test.*";
         DefaultPermissionsRule rule = spy(new DefaultPermissionsRule());
+        rule.setType(ruleType);
         rule.setRuleUnitPath(ruleUnitPath);
-        rule.addEventType(MessageFamilyType.SET);
-        rule.setType(AccessType.ALLOWED);
+        rule.addEventType(ruleMessageType);
         // adding rule to the group
         assertThat(rulesGroup.rules().toArray()).isEmpty();
         rulesGroup.addPermission(rule);
@@ -139,13 +145,53 @@ public class DefaultPermissionRulesGroupTest {
 
         // check the behavior
         verify(rulesGroup).rules();
-        verify(rule).isApplicableFor(toCheck);
+        verify(rule).isObeyingFor(toCheck);
+        verify(rule).isPermitted(toCheck);
         verify(rule).usedEventTypes();
         verify(rule, never()).usedCommandTypes();
-        verify(rule).isPermitted();
+        verify(rule).isAllowed();
         verify(rulesGroup, never()).defaultPermission();
         // check results
         assertThat(permitted).isTrue();
+    }
+
+    @Test
+    public void shouldBePermitted_Event_RuleAllowedWorks() {
+        // preparing test data
+        String ruleUnitPath = "test";
+        String messageUnitPath = "test/UnitPath";
+        MessageFamilyType messageType = MessageFamilyType.SET;
+        MessageFamilyType ruleMessageType = MessageFamilyType.GET;
+        AccessRuleType ruleType = AccessRuleType.DENIED;
+        // preparing message to test
+        UnitActionEvent toCheck = mock(UnitActionEvent.class);
+        doCallRealMethod().when(toCheck).getMessageType();
+        doReturn(messageUnitPath).when(toCheck).getUnitPath();
+        doReturn(messageType).when(toCheck).getFamilyType();
+        // configure the message access rule
+        DefaultPermissionsRule rule = spy(new DefaultPermissionsRule());
+        rule.setType(ruleType);
+        rule.setRuleUnitPath(ruleUnitPath);
+        rule.addEventType(ruleMessageType);
+        // adding rule to the group
+        assertThat(rulesGroup.rules().toArray()).isEmpty();
+        rulesGroup.addPermission(rule);
+        assertThat(rule.isAllowed()).isFalse();
+        reset(rulesGroup, rule);
+
+        // acting
+        boolean permitted = rulesGroup.isPermitted(toCheck);
+
+        // check the behavior
+        verify(rulesGroup).rules();
+        verify(rule).isObeyingFor(toCheck);
+        verify(rule).isPermitted(toCheck);
+        verify(rule).usedEventTypes();
+        verify(rule, never()).usedCommandTypes();
+        verify(rule, never()).isAllowed();
+        verify(rulesGroup, never()).defaultPermission();
+        // check results
+        assertThat(permitted).isFalse();
     }
 
     @Test
@@ -153,14 +199,15 @@ public class DefaultPermissionRulesGroupTest {
         // preparing test data
         // preparing message to test
         ServerCommandRequest toCheck = mock(ServerCommandRequest.class);
+        doCallRealMethod().when(toCheck).getMessageType();
         doReturn("test/command").when(toCheck).getUnitPath();
         doReturn(MessageFamilyType.SET).when(toCheck).getFamilyType();
         // configure the message access rule
-        String ruleUnitPath = "test.*";
+        String ruleUnitPath = "test";
         DefaultPermissionsRule rule = spy(new DefaultPermissionsRule());
         rule.setRuleUnitPath(ruleUnitPath);
         rule.addCommandType(MessageFamilyType.SET);
-        rule.setType(AccessType.ALLOWED);
+        rule.setType(AccessRuleType.ALLOWED);
         // adding rule to the group
         assertThat(rulesGroup.rules().toArray()).isEmpty();
         rulesGroup.addPermission(rule);
@@ -171,10 +218,11 @@ public class DefaultPermissionRulesGroupTest {
 
         // check the behavior
         verify(rulesGroup).rules();
-        verify(rule).isApplicableFor(toCheck);
+        verify(rule).isObeyingFor(toCheck);
+        verify(rule).isPermitted(toCheck);
         verify(rule, never()).usedEventTypes();
         verify(rule).usedCommandTypes();
-        verify(rule).isPermitted();
+        verify(rule).isAllowed();
         verify(rulesGroup, never()).defaultPermission();
         // check results
         assertThat(permitted).isTrue();
@@ -183,13 +231,16 @@ public class DefaultPermissionRulesGroupTest {
     @Test
     public void shouldBePermitted_NoRules() {
         // preparing test data
+        String messageUnitPath = "test/command";
+        MessageFamilyType messageType = MessageFamilyType.SET;
+        AccessRuleType defaultRuleType = AccessRuleType.ALLOWED;
         // preparing message to test
         ServerCommandRequest toCheck = mock(ServerCommandRequest.class);
-        doReturn("test/command").when(toCheck).getUnitPath();
-        doReturn(MessageFamilyType.SET).when(toCheck).getFamilyType();
+        doReturn(messageUnitPath).when(toCheck).getUnitPath();
+        doReturn(messageType).when(toCheck).getFamilyType();
         DefaultPermissionRulesGroup pureFilter = new DefaultPermissionRulesGroup();
-        assertThat(pureFilter.defaultPermission().isPermitted()).isFalse();
-        pureFilter.setDefaultType(AccessType.ALLOWED);
+        assertThat(pureFilter.defaultPermission().isAllowed()).isFalse();
+        pureFilter.setDefaultType(defaultRuleType);
         assertThat(pureFilter.rules().toArray()).isEmpty();
 
         // acting
@@ -203,31 +254,40 @@ public class DefaultPermissionRulesGroupTest {
     @Test
     public void shouldBePermitted_NotByRuleButDefault() {
         // preparing test data
+        String ruleUnitPath = "rule-test";
+        String messageUnitPath = "test/command";
+        MessageFamilyType messageType = MessageFamilyType.GET;
         // preparing message to test
         ServerCommandRequest toCheck = mock(ServerCommandRequest.class);
-        doReturn("test/command").when(toCheck).getUnitPath();
-        doReturn(MessageFamilyType.SET).when(toCheck).getFamilyType();
-        DefaultPermissionRulesGroup pureFilter = new DefaultPermissionRulesGroup();
-        assertThat(pureFilter.defaultPermission().isPermitted()).isFalse();
-        pureFilter.setDefaultType(AccessType.ALLOWED);
+        doCallRealMethod().when(toCheck).getMessageType();
+        doReturn(messageUnitPath).when(toCheck).getUnitPath();
+        doReturn(messageType).when(toCheck).getFamilyType();
+        assertThat(rulesGroup.defaultPermission().isAllowed()).isFalse();
         // configure the message access rule
-        String ruleUnitPath = "test.*";
         DefaultPermissionsRule rule = spy(new DefaultPermissionsRule());
         rule.setRuleUnitPath(ruleUnitPath);
         rule.addCommandType(MessageFamilyType.START);
         rule.addCommandType(MessageFamilyType.GET);
-        rule.setType(AccessType.ALLOWED);
-        // adding rule to the group
-        assertThat(pureFilter.rules().toArray()).isEmpty();
-        pureFilter.addPermission(rule);
-        assertThat(pureFilter.rules().toArray()).containsExactly(rule);
+        rule.setType(AccessRuleType.ALLOWED);
+        assertThat(rule.isObeyingFor(toCheck)).isFalse();
+        assertThat(rule.isPermitted(toCheck)).isTrue();
+        // adding rule to the group(filter)
+        assertThat(rulesGroup.rules().toArray()).isEmpty();
+        rulesGroup.addPermission(rule);
+        assertThat(rulesGroup.rules().toArray()).containsExactly(rule);
+        assertThat(rulesGroup.defaultPermission().isAllowed()).isFalse();
+        reset(rulesGroup, rule);
 
         // acting
-        boolean permitted = pureFilter.isPermitted(toCheck);
+        boolean permitted = rulesGroup.isPermitted(toCheck);
 
         // check the behavior
+        verify(rulesGroup).rules();
+        verify(rule).isObeyingFor(toCheck);
+        verify(rule, never()).isPermitted(toCheck);
+        verify(rulesGroup).defaultPermission();
         // check results
-        assertThat(permitted).isTrue();
+        assertThat(permitted).isFalse();
     }
 
     @Test
@@ -240,7 +300,7 @@ public class DefaultPermissionRulesGroupTest {
         rule.setDescription("test rule");
         rule.setAcceptError(true);
         rule.setNeedResponse(true);
-        rule.setType(AccessType.ALLOWED);
+        rule.setType(AccessRuleType.ALLOWED);
         rule.addEventType(MessageFamilyType.SET);
         rule.addEventType(MessageFamilyType.GET);
         rule.addCommandType(MessageFamilyType.START);
@@ -249,7 +309,7 @@ public class DefaultPermissionRulesGroupTest {
         // adding rule to the group
         assertThat(rulesGroup.rules().toArray()).isEmpty();
         rulesGroup.addPermission(rule);
-        rulesGroup.setDefaultType(AccessType.ALLOWED);
+        rulesGroup.setDefaultType(AccessRuleType.ALLOWED);
         reset(rulesGroup);
 
         // acting
@@ -271,7 +331,7 @@ public class DefaultPermissionRulesGroupTest {
         // preparing test data
         configurationXml = configurationXml.replace("%rule-description", "  <!--test rule1-->\n  <!--test rule2-->\n");
         Element xml = rulesGroup.load(new ByteArrayInputStream(configurationXml.getBytes()));
-        assertThat(rulesGroup.defaultType()).isEqualTo(AccessType.DENIED);
+        assertThat(rulesGroup.defaultType()).isEqualTo(AccessRuleType.DENIED);
         assertThat(rulesGroup.rules().count()).isZero();
         // configure the message access rule
         String ruleUnitPath = "test.*";
@@ -281,15 +341,15 @@ public class DefaultPermissionRulesGroupTest {
 
         // check the behavior
         // check results
-        assertThat(rulesGroup.defaultType()).isEqualTo(AccessType.ALLOWED);
+        assertThat(rulesGroup.defaultType()).isEqualTo(AccessRuleType.ALLOWED);
         assertThat(rulesGroup.rules().count()).isEqualTo(1);
-        AccessPermissions permissions = rulesGroup.rules().toArray(AccessPermissions[]::new)[0];
+        AccessPermissionsRule permissions = rulesGroup.rules().toArray(AccessPermissionsRule[]::new)[0];
         assertThat(permissions.getRuleUnitPath()).isEqualTo(ruleUnitPath);
         assertThat(permissions.getDescription()).isEqualTo("test rule1\ntest rule2");
         assertThat(permissions.isNeedResponse()).isTrue();
         assertThat(permissions.isAcceptError()).isTrue();
-        assertThat(permissions.isPermitted()).isTrue();
-        assertThat(permissions.getType()).isSameAs(AccessType.ALLOWED);
+        assertThat(permissions.isAllowed()).isTrue();
+        assertThat(permissions.getType()).isSameAs(AccessRuleType.ALLOWED);
         assertThat(permissions.usedEventTypes().toArray()).containsExactly(MessageFamilyType.SET, MessageFamilyType.GET);
         assertThat(permissions.usedCommandTypes().toArray()).containsExactly(MessageFamilyType.START, MessageFamilyType.STOP);
     }

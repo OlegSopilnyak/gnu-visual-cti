@@ -113,7 +113,7 @@ access to links factory name ("Console")
         */
         protected final void transportOpened(){transportWorks = true;}
         /**
-        Overrided Object.toString()
+        Overridden Object.toString()
         */
         public final String toString()
         {

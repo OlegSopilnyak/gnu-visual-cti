@@ -2,6 +2,7 @@ package org.visualcti.server.core.unit.message.access.group.adapter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -17,12 +18,12 @@ import org.jdom.Element;
 import org.junit.Before;
 import org.junit.Test;
 import org.visualcti.server.core.unit.message.MessageFamilyType;
-import org.visualcti.server.core.unit.message.UnitMessage;
-import org.visualcti.server.core.unit.message.access.AccessPermissions;
-import org.visualcti.server.core.unit.message.access.AccessType;
+import org.visualcti.server.core.unit.message.access.AccessPermissionsRule;
+import org.visualcti.server.core.unit.message.access.AccessRuleType;
 import org.visualcti.server.core.unit.message.access.PermissionsGroup;
 import org.visualcti.server.core.unit.message.access.adapter.DefaultPermissionRulesGroup;
 import org.visualcti.server.core.unit.message.access.adapter.DefaultPermissionsRule;
+import org.visualcti.server.core.unit.message.action.UnitActionEvent;
 
 public class DefaultPermissionsRoleTest {
     String configurationXml = "<group name=\"Testers\">\n" +
@@ -85,16 +86,19 @@ public class DefaultPermissionsRoleTest {
     @Test
     public void shouldBePermitted() {
         // preparing test data
+        String messageUnitPath = "test/UnitPath";
+        String ruleUnitPath = "test";
+        MessageFamilyType messageAction = MessageFamilyType.SET;
         // preparing message to test
-        UnitMessage toCheck = mock(UnitMessage.class);
-        doReturn("testUnitPath").when(toCheck).getUnitPath();
-        doReturn(MessageFamilyType.SET).when(toCheck).getFamilyType();
+        UnitActionEvent toCheck = mock(UnitActionEvent.class);
+        doCallRealMethod().when(toCheck).getMessageType();
+        doReturn(messageUnitPath).when(toCheck).getUnitPath();
+        doReturn(messageAction).when(toCheck).getFamilyType();
         // configure the message access rule
-        String ruleUnitPath = "test.*";
         DefaultPermissionsRule rule = spy(new DefaultPermissionsRule());
         rule.setRuleUnitPath(ruleUnitPath);
-        rule.addEventType(MessageFamilyType.SET);
-        rule.setType(AccessType.ALLOWED);
+        rule.addEventType(messageAction);
+        rule.setType(AccessRuleType.ALLOWED);
         DefaultPermissionRulesGroup filter = spy(new DefaultPermissionRulesGroup());
         filter.addPermission(rule);
         role.addPermissionsGroup(filter);
@@ -105,10 +109,11 @@ public class DefaultPermissionsRoleTest {
         // check the behavior
         verify(role).filters();
         verify(filter).rules();
-        verify(rule).isApplicableFor(toCheck);
+        verify(rule).isObeyingFor(toCheck);
+        verify(rule).isPermitted(toCheck);
         verify(rule).usedEventTypes();
         verify(rule, never()).usedCommandTypes();
-        verify(rule).isPermitted();
+        verify(rule).isAllowed();
         verify(filter, never()).defaultPermission();
         // check results
         assertThat(permitted).isTrue();
@@ -123,7 +128,7 @@ public class DefaultPermissionsRoleTest {
         rule.setDescription("test rule");
         rule.setAcceptError(true);
         rule.setNeedResponse(true);
-        rule.setType(AccessType.ALLOWED);
+        rule.setType(AccessRuleType.ALLOWED);
         rule.addEventType(MessageFamilyType.SET);
         rule.addEventType(MessageFamilyType.GET);
         rule.addCommandType(MessageFamilyType.START);
@@ -132,7 +137,7 @@ public class DefaultPermissionsRoleTest {
         // adding rule to the group
         DefaultPermissionRulesGroup filter = spy(new DefaultPermissionRulesGroup());
         filter.addPermission(rule);
-        filter.setDefaultType(AccessType.ALLOWED);
+        filter.setDefaultType(AccessRuleType.ALLOWED);
         role.addPermissionsGroup(filter);
         role.setName("Testers");
         role.setDescription("Users group, which has permissions to control the whole server");
@@ -172,13 +177,13 @@ public class DefaultPermissionsRoleTest {
         assertThat(role.getName()).isEqualTo("Testers");
         assertThat(role.getDescription()).isEqualTo("Users group, which has permissions to control the whole server");
         assertThat(role.filters().count()).isEqualTo(1);
-        AccessPermissions permissions = role.filters().toArray(PermissionsGroup[]::new)[0].rules().toArray(AccessPermissions[]::new)[0];
+        AccessPermissionsRule permissions = role.filters().toArray(PermissionsGroup[]::new)[0].rules().toArray(AccessPermissionsRule[]::new)[0];
         assertThat(permissions.getRuleUnitPath()).isEqualTo(ruleUnitPath);
         assertThat(permissions.getDescription()).isEqualTo("test rule");
         assertThat(permissions.isNeedResponse()).isTrue();
         assertThat(permissions.isAcceptError()).isTrue();
-        assertThat(permissions.isPermitted()).isTrue();
-        assertThat(permissions.getType()).isSameAs(AccessType.ALLOWED);
+        assertThat(permissions.isAllowed()).isTrue();
+        assertThat(permissions.getType()).isSameAs(AccessRuleType.ALLOWED);
         assertThat(permissions.usedEventTypes().toArray()).containsExactly(MessageFamilyType.SET, MessageFamilyType.GET);
         assertThat(permissions.usedCommandTypes().toArray()).containsExactly(MessageFamilyType.START, MessageFamilyType.STOP);
     }

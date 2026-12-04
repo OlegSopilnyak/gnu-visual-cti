@@ -48,8 +48,8 @@ import org.jdom.DataConversionException;
 import org.jdom.Element;
 import org.visualcti.core.XmlAware;
 import org.visualcti.server.core.unit.message.MessageFamilyType;
-import org.visualcti.server.core.unit.message.access.AccessPermissions;
-import org.visualcti.server.core.unit.message.access.AccessType;
+import org.visualcti.server.core.unit.message.access.AccessPermissionsRule;
+import org.visualcti.server.core.unit.message.access.AccessRuleType;
 
 /**
  * <permisions>
@@ -59,12 +59,12 @@ import org.visualcti.server.core.unit.message.access.AccessType;
  * <p>Copyright: Copyright (c) 2002 Prominic Technologies, Inc. & Prominic Ukraine Co.</p>
  * <p>Company: Prominic Ukraine Co.</p>
  *
- * @see AccessPermissions
+ * @see AccessPermissionsRule
  * @author Sopilnyak Oleg
  * @version 3.2
  */
-public class DefaultPermissionsRule implements AccessPermissions {
-    private AccessType type = AccessType.DENIED;
+public class DefaultPermissionsRule implements AccessPermissionsRule {
+    private AccessRuleType type = AccessRuleType.DENIED;
     private String unitPath = "none";
     private String description = "";
     private boolean needResponse = false;
@@ -100,7 +100,7 @@ public class DefaultPermissionsRule implements AccessPermissions {
     }
 
     @Override
-    public AccessType getType() {
+    public AccessRuleType getType() {
         return type;
     }
 
@@ -146,7 +146,7 @@ public class DefaultPermissionsRule implements AccessPermissions {
         }
     }
 
-    public void setType(AccessType type) {
+    public void setType(AccessRuleType type) {
         this.type = type;
     }
 
@@ -167,9 +167,9 @@ public class DefaultPermissionsRule implements AccessPermissions {
     }
 
     /// private methods
-    private static AccessType accessType(final String type) throws IOException {
-        return Optional.ofNullable(AccessType.of(type))
-                .orElseThrow(() -> new IOException("Invalid AccessType value : " + type));
+    private static AccessRuleType accessType(final String type) throws IOException {
+        return Optional.ofNullable(AccessRuleType.of(type))
+                .orElseThrow(() -> new IOException("Invalid AccessRuleType value : " + type));
     }
 
     private static Collection<MessageFamilyType> messageTypes(final String types) {

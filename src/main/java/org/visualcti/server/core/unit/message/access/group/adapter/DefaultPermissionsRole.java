@@ -38,16 +38,10 @@ Fax number: 217-356-3356
 package org.visualcti.server.core.unit.message.access.group.adapter;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
 import java.util.Objects;
-import java.util.stream.Stream;
 import org.jdom.DataConversionException;
 import org.jdom.Element;
 import org.visualcti.core.XmlAware;
-import org.visualcti.server.core.unit.message.access.PermissionsGroup;
-import org.visualcti.server.core.unit.message.access.adapter.DefaultPermissionRulesGroup;
 import org.visualcti.server.core.unit.message.access.group.AccessPermissionsRole;
 
 /**
@@ -62,11 +56,9 @@ import org.visualcti.server.core.unit.message.access.group.AccessPermissionsRole
  * @version 3.2
  * @see AccessPermissionsRole
  */
-@SuppressWarnings("unchecked")
-public class DefaultPermissionsRole implements AccessPermissionsRole {
+public class DefaultPermissionsRole extends AbstractPermissionsFilters implements AccessPermissionsRole {
     private String name = "Unknown";
     private String description = "";
-    private final Collection<PermissionsGroup> permissionsGroups = new ArrayList<>();
 
     /**
      * <converter>
@@ -78,6 +70,7 @@ public class DefaultPermissionsRole implements AccessPermissionsRole {
      * @throws NumberFormatException   if something went wrong
      * @throws NullPointerException    if something went wrong
      * @see Element
+     * @see #addPermissionsFilters
      */
     @Override
     public void setXML(final Element xml)
@@ -87,13 +80,7 @@ public class DefaultPermissionsRole implements AccessPermissionsRole {
             this.name = XmlAware.attribute(xml, ROLE_NAME_ATTRIBUTE_NAME);
             this.description = xml.getText().trim();
             // adding message access groups of rules and descriptions of ones
-            permissionsGroups.clear();
-            final List<Element> filters = xml.getChildren(PermissionsGroup.ROOT_ELEMENT_NAME);
-            for (final Element filterXml : filters) {
-                final DefaultPermissionRulesGroup rulesGroup = new DefaultPermissionRulesGroup();
-                rulesGroup.setXML(filterXml);
-                permissionsGroups.add(rulesGroup);
-            }
+            addPermissionsFilters(xml);
         } else {
             throw new IOException("Invalid XML element name: " + xml.getName());
         }
@@ -122,28 +109,11 @@ public class DefaultPermissionsRole implements AccessPermissionsRole {
         return description;
     }
 
-    /**
-     * <acessor>
-     * To get the filters(messages processing permissions groups) associated with the role
-     *
-     * @return stream of associated rules groups
-     * @see Stream
-     * @see PermissionsGroup
-     */
-    @Override
-    public Stream<PermissionsGroup> filters() {
-        return permissionsGroups.stream();
-    }
-
     public void setName(String name) {
         this.name = name;
     }
 
     public void setDescription(String description) {
         this.description = description;
-    }
-
-    public void addPermissionsGroup(final PermissionsGroup permissionsGroup) {
-        permissionsGroups.add(permissionsGroup);
     }
 }

@@ -94,7 +94,7 @@ The reference to owner of transport
 */
 private Link owner=null;
 /**
-Links factory of this gate keeper
+Links factory of this gatekeeper
 */
 private volatile LinkFactory factory=null;
 /**

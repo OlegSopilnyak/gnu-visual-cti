@@ -39,6 +39,7 @@ package org.visualcti.server.core.unit.message.access.group.adapter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -54,13 +55,13 @@ import org.jdom.Element;
 import org.junit.Before;
 import org.junit.Test;
 import org.visualcti.server.core.unit.message.MessageFamilyType;
-import org.visualcti.server.core.unit.message.UnitMessage;
-import org.visualcti.server.core.unit.message.access.AccessPermissions;
-import org.visualcti.server.core.unit.message.access.AccessType;
+import org.visualcti.server.core.unit.message.access.AccessPermissionsRule;
+import org.visualcti.server.core.unit.message.access.AccessRuleType;
 import org.visualcti.server.core.unit.message.access.PermissionsGroup;
 import org.visualcti.server.core.unit.message.access.adapter.DefaultPermissionRulesGroup;
 import org.visualcti.server.core.unit.message.access.adapter.DefaultPermissionsRule;
 import org.visualcti.server.core.unit.message.access.group.AccessPermissionsRole;
+import org.visualcti.server.core.unit.message.action.UnitActionEvent;
 
 public class DefaultAccessUserTest {
     String configurationXml = "<user login=\"lgn\" password=\"psw\" group=\"Testers\" name=\"John Dow\">\n" +
@@ -181,21 +182,22 @@ public class DefaultAccessUserTest {
     }
 
     @Test
-    public void shouldBePermitted() {
+    public void shouldBePermitted_ForUserRuleFilters() {
         // preparing test data
         // preparing message to test
-        UnitMessage toCheck = mock(UnitMessage.class);
+        UnitActionEvent toCheck = mock(UnitActionEvent.class);
+        doCallRealMethod().when(toCheck).getMessageType();
         doReturn("testUnitPath").when(toCheck).getUnitPath();
         doReturn(MessageFamilyType.SET).when(toCheck).getFamilyType();
         // configure the message access rule
-        String ruleUnitPath = "test.*";
-        DefaultPermissionsRule rule = spy(new DefaultPermissionsRule());
-        rule.setRuleUnitPath(ruleUnitPath);
-        rule.addEventType(MessageFamilyType.SET);
-        rule.setType(AccessType.ALLOWED);
-        DefaultPermissionRulesGroup filter = spy(new DefaultPermissionRulesGroup());
-        filter.addPermission(rule);
-        user.addPermissionsGroup(filter);
+        String ruleUnitPath = "test";
+        DefaultPermissionsRule userRule = spy(new DefaultPermissionsRule());
+        userRule.setRuleUnitPath(ruleUnitPath);
+        userRule.addEventType(MessageFamilyType.SET);
+        userRule.setType(AccessRuleType.ALLOWED);
+        DefaultPermissionRulesGroup userFilter = spy(new DefaultPermissionRulesGroup());
+        userFilter.addPermission(userRule);
+        user.addPermissionsGroup(userFilter);
         PermissionsGroup roleFilter = mock(PermissionsGroup.class);
         DefaultPermissionsRole role = spy(new DefaultPermissionsRole());
         role.addPermissionsGroup(roleFilter);
@@ -205,17 +207,71 @@ public class DefaultAccessUserTest {
         boolean permitted = user.isPermitted(toCheck);
 
         // check the behavior
+        verify(user).filters();
+        verify(userFilter).rules();
+        verify(userFilter).isPermitted(toCheck);
+        verify(userRule).isObeyingFor(toCheck);
+        verify(userRule).isPermitted(toCheck);
+        verify(userRule).usedEventTypes();
+        verify(userRule, never()).usedCommandTypes();
+        verify(userRule).isAllowed();
+        verify(userFilter, never()).defaultPermission();
+        verify(user, never()).roles();
+        verify(role, never()).filters();
+        // check results
+        assertThat(permitted).isTrue();
+    }
+
+    @Test
+    public void shouldBePermitted_ForUserRoleFilters() {
+        // preparing test data
+        // preparing message to test
+        UnitActionEvent toCheck = mock(UnitActionEvent.class);
+        doCallRealMethod().when(toCheck).getMessageType();
+        doReturn("testUnitPath").when(toCheck).getUnitPath();
+        doReturn(MessageFamilyType.SET).when(toCheck).getFamilyType();
+        // configure the message access rule
+        String ruleUnitPath = "test";
+        // user's rules filter
+        DefaultPermissionsRule userRule = spy(new DefaultPermissionsRule());
+        userRule.setRuleUnitPath(ruleUnitPath);
+        userRule.addEventType(MessageFamilyType.GET);
+        userRule.setType(AccessRuleType.DENIED);
+        DefaultPermissionRulesGroup userFilter = spy(new DefaultPermissionRulesGroup());
+        userFilter.addPermission(userRule);
+        user.addPermissionsGroup(userFilter);
+        // user's rules filter
+        DefaultPermissionsRole role = spy(new DefaultPermissionsRole());
+        DefaultPermissionRulesGroup roleFilter = spy(new DefaultPermissionRulesGroup());
+        role.addPermissionsGroup(roleFilter);
+        DefaultPermissionsRule roleRule = spy(new DefaultPermissionsRule());
+        roleFilter.addPermission(roleRule);
+        roleRule.setRuleUnitPath(ruleUnitPath);
+        roleRule.addEventType(MessageFamilyType.SET);
+        roleRule.setType(AccessRuleType.ALLOWED);
+        user.addPermissionsRole(role);
+
+        // acting
+        boolean permitted = user.isPermitted(toCheck);
+
+        // check the behavior
+        verify(user).filters();
+        verify(userFilter).rules();
+        verify(userFilter).isPermitted(toCheck);
+        verify(userRule).isObeyingFor(toCheck);
+        verify(userRule).isPermitted(toCheck);
+        verify(userRule).usedEventTypes();
+        verify(userRule, never()).usedCommandTypes();
+        verify(userRule, never()).isAllowed();
+        verify(userFilter, never()).defaultPermission();
         verify(user).roles();
         verify(role).filters();
-        verify(roleFilter).isPermitted(toCheck);
-        verify(user).filters();
-        verify(filter).rules();
-        verify(filter).isPermitted(toCheck);
-        verify(rule).isApplicableFor(toCheck);
-        verify(rule).usedEventTypes();
-        verify(rule, never()).usedCommandTypes();
-        verify(rule).isPermitted();
-        verify(filter, never()).defaultPermission();
+        verify(roleFilter).rules();
+        verify(roleRule).isObeyingFor(toCheck);
+        verify(roleRule).isPermitted(toCheck);
+        verify(roleRule).usedEventTypes();
+        verify(roleRule, never()).usedCommandTypes();
+        verify(roleRule).isAllowed();
         // check results
         assertThat(permitted).isTrue();
     }
@@ -233,7 +289,7 @@ public class DefaultAccessUserTest {
         rule.setDescription("Filter for Servers");
         rule.setAcceptError(true);
         rule.setNeedResponse(true);
-        rule.setType(AccessType.ALLOWED);
+        rule.setType(AccessRuleType.ALLOWED);
         rule.addEventType(MessageFamilyType.STOP);
         rule.addEventType(MessageFamilyType.START);
         rule.addEventType(MessageFamilyType.STATE);
@@ -243,7 +299,7 @@ public class DefaultAccessUserTest {
         // adding rule to the group
         DefaultPermissionRulesGroup filter = spy(new DefaultPermissionRulesGroup());
         filter.addPermission(rule);
-        filter.setDefaultType(AccessType.ALLOWED);
+        filter.setDefaultType(AccessRuleType.ALLOWED);
         user.addPermissionsGroup(filter);
         reset(filter);
 
@@ -253,7 +309,6 @@ public class DefaultAccessUserTest {
         // check the behavior
         verify(user).getRootElementName();
         verify(user, atLeastOnce()).getEmail();
-        verify(user, atLeastOnce()).getId();
         verify(user).filters();
         verify(user).getLogin();
         verify(user).getPassword();
@@ -291,13 +346,13 @@ public class DefaultAccessUserTest {
         assertThat(user.getPassword()).isEqualTo("psw");
         assertThat(user.getRolesGroup()).isEqualTo("Testers");
         assertThat(user.filters().count()).isEqualTo(1);
-        AccessPermissions permissions = user.filters().toArray(PermissionsGroup[]::new)[0].rules().toArray(AccessPermissions[]::new)[0];
+        AccessPermissionsRule permissions = user.filters().toArray(PermissionsGroup[]::new)[0].rules().toArray(AccessPermissionsRule[]::new)[0];
         assertThat(permissions.getRuleUnitPath()).isEqualTo("{Server}");
         assertThat(permissions.getDescription()).isEqualTo("Filter for Servers");
         assertThat(permissions.isNeedResponse()).isTrue();
         assertThat(permissions.isAcceptError()).isTrue();
-        assertThat(permissions.isPermitted()).isTrue();
-        assertThat(permissions.getType()).isSameAs(AccessType.ALLOWED);
+        assertThat(permissions.isAllowed()).isTrue();
+        assertThat(permissions.getType()).isSameAs(AccessRuleType.ALLOWED);
         assertThat(permissions.usedEventTypes().toArray()).containsExactly(MessageFamilyType.STOP, MessageFamilyType.START, MessageFamilyType.STATE);
         assertThat(permissions.usedCommandTypes().toArray()).containsExactly(MessageFamilyType.GET, MessageFamilyType.SET);
     }

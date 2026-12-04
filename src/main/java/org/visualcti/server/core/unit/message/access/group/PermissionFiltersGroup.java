@@ -35,37 +35,31 @@ Fax number: 217-356-3356
 ##############################################################################
 
 */
-package org.visualcti.server.core.unit.message.access;
+package org.visualcti.server.core.unit.message.access.group;
 
 import java.util.stream.Stream;
+import org.visualcti.server.core.unit.message.access.PermissionsGroup;
 
 /**
- * <access-type>
+ * <permisions>
  * <p>Title: Visual CTI Java Telephony Server</p>
  * <p>Description: VisualCTI Applications Server,<br>
- * Access:The type of unit messages access to declare</p>
+ * Access:The declaration of the permissions filters for the server unit's messages processing</p>
  * <p>Copyright: Copyright (c) 2002 Prominic Technologies, Inc. & Prominic Ukraine Co.</p>
  * <p>Company: Prominic Ukraine Co.</p>
  *
  * @author Sopilnyak Oleg
  * @version 3.2
- * @see PermissionsGroup#defaultType()
- * @see AccessPermissions#getType()
+ * @see AccessPermissionsUser
  */
-public enum AccessType {
-    ALLOWED("allowed"),
-    DENIED("denied");
-    final String name;
-
-    AccessType(String name) {
-        this.name = name;
-    }
-
-    public String type() {
-        return name;
-    }
-
-    public static AccessType of(String name) {
-        return Stream.of(values()).filter(type -> type.name.equalsIgnoreCase(name)).findFirst().orElse(null);
-    }
+public interface PermissionFiltersGroup {
+    /**
+     * <acessor>
+     * To get the filters(messages processing permissions groups) associated with the user in addition roles' ones
+     *
+     * @return stream of associated access permissions groups(filters)
+     * @see Stream
+     * @see PermissionsGroup
+     */
+    Stream<PermissionsGroup> filters();
 }

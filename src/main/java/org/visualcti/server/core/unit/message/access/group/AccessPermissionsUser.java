@@ -58,7 +58,7 @@ import org.visualcti.server.core.unit.message.access.PermissionsGroup;
  * @see AccessPermissionsRole
  * @see PermissionsGroup
  */
-public interface AccessPermissionsUser extends XmlAware {
+public interface AccessPermissionsUser extends PermissionFiltersGroup, XmlAware {
     // The name of root configuration xml-element
     String ROOT_ELEMENT_NAME = "user";
     String USER_LOGIN_ATTRIBUTE_NAME = "login";
@@ -66,6 +66,8 @@ public interface AccessPermissionsUser extends XmlAware {
     String USER_ROLES_ATTRIBUTE_NAME = "group";
     String USER_NAME_ATTRIBUTE_NAME = "name";
     String USER_ID_ATTRIBUTE_NAME = "id";
+    // The separator of the user's roles in string
+    String USER_ROLES_SEPARATOR = ",";
 
     @Override
     default String getRootElementName() {
@@ -85,9 +87,6 @@ public interface AccessPermissionsUser extends XmlAware {
         final Element rootXml = XmlAware.super.getXML();
         if (isEmpty.negate().test(getEmail())) {
             rootXml.setText(getEmail());
-        }
-        if (isEmpty.negate().test(getId())) {
-            rootXml.setAttribute(USER_ID_ATTRIBUTE_NAME, getId());
         }
         filters().forEach(filter -> rootXml.addContent(filter.getXML()));
         return rootXml
@@ -150,7 +149,7 @@ public interface AccessPermissionsUser extends XmlAware {
      * @see #roles()
      */
     default String getRoles() {
-        return roles().map(AccessPermissionsRole::getName).collect(Collectors.joining(","));
+        return roles().map(AccessPermissionsRole::getName).collect(Collectors.joining(USER_ROLES_SEPARATOR));
     }
 
     /**
@@ -165,17 +164,6 @@ public interface AccessPermissionsUser extends XmlAware {
 
     /**
      * <acessor>
-     * To get the filters(messages processing permissions groups) associated with the user in addition roles' ones
-     *
-     * @return stream of associated access permissions groups(filters)
-     * @see Stream
-     * @see PermissionsGroup
-     * @see #roles()
-     */
-    Stream<PermissionsGroup> filters();
-
-    /**
-     * <acessor>
      * To check if the message is permitted by the user's restrictions
      *
      * @param message the message to check
@@ -185,11 +173,14 @@ public interface AccessPermissionsUser extends XmlAware {
      * @see PermissionsGroup#isPermitted(UnitMessage)
      */
     default boolean isPermitted(final UnitMessage message) {
-        final Function<PermissionsGroup, Boolean> isPermitted = filter -> filter.isPermitted(message);
-        return allows(roles().flatMap(AccessPermissionsRole::filters), isPermitted) || allows(filters(), isPermitted);
+        final MessageFilterCheck isPermitted = filter -> filter.isPermitted(message);
+        return allows(filters(), isPermitted) || allows(roles().flatMap(AccessPermissionsRole::filters), isPermitted);
     }
 
-    static boolean allows(final Stream<PermissionsGroup> filters, final Function<PermissionsGroup, Boolean> check) {
-        return filters.map(check).findFirst().orElse(false);
+    static boolean allows(final Stream<PermissionsGroup> filters, final MessageFilterCheck messageCheck) {
+        return filters.map(messageCheck).findFirst().orElse(false);
+    }
+
+    interface MessageFilterCheck extends Function<PermissionsGroup, Boolean> {
     }
 }

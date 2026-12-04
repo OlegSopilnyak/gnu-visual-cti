@@ -452,18 +452,9 @@ public abstract class ServerUnitAdapter implements ServerUnit, XmlAware {
 
     /**
      * <converter>
-     * To prepare properties of the unit using XML Element
+     * <applier>
+     * To prepare and apply unit's parameters from the configuration XML Element of it
      *
-     * @param xml the root XML Element of the unit
-     * @see Element
-     * @see #setXML(Element)
-     * @see #setProperties(Map)
-     */
-    protected void settingUpPropertiesPart(Element xml) {
-        // doing nothing because unit already created
-    }
-
-    /**
      * @see #settingUpMainPart(Element)
      * @see #iconBodyPath
      * @see #applyUnitParameter(ConfigurationParameter)
@@ -492,6 +483,19 @@ public abstract class ServerUnitAdapter implements ServerUnit, XmlAware {
      */
     protected void applyUnitParameter(ConfigurationParameter parameter) {
         // doing nothing here because here we're restoring only icon parameter
+    }
+
+    /**
+     * <converter>
+     * To prepare properties of the unit using XML Element
+     *
+     * @param xml the root XML Element of the unit
+     * @see Element
+     * @see #setXML(Element)
+     * @see #setProperties(Map)
+     */
+    protected void settingUpPropertiesPart(Element xml) {
+        // doing nothing because unit already created
     }
 
     /**

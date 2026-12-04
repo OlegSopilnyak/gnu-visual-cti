@@ -46,13 +46,14 @@ import org.jdom.Element;
 import org.visualcti.core.XmlAware;
 import org.visualcti.server.core.unit.message.MessageFamilyType;
 import org.visualcti.server.core.unit.message.UnitMessage;
-import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
 
 /**
  * <permisions>
  * <p>Title: Visual CTI Java Telephony Server</p>
  * <p>Description: VisualCTI Applications Server,<br>
- * Access:The declaration of the permissions for the server unit's messages processing</p>
+ * Access:The declaration of the Access Permissions Rule for the server unit's messages processing<BR/>
+ * The criteria of unit-message selection like unit-path and message-type and<BR/>
+ * some access permissions for error and response message cases</p>
  * <p>Copyright: Copyright (c) 2002 Prominic Technologies, Inc. & Prominic Ukraine Co.</p>
  * <p>Company: Prominic Ukraine Co.</p>
  *
@@ -61,7 +62,7 @@ import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
  * @see MessageAccess
  * @see CommandAccess
  */
-public interface AccessPermissions extends MessageAccess, CommandAccess, XmlAware {
+public interface AccessPermissionsRule extends MessageAccess, CommandAccess, XmlAware {
     // The name of root configuration xml-element
     String ROOT_ELEMENT_NAME = "rule";
     String RULE_PATH_ATTRIBUTE_NAME = "path";
@@ -86,7 +87,7 @@ public interface AccessPermissions extends MessageAccess, CommandAccess, XmlAwar
      */
     @Override
     default Element getXML() {
-        final String comment = getType() == AccessType.ALLOWED ? "Permitted filter rule" : "Not permitted filter rule";
+        final String comment = getType() == AccessRuleType.ALLOWED ? "Permitted filter rule" : "Not permitted filter rule";
         return XmlAware.super.getXML()
                 .addContent(new Comment(comment))
                 .setAttribute(RULE_PATH_ATTRIBUTE_NAME, getRuleUnitPath())
@@ -102,27 +103,27 @@ public interface AccessPermissions extends MessageAccess, CommandAccess, XmlAwar
     }
 
     /**
-     * <acessor>
+     * <accessor>
      * To get the type of access to the unit's features
      *
      * @return the type of the access
-     * @see AccessType
+     * @see AccessRuleType
      * @see #RULE_TYPE_ATTRIBUTE_NAME
      */
-    AccessType getType();
+    AccessRuleType getType();
 
     /**
-     * <acessor>
-     * To check if the access to the unit's features is permitted
+     * <accessor>
+     * To check if is the rule the kind of rule is messages allowed by it nature
      *
      * @return true if access is permitted, false otherwise
      */
-    default boolean isPermitted() {
-        return getType() == AccessType.ALLOWED;
+    default boolean isAllowed() {
+        return getType() == AccessRuleType.ALLOWED;
     }
 
     /**
-     * <acessor>
+     * <accessor>
      * To get the path to the unit, access to which is declared<BR/>
      * Could be regular expression to restrict features the engine-units
      *
@@ -132,24 +133,62 @@ public interface AccessPermissions extends MessageAccess, CommandAccess, XmlAwar
     String getRuleUnitPath();
 
     /**
-     * <acessor>
-     * To check if the access rule is applicable for the given unit message
+     * <accessor>
+     * To check if the unit's message is obeying for this Access Permissions Rule by unit's path
      *
      * @param message the unit message to check
      * @return true if the rule is applicable, false otherwise
      */
-    default boolean isApplicableFor(final UnitMessage message) {
-        final Predicate<String> isMatches = path -> path.matches(getRuleUnitPath());
-        return isEmpty.negate().and(isMatches).test(message.getUnitPath()) && isApplicable(message,
-                message instanceof ServerCommandRequest ? usedCommandTypes() : usedEventTypes());
-    }
-
-    static boolean isApplicable(final UnitMessage message, final Stream<MessageFamilyType> types) {
-        return types.anyMatch(message.getFamilyType()::equals);
+    default boolean isObeyingFor(final UnitMessage message) {
+        // to check is the message's unit path comply to rule's path
+        return isEmpty.negate().and(path -> path.startsWith(getRuleUnitPath())).test(message.getUnitPath());
     }
 
     /**
-     * <acessor>
+     * <accessor>
+     * To check if is allowed access to the unit's features through messages is permitted by the unit message type
+     *
+     * @param message the unit message to check
+     * @return true if access is permitted, false otherwise
+     * @see UnitMessage#getFamilyType()
+     * @see #usedCommandTypes()
+     * @see #usedEventTypes()
+     */
+    default boolean isPermitted(final UnitMessage message) {
+        if (message.getMessageType() == null) {
+            // message's type isn't defined
+            return false;
+        }
+        // doing according message's type
+        switch (message.getMessageType()) {
+            case ERROR:
+                // uses the error's permission
+                return isAcceptError();
+            case RESPONSE:
+                // uses the need response permission
+                return isNeedResponse();
+            case COMMAND:
+            case EVENT:
+                // to check the access permissions for messages with the action type
+                // checking the declared selection criteria of message action types used in the rule
+                // comparing with the message's action type
+                final MessageFamilyType actionType = message.getFamilyType();
+                final Predicate<MessageFamilyType> isSameActionType = permittedType -> permittedType == actionType;
+                switch (message.getMessageType()) {
+                    case COMMAND:
+                        // to check the command action type access permissions
+                        return usedCommandTypes().anyMatch(isSameActionType) && isAllowed();
+                    case EVENT:
+                        // to check the event action type access permissions
+                        return usedEventTypes().anyMatch(isSameActionType) && isAllowed();
+                }
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * <accessor>
      * To get the description of the messages access rule
      *
      * @return the description of the rule

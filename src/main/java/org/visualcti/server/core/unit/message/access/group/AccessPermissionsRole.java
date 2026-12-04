@@ -37,7 +37,6 @@ Fax number: 217-356-3356
 */
 package org.visualcti.server.core.unit.message.access.group;
 
-import java.util.stream.Stream;
 import org.jdom.Element;
 import org.visualcti.core.XmlAware;
 import org.visualcti.server.core.unit.message.UnitMessage;
@@ -55,7 +54,7 @@ import org.visualcti.server.core.unit.message.access.PermissionsGroup;
  * @version 3.2
  * @see PermissionsGroup
  */
-public interface AccessPermissionsRole extends XmlAware {
+public interface AccessPermissionsRole extends PermissionFiltersGroup, XmlAware {
     // The name of root configuration xml-element
     String ROOT_ELEMENT_NAME = "group";
     String ROLE_NAME_ATTRIBUTE_NAME = "name";
@@ -71,7 +70,11 @@ public interface AccessPermissionsRole extends XmlAware {
      *
      * @return entity's XML
      * @see Element
-     * @see #getRootElementName()
+     * @see XmlAware#getXML()
+     * @see #getDescription()
+     * @see #filters()
+     * @see PermissionsGroup#getXML()
+     * @see #getName()
      */
     @Override
     default Element getXML() {
@@ -79,7 +82,7 @@ public interface AccessPermissionsRole extends XmlAware {
         if (isEmpty.negate().test(getDescription())) {
             rootXml.setText(getDescription());
         }
-        filters().forEach(group -> rootXml.addContent(group.getXML()));
+        filters().forEach(filter -> rootXml.addContent(filter.getXML()));
         return rootXml.setAttribute(ROLE_NAME_ATTRIBUTE_NAME, getName());
     }
 
@@ -102,22 +105,14 @@ public interface AccessPermissionsRole extends XmlAware {
 
     /**
      * <acessor>
-     * To get the filters(messages processing permissions groups) associated with the role
-     *
-     * @return stream of associated rules groups
-     * @see Stream
-     * @see PermissionsGroup
-     */
-    Stream<PermissionsGroup> filters();
-
-    /**
-     * <acessor>
      * To check if the message is permitted by the role's filters
      *
      * @param message the message to check
      * @return true if the message is permitted, false otherwise
+     * @see #filters()
+     * @see PermissionsGroup#isPermitted(UnitMessage)
      */
     default boolean isPermitted(final UnitMessage message) {
-        return filters().map(group -> group.isPermitted(message)).findFirst().orElse(false);
+        return filters().map(filter -> filter.isPermitted(message)).findFirst().orElse(false);
     }
 }

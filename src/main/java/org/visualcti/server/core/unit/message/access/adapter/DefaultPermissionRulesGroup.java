@@ -48,8 +48,8 @@ import org.jdom.DataConversionException;
 import org.jdom.Element;
 import org.jdom.Text;
 import org.visualcti.core.XmlAware;
-import org.visualcti.server.core.unit.message.access.AccessPermissions;
-import org.visualcti.server.core.unit.message.access.AccessType;
+import org.visualcti.server.core.unit.message.access.AccessPermissionsRule;
+import org.visualcti.server.core.unit.message.access.AccessRuleType;
 import org.visualcti.server.core.unit.message.access.PermissionsGroup;
 
 /**
@@ -65,10 +65,10 @@ import org.visualcti.server.core.unit.message.access.PermissionsGroup;
  * @see PermissionsGroup
  */
 public class DefaultPermissionRulesGroup implements PermissionsGroup {
-    private AccessType defaultAccessType = AccessType.DENIED;
+    private AccessRuleType defaultAccessType = AccessRuleType.DENIED;
     private String description = "";
-    private final Collection<AccessPermissions> permissions = new ArrayList<>();
-    private final AccessPermissions defaultPermission = new DefaultPermissions();
+    private final Collection<AccessPermissionsRule> permissions = new ArrayList<>();
+    private final AccessPermissionsRule defaultPermission = new DefaultPermissions();
 
     /**
      * <converter>
@@ -96,7 +96,7 @@ public class DefaultPermissionRulesGroup implements PermissionsGroup {
                     continue;
                 }
                 // analyzing the xml-item
-                final String rootElementName = AccessPermissions.ROOT_ELEMENT_NAME;
+                final String rootElementName = AccessPermissionsRule.ROOT_ELEMENT_NAME;
                 if (item instanceof Element && Objects.equals(rootElementName, ((Element) item).getName())) {
                     // processing xml-element
                     final DefaultPermissionsRule rule = new DefaultPermissionsRule();
@@ -125,16 +125,16 @@ public class DefaultPermissionRulesGroup implements PermissionsGroup {
     }
 
     @Override
-    public AccessType defaultType() {
+    public AccessRuleType defaultType() {
         return defaultAccessType;
     }
 
-    public void setDefaultType(final AccessType type) {
+    public void setDefaultType(final AccessRuleType type) {
         this.defaultAccessType = type;
     }
 
     @Override
-    public AccessPermissions defaultPermission() {
+    public AccessPermissionsRule defaultPermission() {
         return defaultPermission;
     }
 
@@ -148,25 +148,25 @@ public class DefaultPermissionRulesGroup implements PermissionsGroup {
     }
 
     @Override
-    public Stream<AccessPermissions> rules() {
+    public Stream<AccessPermissionsRule> rules() {
         return permissions.stream();
     }
 
-    public void addPermission(final AccessPermissions permission) {
+    public void addPermission(final AccessPermissionsRule permission) {
         permissions.add(permission);
     }
 
     /// private methods
-    private static AccessType accessType(final String type) throws IOException {
-        return Optional.ofNullable(AccessType.of(type))
-                .orElseThrow(() -> new IOException("Invalid AccessType value : " + type));
+    private static AccessRuleType accessType(final String type) throws IOException {
+        return Optional.ofNullable(AccessRuleType.of(type))
+                .orElseThrow(() -> new IOException("Invalid AccessRuleType value : " + type));
     }
 
     // inner class
     private class DefaultPermissions extends DefaultPermissionsRule {
         @Override
-        public boolean isPermitted() {
-            return DefaultPermissionRulesGroup.this.defaultAccessType == AccessType.ALLOWED;
+        public boolean isAllowed() {
+            return DefaultPermissionRulesGroup.this.defaultAccessType == AccessRuleType.ALLOWED;
         }
     }
 }

@@ -62,7 +62,7 @@ interface MessageAccess {
      * @return allow errors flag value
      * @see MessageFamilyType#ERROR
      * @see UnitMessage#getFamilyType()
-     * @see AccessPermissions#RULE_ERROR_ATTRIBUTE_NAME
+     * @see AccessPermissionsRule#RULE_ERROR_ATTRIBUTE_NAME
      */
     boolean isAcceptError();
 
@@ -74,7 +74,7 @@ interface MessageAccess {
      * @see Stream
      * @see MessageFamilyType
      * @see UnitMessage#getFamilyType()
-     * @see AccessPermissions#RULE_EVENTS_ATTRIBUTE_NAME
+     * @see AccessPermissionsRule#RULE_EVENTS_ATTRIBUTE_NAME
      */
     Stream<MessageFamilyType> usedEventTypes();
 }

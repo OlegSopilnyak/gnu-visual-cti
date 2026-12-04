@@ -63,7 +63,7 @@ interface CommandAccess {
      *
      * @return command response neediness flag value
      * @see ServerCommandRequest#isNeedResponse()
-     * @see AccessPermissions#RULE_RESPONSE_ATTRIBUTE_NAME
+     * @see AccessPermissionsRule#RULE_RESPONSE_ATTRIBUTE_NAME
      */
     boolean isNeedResponse();
 
@@ -75,7 +75,7 @@ interface CommandAccess {
      * @see Stream
      * @see MessageFamilyType
      * @see ServerCommandExecutable#getFamilyType()
-     * @see AccessPermissions#RULE_COMMANDS_ATTRIBUTE_NAME
+     * @see AccessPermissionsRule#RULE_COMMANDS_ATTRIBUTE_NAME
      */
     Stream<MessageFamilyType> usedCommandTypes();
 }

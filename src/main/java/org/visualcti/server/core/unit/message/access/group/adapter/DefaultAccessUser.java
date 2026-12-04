@@ -40,14 +40,11 @@ package org.visualcti.server.core.unit.message.access.group.adapter;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 import org.jdom.DataConversionException;
 import org.jdom.Element;
 import org.visualcti.core.XmlAware;
-import org.visualcti.server.core.unit.message.access.PermissionsGroup;
-import org.visualcti.server.core.unit.message.access.adapter.DefaultPermissionRulesGroup;
 import org.visualcti.server.core.unit.message.access.group.AccessPermissionsRole;
 import org.visualcti.server.core.unit.message.access.group.AccessPermissionsUser;
 
@@ -63,7 +60,7 @@ import org.visualcti.server.core.unit.message.access.group.AccessPermissionsUser
  * @version 3.2
  * @see AccessPermissionsUser
  */
-public class DefaultAccessUser implements AccessPermissionsUser {
+public class DefaultAccessUser extends AbstractPermissionsFilters implements AccessPermissionsUser {
     private String name = "Unknown";
     private String rolesGroup = "Unknown";
     private String id = "";
@@ -71,7 +68,10 @@ public class DefaultAccessUser implements AccessPermissionsUser {
     private String login = "login";
     private String password = "password";
     private final Collection<AccessPermissionsRole> permissionsRoles = new ArrayList<>();
-    private final Collection<PermissionsGroup> permissionsGroups = new ArrayList<>();
+
+    public void addPermissionsRole(final AccessPermissionsRole permissionsRole) {
+        permissionsRoles.add(permissionsRole);
+    }
 
     /**
      * <converter>
@@ -83,9 +83,9 @@ public class DefaultAccessUser implements AccessPermissionsUser {
      * @throws NumberFormatException   if something went wrong
      * @throws NullPointerException    if something went wrong
      * @see Element
+     * @see #addPermissionsFilters
      */
     @Override
-    @SuppressWarnings("unchecked")
     public void setXML(final Element xml)
             throws IOException, DataConversionException, NumberFormatException, NullPointerException {
         if (Objects.equals(xml.getName(), getRootElementName())) {
@@ -95,14 +95,10 @@ public class DefaultAccessUser implements AccessPermissionsUser {
             this.login = XmlAware.attribute(xml, USER_LOGIN_ATTRIBUTE_NAME);
             this.password = XmlAware.attribute(xml, USER_PASSWORD_ATTRIBUTE_NAME);
             this.eMail = xml.getText().trim();
+            // cleaning the permissions roles container
+            permissionsRoles.clear();
             // adding message access groups of rules(filters) and descriptions of ones
-            permissionsGroups.clear();
-            final List<Element> filters = xml.getChildren(PermissionsGroup.ROOT_ELEMENT_NAME);
-            for (final Element filterXml : filters) {
-                final DefaultPermissionRulesGroup rulesGroup = new DefaultPermissionRulesGroup();
-                rulesGroup.setXML(filterXml);
-                permissionsGroups.add(rulesGroup);
-            }
+            addPermissionsFilters(xml);
         } else {
             throw new IOException("Invalid XML element name: " + xml.getName());
         }
@@ -206,27 +202,5 @@ public class DefaultAccessUser implements AccessPermissionsUser {
     @Override
     public Stream<AccessPermissionsRole> roles() {
         return permissionsRoles.stream();
-    }
-
-    public void addPermissionsRole(final AccessPermissionsRole permissionsRole) {
-        permissionsRoles.add(permissionsRole);
-    }
-
-    /**
-     * <acessor>
-     * To get the filters(messages processing permissions groups) associated with the user in addition roles' ones
-     *
-     * @return stream of associated access permissions groups(filters)
-     * @see Stream
-     * @see PermissionsGroup
-     * @see #roles()
-     */
-    @Override
-    public Stream<PermissionsGroup> filters() {
-        return permissionsGroups.stream();
-    }
-
-    public void addPermissionsGroup(final PermissionsGroup permissionsGroup) {
-        permissionsGroups.add(permissionsGroup);
     }
 }

@@ -43,7 +43,7 @@ Fax number: 217-356-3356
             <!--Filter for Administrators-->
             <rule path="{Server}" type="allowed" error="true" event="stop|start|state" command="stop|start|get|set"
                   response="true">
-                <!--Permissible definition of a rule of a filter-->
+                <!--Permitted filter rule-->
             </rule>
         </filter>
     </group>
@@ -53,11 +53,11 @@ Fax number: 217-356-3356
             <!--Filter for Guests-->
             <rule path="{Server}" type="denied" error="true" event="stop|start|state" command="stop|start|get|set"
                   response="true">
-                <!--Not permissible definition of a rule of a filter-->
+                <!--Not permitted filter rule-->
             </rule>
             <rule path="/Service" type="denied" error="true" event="stop|start|state" command="stop|start|get|set"
                   response="true">
-                <!--Not permissible definition of a rule of a filter-->
+                <!--Not permitted filter rule-->
             </rule>
         </filter>
     </group>
@@ -67,16 +67,16 @@ Fax number: 217-356-3356
             <!--Filter for Servers-->
             <rule path="{Server}" type="allowed" error="true" event="stop|start|state" command="get|set"
                   response="true">
-                <!--Permissible definition of a rule of a filter-->
+                <!--Permitted filter rule-->
             </rule>
         </filter>
     </group>
     <user login="adm" password="adm" group="Administrators" name="Oleg Sopilnyak">
         olegsopilnyak@yahoo.com
-        <filter default="allowed">
+        <filter default="denied">
             <!--Filter for Servers-->
             <rule path="{Server}" type="allowed" error="true" event="stop|start|state" command="get|set" response="true">
-                <!--Permissible definition of a rule of a filter-->
+                <!--Permitted filter rule-->
             </rule>
         </filter>
     </user>
@@ -85,7 +85,7 @@ Fax number: 217-356-3356
         <filter default="denied">
             <!--Filter for Servers-->
             <rule path="{Server}" type="denied" error="true" event="stop|start|state" command="get|set" response="true">
-                <!--Permissible definition of a rule of a filter-->
+                <!--Not permitted filter rule-->
             </rule>
         </filter>
     </user>
