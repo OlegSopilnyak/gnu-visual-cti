@@ -97,26 +97,6 @@ public class AbstractServicesManager extends RunnableUnitAdapter implements Serv
                 .map(this::removeService).orElse(false);
     }
 
-//    /**
-//     * <converter>
-//     * To update the entity's fields from XML
-//     *
-//     * @param xml possible entity's XML
-//     * @throws IOException             if something went wrong
-//     * @throws DataConversionException if something went wrong
-//     * @throws NumberFormatException   if something went wrong
-//     * @throws NullPointerException    if something went wrong
-//     * @see Element
-//     * @see Service#extractServiceFrom(Element)
-//     * @see ServerUnitAdapter#setXML(Element)
-//     * @see #settingUpBasePart(Element)
-//     * @see #settingUpMainPart(Element)
-//     */
-//    @Override
-//    public void setXML(Element xml) throws IOException, DataConversionException, NumberFormatException, NullPointerException {
-//        super.setXML(extractServiceFrom(xml));
-//    }
-
     /**
      * <checker>
      * To check is unit can start according the internal state

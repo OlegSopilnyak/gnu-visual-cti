@@ -58,6 +58,17 @@ import org.visualcti.server.core.unit.RunnableServerUnit;
 public interface Service extends RunnableServerUnit {
     // The name of root configuration xml-element
     String XML_ROOT_NAME = "service";
+    String UNIT_PATH = "Service";
+
+    /**
+     * <accessor>
+     * To get the service's unit path by default
+     *
+     * @return default unit path value
+     */
+    default String defaultServiceUnitPath() {
+        return UNIT_PATH;
+    }
 
     /**
      * <accessor>

@@ -61,7 +61,7 @@ import org.visualcti.server.task.AbstractTasksPool;
  */
 public class TasksManager extends AbstractTaskPoolsManager implements SubSystem.Manager {
     private static final String TASKS_MANAGER_UNIT_NAME = "Tasks Manager";
-    // is unit's path is current te unit's name
+    // is unit's path is current the unit's name
     private static final Predicate<String> isCurrentUnitName = path -> Objects.equals(path, TASKS_MANAGER_UNIT_NAME);
     private static TasksManager instance;
     private SubSystem subSystem;

@@ -56,22 +56,24 @@ Fax number: 217-356-3356
             <builder package="org.visualcti.server.system.manager" class="ServerServicesManager" method="getInstance" />
           </Manager>
         </service>
-                <!--This is the security manager -->
-                <service>
-                  <SecurityManager package="org.visualcti.server.security" class="Manager" extends="org.visualcti.server.service.ExService">
-                    <parent package="org.visualcti.server.security.impl" class="ServerSecurityManager" method="getManager">Security manager of Server, he will create the Manager</parent>
-                    <security>conf/ServerSecurity.xml</security>
-                  </SecurityManager>
-                </service>
-                <!--This is the connectors manager -->
-                <service>
-                  <Connector package="org.visualcti.server.connector" class="Manager" extends="org.visualcti.server.service.MasterService">
-                    <parent package="org.visualcti.server.connector" class="Manager">Connectors manager of Server, it will create the Manager's instance</parent>
-                    <!--Factory for control the server via system's console-->
-                    <factory name="Console" package="org.visualcti.server.connector.streams" class="ConsoleFactory" extends="org.visualcti.server.connector.LinkFactory">System console connector</factory>
-                    <factory port="1888" name="Socket" package="org.visualcti.server.connector.control" class="SocketLinkFactory" extends="org.visualcti.server.connector.LinkFactory">Network Sockets connector</factory>
-                  </Connector>
-                </service>
+        <!--This is the security manager -->
+        <service>
+          <SecurityManager package="org.visualcti.server.service.security" class="ServerConsoleSecurityService" extends="org.visualcti.server.service.Service">
+            <builder package="org.visualcti.server.service.security" class="ServerConsoleSecurityService" method="getInstance" />
+            <parameter name="url" type="string" value="file:./conf/ServerSecurity.xml" />
+            <!--                    <parent package="org.visualcti.server.security.impl" class="ServerSecurityManager" method="getManager">Security manager of Server, he will create the Manager</parent>-->
+            <!--                    <security>conf/ServerSecurity.xml</security>-->
+          </SecurityManager>
+        </service>
+        <!--                &lt;!&ndash;This is the connectors manager &ndash;&gt;-->
+        <!--                <service>-->
+        <!--                  <Connector package="org.visualcti.server.connector" class="Manager" extends="org.visualcti.server.service.MasterService">-->
+        <!--                    <parent package="org.visualcti.server.connector" class="Manager">Connectors manager of Server, it will create the Manager's instance</parent>-->
+        <!--                    &lt;!&ndash;Factory for control the server via system's console&ndash;&gt;-->
+        <!--                    <factory name="Console" package="org.visualcti.server.connector.streams" class="ConsoleFactory" extends="org.visualcti.server.connector.LinkFactory">System console connector</factory>-->
+        <!--                    <factory port="1888" name="Socket" package="org.visualcti.server.connector.control" class="SocketLinkFactory" extends="org.visualcti.server.connector.LinkFactory">Network Sockets connector</factory>-->
+        <!--                  </Connector>-->
+        <!--                </service>-->
         <!--        &lt;!&ndash;This is the Server Log system&ndash;&gt;-->
         <!--        <service>-->
         <!--          <Logger home="work/log" package="org.visualcti.server.log" class="Log" extends="org.visualcti.server.service.ExService">-->

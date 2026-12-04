@@ -42,9 +42,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
@@ -57,22 +59,36 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
+import org.jdom.DataConversionException;
 import org.junit.Before;
 import org.junit.Test;
 import org.visualcti.core.ConfigurationParameter;
 import org.visualcti.server.core.unit.message.MessageFamilyType;
 import org.visualcti.server.core.unit.message.UnitMessage;
 import org.visualcti.server.core.unit.message.access.group.AccessPermissionsUser;
+import org.visualcti.server.core.unit.message.access.group.adapter.DefaultAccessUser;
+import org.visualcti.server.core.unit.message.access.group.adapter.DefaultPermissionsRole;
+import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
 
 public class AbstractConsoleSecurityFeatureTest {
     AbstractConsoleSecurityFeature security;
 
     @Before
     public void setUp() throws Exception {
-        security = spy(new AbstractConsoleSecurityFeature(){
+        security = spy(new AbstractConsoleSecurityFeature() {
             @Override
             public String getRootElementName() {
                 return "SecurityDatabase";
+            }
+
+            @Override
+            protected DefaultPermissionsRole createUserRole(Object xml) throws IOException, DataConversionException {
+                return spy(super.createUserRole(xml));
+            }
+
+            @Override
+            protected DefaultAccessUser createUser(Object xml) throws IOException, DataConversionException {
+                return spy(super.createUser(xml));
             }
         });
     }
@@ -196,15 +212,24 @@ public class AbstractConsoleSecurityFeatureTest {
     }
 
     @Test
-    public void shouldBePermitted() throws IOException {
+    public void shouldBePermitted_CommandRequest_ForUserFilterRule() throws IOException {
         // preparing test data
         security.loadSecurityDatabase();
-        UnitMessage toCheck = mock(UnitMessage.class);
+        // prepare the message to check (command request)
+        MessageFamilyType messageType = MessageFamilyType.SET;
+        ServerCommandRequest toCheck = mock(ServerCommandRequest.class);
+        doCallRealMethod().when(toCheck).getMessageType();
         doReturn("{Server}").when(toCheck).getUnitPath();
-        doReturn(MessageFamilyType.SET).when(toCheck).getFamilyType();
+        doReturn(messageType).when(toCheck).getFamilyType();
+        // logging in the user
         Optional<String> result = security.loginUser("adm", "adm");
         assertThat(result).isPresent();
+        // getting user-id
         String userId = result.get();
+        Optional<AccessPermissionsUser> found = security.findUser(userId);
+        assertThat(found).isPresent();
+        AccessPermissionsUser user = found.get();
+        reset(security);
 
         // acting
         boolean permitted = security.isPermitted(toCheck, userId);
@@ -212,6 +237,40 @@ public class AbstractConsoleSecurityFeatureTest {
         // check the behavior
         verify(toCheck, atLeastOnce()).getUnitPath();
         verify(security).findUser(userId);
+        verify(user).filters();
+        verify(user, never()).roles();
+        // check results
+        assertThat(permitted).isTrue();
+    }
+
+    @Test
+    public void shouldBePermitted_CommandRequest_ForUserRoleFilterRule() throws IOException {
+        // preparing test data
+        security.loadSecurityDatabase();
+        // prepare the message to check (command request)
+        MessageFamilyType messageType = MessageFamilyType.START;
+        ServerCommandRequest toCheck = mock(ServerCommandRequest.class);
+        doCallRealMethod().when(toCheck).getMessageType();
+        doReturn("{Server}").when(toCheck).getUnitPath();
+        doReturn(messageType).when(toCheck).getFamilyType();
+        // logging in the user
+        Optional<String> result = security.loginUser("adm", "adm");
+        assertThat(result).isPresent();
+        // getting user-id
+        String userId = result.get();
+        Optional<AccessPermissionsUser> found = security.findUser(userId);
+        assertThat(found).isPresent();
+        AccessPermissionsUser user = found.get();
+        reset(security);
+
+        // acting
+        boolean permitted = security.isPermitted(toCheck, userId);
+
+        // check the behavior
+        verify(toCheck, atLeastOnce()).getUnitPath();
+        verify(security).findUser(userId);
+        verify(user).filters();
+        verify(user).roles();
         // check results
         assertThat(permitted).isTrue();
     }
@@ -247,6 +306,10 @@ public class AbstractConsoleSecurityFeatureTest {
         Optional<String> result = security.loginUser("adm", "adm");
         assertThat(result).isPresent();
         String userId = result.get();
+        Optional<AccessPermissionsUser> found = security.findUser(userId);
+        assertThat(found).isPresent();
+        AccessPermissionsUser user = found.get();
+        reset(security);
 
         // acting
         boolean permitted = security.isPermitted(toCheck, userId);
@@ -254,27 +317,58 @@ public class AbstractConsoleSecurityFeatureTest {
         // check the behavior
         verify(toCheck, atLeastOnce()).getUnitPath();
         verify(security).findUser(userId);
+        verify(user).filters();
+        verify(user).roles();
         // check results
         assertThat(permitted).isFalse();
     }
 
     @Test
-    public void start() {
+    public void shouldStartFeature() throws IOException {
+        // preparing test data
+        assertThat(security.loginUser("adm", "adm")).isEmpty();
+        assertThat(security.isStarted()).isFalse();
+
+        // acting
+        security.Start();
+
+        // check the behavior
+        verify(security).startUnitRunnable();
+        verify(security).loadSecurityDatabase();
+        // check results
+        assertThat(security.isStarted()).isTrue();
+        assertThat(security.loginUser("adm", "adm")).isPresent();
     }
 
     @Test
-    public void stop() {
+    public void shouldStopFeature() throws IOException {
+        // preparing test data
+        security.Start();
+        assertThat(security.isStarted()).isTrue();
+        assertThat(security.isStopped()).isFalse();
+        assertThat(security.loginUser("adm", "adm")).isPresent();
+        reset(security);
+
+        // acting
+        security.Stop();
+
+        // check the behavior
+        verify(security).stopUnitRunnable();
+        // check results
+        assertThat(security.isStarted()).isFalse();
+        assertThat(security.isStopped()).isTrue();
+        assertThat(security.loginUser("adm", "adm")).isEmpty();
     }
 
     // private methods
     private String contentOf(Path path) throws IOException {
         StringBuilder content = new StringBuilder();
-        try(BufferedReader in = Files.newBufferedReader(path)) {
-            while(in.ready()) {
+        try (BufferedReader in = Files.newBufferedReader(path)) {
+            while (in.ready()) {
                 content.append(in.readLine()).append(System.lineSeparator());
             }
         }
-        try(InputStream in = new ByteArrayInputStream(content.toString().getBytes())) {
+        try (InputStream in = new ByteArrayInputStream(content.toString().getBytes())) {
             return security.asString(security.load(in));
         }
     }

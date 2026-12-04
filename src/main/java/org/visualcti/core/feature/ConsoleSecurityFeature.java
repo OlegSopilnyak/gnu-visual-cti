@@ -47,7 +47,7 @@ import org.visualcti.server.core.unit.message.access.group.AccessPermissionsUser
  * <security>
  * <p>Title: Visual CTI Java Telephony Server</p>
  * <p>Description: VisualCTI Applications Server,<br>
- * Access:The security for server console's connection</p>
+ * Access:The security for server console's connection feature</p>
  * <p>Copyright: Copyright (c) 2002 Prominic Technologies, Inc. & Prominic Ukraine Co.</p>
  * <p>Company: Prominic Ukraine Co.</p>
  *

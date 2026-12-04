@@ -71,7 +71,7 @@ import org.visualcti.server.unit.ServerUnitAdapter;
  * <security>
  * <p>Title: Visual CTI Java Telephony Server</p>
  * <p>Description: VisualCTI Applications Server,<br>
- * Access:Implementaion: The security for server console's connection</p>
+ * Access:Implementaion: The security for server console's connection feature</p>
  * <p>Copyright: Copyright (c) 2002 Prominic Technologies, Inc. & Prominic Ukraine Co.</p>
  * <p>Company: Prominic Ukraine Co.</p>
  *
@@ -82,6 +82,7 @@ public class AbstractConsoleSecurityFeature extends RunnableUnitAdapter implemen
     // the name of the configuration parameter that contains the URL to the security configuration file
     protected static final String CONFIGURATION_URL_PARAMETER_NAME = "url";
     protected static final String CONFIGURATION_URL_DEFAULT = "file:./conf/ServerSecurity.xml";
+    public static final String SERVER_CONSOLE_SECURITY_NAME = "Server Console's Security";
     // the url of the security configuration file
     protected String configurationUrl = CONFIGURATION_URL_DEFAULT;
     // the list of loaded roles
@@ -266,44 +267,72 @@ public class AbstractConsoleSecurityFeature extends RunnableUnitAdapter implemen
                 && ConsoleSecurityFeature.super.isPermitted(message, userId);
     }
 
-    @Deprecated
     @Override
     public String getType() {
-        throw new UnsupportedOperationException("Should be implemented further!");
+        return "[feature]";
     }
 
     @Override
     public String getName() {
-        return "Server Console's Security";
+        return SERVER_CONSOLE_SECURITY_NAME;
+    }
+
+    /**
+     * <builder>
+     * To create a new access permissions' role.
+     *
+     * @param xml configuration of the user's role
+     * @return new instance of {@link DefaultPermissionsRole}
+     * @see #loadSecurityDatabase()
+     */
+    protected DefaultPermissionsRole createUserRole(Object xml) throws IOException, DataConversionException {
+        final DefaultPermissionsRole role = new DefaultPermissionsRole();
+        role.setXML((Element) xml);
+        return role;
+    }
+
+    /**
+     * <builder>
+     * To create a new user.
+     *
+     * @param xml configuration of the role
+     * @return new instance of {@link DefaultAccessUser}
+     * @see #loadSecurityDatabase()
+     */
+    protected DefaultAccessUser createUser(Object xml) throws IOException, DataConversionException {
+        final DefaultAccessUser user = new DefaultAccessUser();
+        user.setXML((Element) xml);
+        return user;
     }
 
     /// private methods
     private void loadRolesPart(final Element databaseXml) throws IOException, DataConversionException {
         for (final Object roleXml : databaseXml.getChildren(AccessPermissionsRole.ROOT_ELEMENT_NAME)) {
-            // building permissions role
-            final AccessPermissionsRole permissionsRole = new DefaultPermissionsRole();
-            // configuring built permissions role
-            permissionsRole.setXML((Element) roleXml);
-            // storing built permissions role
-            roles.add(permissionsRole);
-            rolesMap.put(permissionsRole.getName(), permissionsRole);
+            // building and configuring user's permissions role
+            final AccessPermissionsRole userRole = createUserRole(roleXml);
+            //
+            // storing built permissions user's role
+            roles.add(userRole);
+            rolesMap.put(userRole.getName(), userRole);
         }
     }
 
     private void loadUsersPart(final Element databaseXml) throws IOException, DataConversionException {
         for (final Object userXml : databaseXml.getChildren(AccessPermissionsUser.ROOT_ELEMENT_NAME)) {
-            // building access permissions user
-            final DefaultAccessUser user = new DefaultAccessUser();
-            // configuring built user
-            user.setXML((Element) userXml);
-            // setting up user's id if it hasn't
+            // building and configuring access permissions user
+            final DefaultAccessUser user = createUser(userXml);
+            //
+            // setting up user's id if it has not
             if (isEmpty.test(user.getId())) {
                 user.setId(UUID.randomUUID().toString());
             }
-            // assigning the roles to the user
-            Arrays.stream(user.getRolesGroup().split(AccessPermissionsUser.USER_ROLES_SEPARATOR)).forEach(role ->
-                    Optional.ofNullable(rolesMap.get(role)).ifPresent(user::addPermissionsRole)
-            );
+            //
+            // assigning the loaded roles to the user by the name
+            Arrays.stream(user.getRolesGroup().split(AccessPermissionsUser.USER_ROLES_SEPARATOR))
+                    .forEach(roleName ->
+                            Optional.ofNullable(rolesMap.get(roleName)).ifPresent(user::addPermissionsRole)
+                    );
+            //
             // storing built user
             users.add(user);
             usersMap.put(user.getId(), user);
