@@ -65,7 +65,7 @@ public abstract class ChannelTasksRuntimeAdapter extends RunnableUnitAdapter imp
 
     protected ChannelTasksRuntimeAdapter(Executor taskExecutor) {
         this.taskExecutor = taskExecutor;
-        this.unitPath = UNIT_PATH;
+        this.unitPath = defaultUnitPath();
     }
 
     @Override
@@ -78,18 +78,18 @@ public abstract class ChannelTasksRuntimeAdapter extends RunnableUnitAdapter imp
     public int hashCode() {
         return super.hashCode();
     }
-
-    /**
-     * <action>
-     * Closing the server unit, releasing attached resources and restoring original unitPath
-     *
-     * @throws IOException if an I/O error occurs
-     * @see #unitPath
-     */
-    @Override
-    public void close() throws IOException {
-        this.unitPath = UNIT_PATH;
-    }
+//
+//    /**
+//     * <action>
+//     * Closing the server unit, releasing attached resources and restoring original unitPath
+//     *
+//     * @throws IOException if an I/O error occurs
+//     * @see #unitPath
+//     */
+//    @Override
+//    public void close() throws IOException {
+//        this.unitPath = UNIT_PATH;
+//    }
 
     /**
      * <accessor>

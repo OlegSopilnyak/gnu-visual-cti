@@ -104,6 +104,7 @@ public interface SubSystem extends XmlAware {
         Tools.out.flush();
         return managerElement;
     }
+
     /**
      * <accessor>
      * To get the reference to main sub-system manager unit
@@ -147,6 +148,7 @@ public interface SubSystem extends XmlAware {
         default String defaultManagerUnitPath() {
             return getSystemName() + "Manager";
         }
+
         /**
          * <connect>
          * To connect the manager to the applications server

@@ -398,6 +398,16 @@ public interface ServerUnit extends UnitMessageExchange, UnitsComposite, UnitBas
     void removeBranch(ServerUnit branch);
 
     /**
+     * <accessor>
+     * To get the unit path fot the server unit by default
+     *
+     * @return sub-system name
+     */
+    default String defaultUnitPath() {
+        return getName();
+    }
+
+    /**
      * <notify>
      * The unit's configuration changed<BR/>
      * Reset internal configuration state

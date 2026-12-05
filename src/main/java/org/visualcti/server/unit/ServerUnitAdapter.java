@@ -368,6 +368,8 @@ public abstract class ServerUnitAdapter implements ServerUnit, XmlAware {
         settingUpMainPart(xml);
         // prepare properties part of the server unit by passed unit's root xml element
         settingUpPropertiesPart(xml);
+        // restore unit path with default value
+        this.unitPath = defaultUnitPath();
     }
 
     /**
@@ -715,7 +717,7 @@ public abstract class ServerUnitAdapter implements ServerUnit, XmlAware {
      */
     @Override
     public void close() throws IOException {
-        // doing nothing here
+        unitPath = defaultUnitPath();
     }
 
     /**

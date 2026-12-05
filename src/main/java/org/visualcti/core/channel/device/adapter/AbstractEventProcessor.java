@@ -64,8 +64,6 @@ public abstract class AbstractEventProcessor<H> extends RunnableUnitAdapter impl
     protected final AtomicReference<Thread> workingThreadHolder = new AtomicReference<>(null);
     // how long system will wait for device event appearance (milliseconds)
     protected transient long howLongWaitForDeviceEvent = -1L;
-    // the executor for device events processing threads
-//    protected final transient Executor eventsServiceExecutor;
     // the provider of device events
     protected final transient DeviceEvent.Provider<H> eventsProvider;
     // the provider of device events
@@ -73,7 +71,6 @@ public abstract class AbstractEventProcessor<H> extends RunnableUnitAdapter impl
 
     protected AbstractEventProcessor(final DeviceEvent.Provider<H> eventsProvider,
                                      final DeviceEvent.Listener.Hub eventListenersHub) {
-//        this.eventsServiceExecutor = eventsServiceExecutor;
         this.eventsProvider = eventsProvider;
         this.eventListenersHub = eventListenersHub;
     }

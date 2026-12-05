@@ -569,7 +569,7 @@ public abstract class AbstractTasksPool extends RunnableUnitAdapter implements T
                     store(this.tasksListConfigurationDocument, out);
                 }
                 // preparing the unit path for first time
-                this.unitPath = getName();
+                this.unitPath = defaultUnitPath();
             }
         } catch (ServerUnitException e) {
             throw new IOException("Wrong manager in registry", e);
@@ -715,7 +715,7 @@ public abstract class AbstractTasksPool extends RunnableUnitAdapter implements T
     @Override
     public void close() throws IOException {
         this.owner = null;
-        this.unitPath = getName();
+        this.unitPath = defaultUnitPath();
     }
 
     /// // private methods
@@ -761,7 +761,7 @@ public abstract class AbstractTasksPool extends RunnableUnitAdapter implements T
             ;
             // preparing unit path before register
             if (isEmptyString.test(this.unitPath)) {
-                this.unitPath = getName();
+                this.unitPath = defaultUnitPath();
             }
         }
     }

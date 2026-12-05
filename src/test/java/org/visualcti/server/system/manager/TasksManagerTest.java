@@ -84,7 +84,10 @@ public class TasksManagerTest {
         xmlEngine = new XmlAware() {
         };
         tasksManager = TasksManager.getInstance();
+        SubSystem system = mock(SubSystem.class);
+        tasksManager.setSystem(system);
         tasksManager.resetUnitPath();
+        tasksManager.setSystem(null);
         tasksSubSystem = mock(SubSystem.class);
         doReturn(tasksSubSystemName).when(tasksSubSystem).getSystemElementName();
     }
@@ -246,7 +249,7 @@ public class TasksManagerTest {
     @Test
     public void shouldDoNotBeforeRegisterUnit_NoSystemAssociated() {
         // preparing test data
-        SubSystem tasks = mock(SubSystem.class);
+//        SubSystem tasks = mock(SubSystem.class);
         TasksManager spied = spy(tasksManager);
         assertThat(spied.getPath()).isSameAs(tasksManager.getName());
 
@@ -257,7 +260,7 @@ public class TasksManagerTest {
         verify(spied).defaultManagerUnitPath();
         verify(spied).getSystemName();
         verify(spied).getSystem();
-        verify(tasks, never()).getSystemElementName();
+//        verify(tasks, never()).getSystemElementName();
         // check results
         assertThat(e).isInstanceOf(NullPointerException.class);
         assertThat(spied.getPath()).isSameAs(tasksManager.getName());

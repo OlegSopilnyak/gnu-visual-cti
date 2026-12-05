@@ -105,11 +105,11 @@ public class ApplicationServerAdapter extends RunnableUnitAdapter implements App
      * Closing the server unit, releasing attached resources and restoring original unitPath
      *
      * @throws IOException if an I/O error occurs
-     * @see #unitPath
+     * @see org.visualcti.server.unit.ServerUnitAdapter#close()
      */
     @Override
     public void close() throws IOException {
-        this.unitPath = SERVER_UNIT_PATH_IN_REGISTRY;
+        super.close();
         if (localRegistry != null) {
             UnicastRemoteObject.unexportObject(localRegistry,true);
             localRegistry = null;
@@ -157,6 +157,17 @@ public class ApplicationServerAdapter extends RunnableUnitAdapter implements App
     }
 
     /**
+     * <accessor>
+     * To get the unit path fot the server unit by default
+     *
+     * @return sub-system name
+     */
+    @Override
+    public String defaultUnitPath() {
+        return SERVER_UNIT_PATH_IN_REGISTRY;
+    }
+
+    /**
      * <initializer>
      * To initialize the server and prepare all parts for starting
      *
@@ -171,7 +182,7 @@ public class ApplicationServerAdapter extends RunnableUnitAdapter implements App
         // launching rmi registry
         exposeRmiRegistry();
         // setup server's unit-path to the root unit
-        this.unitPath = SERVER_UNIT_PATH_IN_REGISTRY;
+        this.unitPath = defaultUnitPath();
         // adding as server unit message listener
         addUnitMessageListener(this);
         // registering server as server-unit in the units registry
@@ -435,9 +446,9 @@ public class ApplicationServerAdapter extends RunnableUnitAdapter implements App
         // cleaning server units registry
         UnitRegistry.clear();
         // setup server's unit-path to the root unit
-        this.unitPath = "";
+        unitPath = "";
         // removing systems from server configuration XML document
-        this.serverConfigurationElement.removeChildren(SYSTEM_ROOT_ELEMENT_NAME);
+        serverConfigurationElement.removeChildren(SYSTEM_ROOT_ELEMENT_NAME);
     }
 
     // to load and configure server's sub-systems

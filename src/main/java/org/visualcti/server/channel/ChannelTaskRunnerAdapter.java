@@ -93,8 +93,10 @@ public abstract class ChannelTaskRunnerAdapter<D extends Device<?, ?>> extends R
      *
      * @return the value
      * @see org.visualcti.server.UnitRegistry#register(ServerUnit)
+     * @see org.visualcti.server.core.unit.ServerUnit#defaultUnitPath()
      */
-    protected String defaultUnitPath() {
+    @Override
+    public String defaultUnitPath() {
         return "Runner/" + channel.getDeviceVendor() + "/" + channel.getName();
     }
 
@@ -104,10 +106,11 @@ public abstract class ChannelTaskRunnerAdapter<D extends Device<?, ?>> extends R
      *
      * @throws IOException if an I/O error occurs
      * @see #unitPath
+     * @see org.visualcti.server.unit.ServerUnitAdapter#close()
      */
     @Override
     public void close() throws IOException {
-        this.unitPath = defaultUnitPath();
+        super.close();
         if (this.nextRunnerStepExecutor != null) {
             this.nextRunnerStepExecutor.shutdownNow();
             this.nextRunnerStepExecutor = null;
@@ -315,13 +318,12 @@ public abstract class ChannelTaskRunnerAdapter<D extends Device<?, ?>> extends R
      *
      * @param malfunction the value
      * @param runningTask running task
-     * @throws IOException if something went wrong
      * @see DeviceMalfunction#repairMalfunction()
      * @see Task#stopExecute()
      * @see #Stop()
      */
     @Override
-    public void deviceMalfunctionInTask(DeviceMalfunction malfunction, Task runningTask) throws IOException {
+    public void deviceMalfunctionInTask(DeviceMalfunction malfunction, Task runningTask) {
         dispatchError(malfunction, "Error in the channel-device of task: " + runningTask.getName());
         // trying to repair broken channel-device
         if (!malfunction.repairMalfunction()) {

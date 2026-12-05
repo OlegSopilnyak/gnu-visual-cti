@@ -133,7 +133,7 @@ public class TasksManager extends AbstractTaskPoolsManager implements SubSystem.
      * @see #getName()
      */
     public void resetUnitPath() {
-        this.unitPath = getName();
+        this.unitPath = defaultManagerUnitPath();
     }
 
     @Override

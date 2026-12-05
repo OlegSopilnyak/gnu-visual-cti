@@ -85,6 +85,17 @@ public interface ChannelTasksRuntime extends RunnableServerUnit {
 
     /**
      * <accessor>
+     * To get the unit path fot the server unit by default
+     *
+     * @return sub-system name
+     */
+    @Override
+    default String defaultUnitPath() {
+        return UNIT_PATH;
+    }
+
+    /**
+     * <accessor>
      * To get access to the timer
      *
      * @return one instance of the timer

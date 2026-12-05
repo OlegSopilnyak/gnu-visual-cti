@@ -440,8 +440,9 @@ public class ServerUnitAdapterTest {
         ServerUnit unitOwner = mock(ServerUnit.class);
         doReturn("Owner").when(unitOwner).getPath();
         serverUnitAdapter.setOwner(unitOwner);
-        reset(serverUnitAdapter);
+        assertThat(serverUnitAdapter.unitPath).isEqualTo("Owner/" + serverUnitAdapter.defaultUnitPath());
         assertThat(serverUnitAdapter.getOwner()).isSameAs(unitOwner);
+        reset(serverUnitAdapter);
 
         // acting
         serverUnitAdapter.setOwner(null);
@@ -450,7 +451,7 @@ public class ServerUnitAdapterTest {
         verify(serverUnitAdapter).removeAll();
         // check results
         assertThat(serverUnitAdapter.getOwner()).isNull();
-        assertThat(serverUnitAdapter.unitPath).isEqualTo("Owner/" + serverUnitAdapter.getName());
+        assertThat(serverUnitAdapter.unitPath).isEqualTo(serverUnitAdapter.getName());
     }
 
     @Test

@@ -58,7 +58,7 @@ import org.visualcti.server.unit.RunnableUnitAdapter;
  */
 public class AbstractServicesManager extends RunnableUnitAdapter implements ServicesManager {
     protected AbstractServicesManager() {
-        this.unitPath = UNIT_PATH;
+        this.unitPath = defaultUnitPath();
     }
 
     /**
