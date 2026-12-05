@@ -37,12 +37,11 @@ Fax number: 217-356-3356
 */
 package org.visualcti.server.system.manager;
 
-import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 import org.jdom.Comment;
 import org.jdom.Element;
+import org.visualcti.core.XmlAware;
 import org.visualcti.server.core.system.SubSystem;
 import org.visualcti.server.core.unit.ServerUnit;
 import org.visualcti.server.service.Service;
@@ -61,12 +60,11 @@ import org.visualcti.server.unit.ServerUnitAdapter;
  * @see AbstractServicesManager
  * @see SubSystem.Manager
  */
-@SuppressWarnings("unchecked")
 public class ServerServicesManager extends AbstractServicesManager implements SubSystem.Manager {
     private static final String SERVICES_MANAGER_UNIT_NAME = "Server's Services Manager";
     // is unit's path is current te unit's name
-    private static final Predicate<String> isCurrentUnitName =
-            path -> Objects.equals(path, SERVICES_MANAGER_UNIT_NAME);
+    private static final Predicate<String> isCurrentUnitName = unitPath ->
+            Objects.equals(unitPath, SERVICES_MANAGER_UNIT_NAME);
     private static ServerServicesManager instance;
     private SubSystem subSystem;
 
@@ -198,21 +196,11 @@ public class ServerServicesManager extends AbstractServicesManager implements Su
      *
      * @return built the root unit's XML element
      * @see #getXML()
+     * @see XmlAware#withoutComments(Element)
      */
     @Override
     protected Element buildUnitRootElement() {
-        final Element rootElement = super.buildUnitRootElement();
-        final List<Object> content = rootElement.getContent();
-        final Predicate<Object> isComment = Comment.class::isInstance;
-        // removing description comment from root element
-        final List<Object> detachedContent = content.stream()
-                // ignoring comments
-                .filter(isComment.negate())
-                // only elements will be there
-                .filter(Element.class::isInstance).map(Element.class::cast).map(Element::clone)
-                // new content's list (only elements)
-                .collect(Collectors.toList());
-        return rootElement.setContent(detachedContent).setAttribute("Prominic", "signed");
+        return withoutComments(super.buildUnitRootElement()).setAttribute("Prominic", "signed");
     }
 
     @Override

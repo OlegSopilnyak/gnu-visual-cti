@@ -39,6 +39,8 @@ package org.visualcti.server.service.security;
 
 import java.util.Objects;
 import java.util.function.Predicate;
+import org.jdom.Comment;
+import org.jdom.Element;
 import org.visualcti.core.XmlAware;
 import org.visualcti.core.feature.adapter.AbstractConsoleSecurityFeature;
 import org.visualcti.server.core.unit.ServerUnit;
@@ -60,6 +62,7 @@ import org.visualcti.server.unit.ServerUnitAdapter;
  * @see Service
  */
 public class ServerConsoleSecurityService extends AbstractConsoleSecurityFeature implements Service {
+    private static final String XML_ROOT_NAME = "SecurityManager";
     // is unit's path is same as current unit's name
     private static final Predicate<String> isCurrentUnitName = unitPath ->
             Objects.equals(unitPath, SERVER_CONSOLE_SECURITY_NAME);
@@ -108,6 +111,11 @@ public class ServerConsoleSecurityService extends AbstractConsoleSecurityFeature
     }
 
     @Override
+    public String getType() {
+        return "[secret-service]";
+    }
+
+    @Override
     public Class<? extends ServerUnit> getUnitClass() {
         return ServerConsoleSecurityService.class;
     }
@@ -124,7 +132,7 @@ public class ServerConsoleSecurityService extends AbstractConsoleSecurityFeature
 
     @Override
     protected String getUnitDescription() {
-        return "Server's console security manager service";
+        return " Server's console security manager service ";
     }
 
     /**
@@ -137,13 +145,30 @@ public class ServerConsoleSecurityService extends AbstractConsoleSecurityFeature
      */
     @Override
     public String getRootElementName() {
-        return Service.XML_ROOT_NAME;
+        return XML_ROOT_NAME;
     }
 
     @Override
     public void close() {
         // updating the unit path value by default service's unit path
         unitPath = defaultServiceUnitPath();
+    }
+
+    /**
+     * <converter>
+     * To represent entity as an XML element
+     *
+     * @return entity's XML
+     * @see Element
+     * @see Service#XML_ROOT_NAME
+     * @see ServerUnitAdapter#getXML()
+     * @see #getUnitDescription()
+     */
+    @Override
+    public Element getXML() {
+        return new Element(Service.XML_ROOT_NAME)
+                .addContent(new Comment(getUnitDescription()))
+                .addContent((Element) super.getXML().clone());
     }
 
     /**
@@ -161,6 +186,19 @@ public class ServerConsoleSecurityService extends AbstractConsoleSecurityFeature
             // updating the unit path value by default service's unit path
             unitPath = defaultServiceUnitPath();
         }
+    }
+
+    /**
+     * <converter>
+     * To build parameters of the root XML element of the unit (for unit building)
+     *
+     * @return built the root unit's XML element
+     * @see #getXML()
+     * @see XmlAware#withoutComments(Element)
+     */
+    @Override
+    protected Element buildUnitRootElement() {
+        return withoutComments(super.buildUnitRootElement());
     }
 
     /// private methods

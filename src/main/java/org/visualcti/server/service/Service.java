@@ -59,6 +59,7 @@ public interface Service extends RunnableServerUnit {
     // The name of root configuration xml-element
     String XML_ROOT_NAME = "service";
     String UNIT_PATH = "Service";
+    String UNIT_TYPE = "[service]";
 
     /**
      * <accessor>
@@ -72,6 +73,17 @@ public interface Service extends RunnableServerUnit {
 
     /**
      * <accessor>
+     * To get Type of unit as string (service, manager, subsystem, etc.)
+     *
+     * @return the value
+     */
+    @Override
+    default String getType() {
+        return UNIT_TYPE;
+    }
+
+    /**
+     * <accessor>
      * To extract service's configuration from xml-element
      *
      * @param xml the sub-system xml-element
@@ -81,17 +93,6 @@ public interface Service extends RunnableServerUnit {
      */
     default Element extractServiceFrom(final Element xml) throws IOException {
         return extractEntityFrom(xml, XML_ROOT_NAME);
-    }
-
-    /**
-     * <accessor>
-     * To get Type of unit as string (service, manager, subsystem, etc.)
-     *
-     * @return the value
-     */
-    @Override
-    default String getType() {
-        return "[service]";
     }
 
     /**

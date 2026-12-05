@@ -60,6 +60,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 import org.jdom.DataConversionException;
+import org.jdom.Element;
 import org.junit.Before;
 import org.junit.Test;
 import org.visualcti.core.ConfigurationParameter;
@@ -131,13 +132,14 @@ public class AbstractConsoleSecurityFeatureTest {
         File config = File.createTempFile("security", ".xml");
         config.deleteOnExit();
         security.setConfigurationUrl(config.toURI().toString());
+        reset(security);
 
         // acting
         security.saveSecurityDatabase();
 
         // check the behavior
-        verify(security).getXML();
-        verify(security).store(any(OutputStream.class), eq(false));
+        verify(security).prepareSecurityDatabase();
+        verify(security).store(any(Element.class), any(OutputStream.class), eq(false));
         // check results
         assertThat(contentOf(config.toPath())).isEqualTo(originalContent);
         assertThat(config.delete()).isTrue();

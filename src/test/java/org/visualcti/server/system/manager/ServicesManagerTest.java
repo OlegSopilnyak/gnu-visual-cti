@@ -58,6 +58,7 @@ import org.visualcti.core.XmlAware;
 import org.visualcti.server.UnitRegistry;
 import org.visualcti.server.core.ApplicationServer;
 import org.visualcti.server.core.system.SubSystem;
+import org.visualcti.server.core.unit.EngineUnitBuilder;
 import org.visualcti.server.core.unit.ServerUnit;
 import org.visualcti.server.core.unit.exception.ServerUnitException;
 import org.visualcti.server.service.Service;
@@ -91,6 +92,24 @@ public class ServicesManagerTest {
         servicesManager.setOwner(null);
         servicesManager.unitConfigurationChanged();
         UnitRegistry.clear();
+    }
+
+    @Test
+    public void shouldBuildServiceFromXml() throws IOException, ServerUnitException {
+        // preparing test data
+        Element xml = xmlEngine.load(new ByteArrayInputStream(configurationXml.getBytes()));
+        assertThat(xml).isNotNull();
+        Element serviceXml = xmlEngine.extractEntityFrom(xml, Service.XML_ROOT_NAME);
+        assertThat(serviceXml).isNotNull();
+
+        // acting
+        ServerUnit service = EngineUnitBuilder.getInstance().build(serviceXml);
+
+        // check results
+        assertThat(service).isNotNull();
+        assertThat(service).isInstanceOf(Service.class).isInstanceOf(ServerServicesManager.class);
+        assertThat(service).isSameAs(servicesManager);
+        assertThat(UnitRegistry.lookup(ServerServicesManager.class)).isSameAs(servicesManager);
     }
 
     @Test

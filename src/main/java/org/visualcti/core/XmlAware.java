@@ -49,6 +49,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import org.jdom.Comment;
 import org.jdom.DataConversionException;
 import org.jdom.Document;
 import org.jdom.Element;
@@ -70,14 +72,15 @@ import org.visualcti.util.Tools;
 public interface XmlAware extends Serializable {
     // predicate to check if string is empty
     Predicate<String> isEmpty = value -> value == null || value.trim().isEmpty();
+
     /**
      * <tester>
      * To check is string empty
      *
      * @param value string to test
      * @return true if value is empty
-     * @deprecated
      * @see org.visualcti.server.core.unit.ServerUnit#isEmptyString
+     * @deprecated
      */
     @Deprecated
     default boolean isEmpty(String value) {
@@ -140,7 +143,7 @@ public interface XmlAware extends Serializable {
      * <accessor>
      * To extract entity's configuration from xml-element (wrapped Element by the entity's xml-element)
      *
-     * @param xml the sub-system xml-element
+     * @param xml        the sub-system xml-element
      * @param entityName the entity's name in the xml-element
      * @return the entity's configuration xml-element
      * @throws IOException if something went wrong with the entity's configuration xml-element
@@ -156,9 +159,25 @@ public interface XmlAware extends Serializable {
         final Element[] entityElements = content.stream().filter(Element.class::isInstance).toArray(Element[]::new);
         if (entityElements.length != 1) {
             // The content of the entity's configuration has the wrong structure
-            throw new IOException("The "+entityName +"'s configuration xml-element has wrong structure");
+            throw new IOException("The " + entityName + "'s configuration xml-element has wrong structure");
         }
         return entityElements[0];
+    }
+
+    Predicate<Object> isComment = Comment.class::isInstance;
+
+    @SuppressWarnings("unchecked")
+    default Element withoutComments(Element xml) {
+        final List<Object> content = xml.getContent();
+        // removing description comment from root element
+        final List<Object> detachedContent = content.stream()
+                // ignoring comments
+                .filter(isComment.negate())
+                // only elements will be there
+                .filter(Element.class::isInstance).map(Element.class::cast).map(Element::clone)
+                // new content's list (only elements)
+                .collect(Collectors.toList());
+        return xml.setContent(detachedContent);
     }
 
     /**
@@ -197,7 +216,7 @@ public interface XmlAware extends Serializable {
      * to store entity's content as XML to the OutputStream
      * will be used for transport objects in serialization flow or for store to file
      *
-     * @param out target output stream
+     * @param out     target output stream
      * @param compact flag which output we are expecting
      * @throws IOException if it cannot write to output stream
      * @see #store(Element, OutputStream, boolean)
@@ -214,8 +233,8 @@ public interface XmlAware extends Serializable {
      * will be used for transport objects in serialization flow or for store to file
      *
      * @param rootXmlElement xml-element to be stored
-     * @param out target output stream
-     * @param compact flag which output we are expecting
+     * @param out            target output stream
+     * @param compact        flag which output we are expecting
      * @throws IOException if it cannot write to output stream
      * @see Element
      * @see OutputStream
@@ -239,7 +258,7 @@ public interface XmlAware extends Serializable {
      * Will be used in storing to external XML files
      *
      * @param document document to store
-     * @param out target output stream
+     * @param out      target output stream
      * @throws IOException if it cannot write to output stream
      * @see Document
      * @see OutputStream

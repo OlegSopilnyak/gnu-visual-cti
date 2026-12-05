@@ -79,10 +79,11 @@ import org.visualcti.server.unit.ServerUnitAdapter;
  * @version 3.2
  */
 public class AbstractConsoleSecurityFeature extends RunnableUnitAdapter implements ConsoleSecurityFeature {
+    public static final String DATABASE_XML_ROOT_NAME = "SecurityDatabase";
+    public static final String SERVER_CONSOLE_SECURITY_NAME = "Server Console's Security";
     // the name of the configuration parameter that contains the URL to the security configuration file
     protected static final String CONFIGURATION_URL_PARAMETER_NAME = "url";
     protected static final String CONFIGURATION_URL_DEFAULT = "file:./conf/ServerSecurity.xml";
-    public static final String SERVER_CONSOLE_SECURITY_NAME = "Server Console's Security";
     // the url of the security configuration file
     protected String configurationUrl = CONFIGURATION_URL_DEFAULT;
     // the list of loaded roles
@@ -186,38 +187,74 @@ public class AbstractConsoleSecurityFeature extends RunnableUnitAdapter implemen
     @Override
     public void saveSecurityDatabase() throws IOException {
         try (final OutputStream outputStream = Files.newOutputStream(configurationFilePath())) {
-            store(outputStream, false);
+            store(prepareSecurityDatabase(), outputStream, false);
         }
     }
 
     /**
      * <converter>
-     * To build parameters of the root XML element of the unit (for unit building)
+     * To prepare the security database's content as an XML element
      *
-     * @return built the root unit's XML element
-     * @see #getXML()
-     */
-    @Override
-    protected Element buildUnitRootElement() {
-        return new Element(getRootElementName());
-    }
-
-    /**
-     * <converter>
-     * To represent base parameters of unit as an XML element
-     *
-     * @param rootElement the unit configuration root xml-element
      * @see Element
-     * @see #getXML()
+     * @see #DATABASE_XML_ROOT_NAME
+     * @see #saveSecurityDatabase()
+     * @see AccessPermissionsRole#getXML()
+     * @see AccessPermissionsUser#getXML()
      */
-    @Override
-    protected void prepareBaseUnitXML(final Element rootElement) {
+    protected Element prepareSecurityDatabase() {
+        final Element rootElement = new Element(DATABASE_XML_ROOT_NAME);
         roles.forEach(role -> rootElement.addContent((Element) role.getXML().clone()));
         users.forEach(user -> rootElement.addContent((Element) user.getXML().clone()));
         allowedUnitPaths.forEach(path -> rootElement.addContent(new Element(ALLOWED_UNIT_PATH_ELEMENT_NAME)
                         .setAttribute(AccessPermissionsRule.RULE_PATH_ATTRIBUTE_NAME, path)
                 )
         );
+        return rootElement;
+    }
+//    /**
+//     * <converter>
+//     * To build parameters of the root XML element of the unit (for unit building)
+//     *
+//     * @return built the root unit's XML element
+//     * @see #getXML()
+//     */
+//    @Override
+//    protected Element buildUnitRootElement() {
+//        return new Element(getRootElementName());
+//    }
+//
+//    /**
+//     * <converter>
+//     * To represent base parameters of unit as an XML element
+//     *
+//     * @param rootElement the unit configuration root xml-element
+//     * @see Element
+//     * @see #getXML()
+//     */
+//    @Override
+//    protected void prepareBaseUnitXML(final Element rootElement) {
+//        roles.forEach(role -> rootElement.addContent((Element) role.getXML().clone()));
+//        users.forEach(user -> rootElement.addContent((Element) user.getXML().clone()));
+//        allowedUnitPaths.forEach(path -> rootElement.addContent(new Element(ALLOWED_UNIT_PATH_ELEMENT_NAME)
+//                        .setAttribute(AccessPermissionsRule.RULE_PATH_ATTRIBUTE_NAME, path)
+//                )
+//        );
+//    }
+
+    /**
+     * <converter>
+     * To represent the parameters of unit as an XML element
+     * Here managed the icon of the server unit
+     *
+     * @param rootElement building from unit XML Element
+     * @see Element
+     * @see org.visualcti.server.unit.ServerUnitAdapter#prepareUnitParametersXML(Element)
+     */
+    @Override
+    protected void prepareUnitParametersXML(Element rootElement) {
+        super.prepareUnitParametersXML(rootElement);
+        // add feature configuration url parameter
+        rootElement.addContent(ConfigurationParameter.of(CONFIGURATION_URL_PARAMETER_NAME, configurationUrl).getXml());
     }
 
     /**
