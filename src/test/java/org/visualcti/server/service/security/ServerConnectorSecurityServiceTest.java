@@ -59,22 +59,22 @@ import org.visualcti.server.core.unit.ServerUnit;
 import org.visualcti.server.core.unit.exception.ServerUnitException;
 import org.visualcti.server.service.Service;
 
-public class ServerConsoleSecurityServiceTest {
+public class ServerConnectorSecurityServiceTest {
     String configurationXml = "<service>\n" +
-            "  <!-- Server's console security manager service -->\n" +
-            "  <SecurityManager package=\"org.visualcti.server.service.security\" class=\"ServerConsoleSecurityService\" extends=\"org.visualcti.server.service.Service\">\n" +
-            "    <builder package=\"org.visualcti.server.service.security\" class=\"ServerConsoleSecurityService\" method=\"getInstance\" />\n" +
+            "  <!-- Server's connectors security manager service -->\n" +
+            "  <SecurityManager package=\"org.visualcti.server.service.security\" class=\"ServerConnectorSecurityService\" extends=\"org.visualcti.server.service.Service\">\n" +
+            "    <builder package=\"org.visualcti.server.service.security\" class=\"ServerConnectorSecurityService\" method=\"getInstance\" />\n" +
             "    <parameter name=\"url\" type=\"string\" value=\"file:./conf/ServerSecurity.xml\" />\n" +
             "  </SecurityManager>\n" +
             "</service>\n\n";
     XmlAware xmlEngine;
-    ServerConsoleSecurityService securityService;
+    ServerConnectorSecurityService securityService;
 
     @Before
     public void setUp() throws Exception {
         xmlEngine = new XmlAware() {
         };
-        securityService = ServerConsoleSecurityService.getInstance();
+        securityService = ServerConnectorSecurityService.getInstance();
         securityService.resetUnitPath();
     }
 
@@ -89,7 +89,7 @@ public class ServerConsoleSecurityServiceTest {
         // preparing test data
 
         // acting
-        ServerConsoleSecurityService service = ServerConsoleSecurityService.getInstance();
+        ServerConnectorSecurityService service = ServerConnectorSecurityService.getInstance();
 
         // check results
         assertThat(service).isSameAs(securityService);
@@ -119,15 +119,15 @@ public class ServerConsoleSecurityServiceTest {
 
         // check results
         assertThat(service).isNotNull();
-        assertThat(service).isInstanceOf(Service.class).isInstanceOf(ServerConsoleSecurityService.class);
+        assertThat(service).isInstanceOf(Service.class).isInstanceOf(ServerConnectorSecurityService.class);
         assertThat(service).isSameAs(securityService);
-        assertThat(UnitRegistry.lookup(ServerConsoleSecurityService.class)).isSameAs(securityService);
+        assertThat(UnitRegistry.lookup(ServerConnectorSecurityService.class)).isSameAs(securityService);
     }
 
     @Test
     public void shouldGetXML() throws IOException {
         // preparing test data
-        ServerConsoleSecurityService service = spy(securityService);
+        ServerConnectorSecurityService service = spy(securityService);
         service.unitConfigurationChanged();
 
         // acting
@@ -144,7 +144,7 @@ public class ServerConsoleSecurityServiceTest {
     @Test
     public void shouldDoBeforeRegisterUnit() throws IOException {
         // preparing test data
-        ServerConsoleSecurityService spied = spy(securityService);
+        ServerConnectorSecurityService spied = spy(securityService);
         UnitRegistry.register(spied);
         spied.resetUnitPath();
 
@@ -173,7 +173,7 @@ public class ServerConsoleSecurityServiceTest {
     public void shouldStartService() throws IOException {
         // preparing test data
         UnitRegistry.unRegister(securityService);
-        ServerConsoleSecurityService service = spy(securityService);
+        ServerConnectorSecurityService service = spy(securityService);
         UnitRegistry.register(service);
 
         // acting
@@ -193,7 +193,7 @@ public class ServerConsoleSecurityServiceTest {
     public void shouldStopService() throws IOException {
         // preparing test data
         UnitRegistry.unRegister(securityService);
-        ServerConsoleSecurityService service = spy(securityService);
+        ServerConnectorSecurityService service = spy(securityService);
         UnitRegistry.register(service);
         service.Start();
         assertThat(service.isStarted()).isTrue();

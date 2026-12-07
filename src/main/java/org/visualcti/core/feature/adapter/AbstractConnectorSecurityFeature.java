@@ -57,7 +57,7 @@ import org.jdom.DataConversionException;
 import org.jdom.Element;
 import org.visualcti.core.ConfigurationParameter;
 import org.visualcti.core.XmlAware;
-import org.visualcti.core.feature.ConsoleSecurityFeature;
+import org.visualcti.core.feature.ConnectorSecurityFeature;
 import org.visualcti.server.core.unit.message.UnitMessage;
 import org.visualcti.server.core.unit.message.access.AccessPermissionsRule;
 import org.visualcti.server.core.unit.message.access.group.AccessPermissionsRole;
@@ -78,9 +78,9 @@ import org.visualcti.server.unit.ServerUnitAdapter;
  * @author Sopilnyak Oleg
  * @version 3.2
  */
-public class AbstractConsoleSecurityFeature extends RunnableUnitAdapter implements ConsoleSecurityFeature {
+public class AbstractConnectorSecurityFeature extends RunnableUnitAdapter implements ConnectorSecurityFeature {
     public static final String DATABASE_XML_ROOT_NAME = "SecurityDatabase";
-    public static final String SERVER_CONSOLE_SECURITY_NAME = "Server Console's Security";
+    public static final String SERVER_CONSOLE_SECURITY_NAME = "Server's Connectors Security";
     // the name of the configuration parameter that contains the URL to the security configuration file
     protected static final String CONFIGURATION_URL_PARAMETER_NAME = "url";
     protected static final String CONFIGURATION_URL_DEFAULT = "file:./conf/ServerSecurity.xml";
@@ -211,35 +211,6 @@ public class AbstractConsoleSecurityFeature extends RunnableUnitAdapter implemen
         );
         return rootElement;
     }
-//    /**
-//     * <converter>
-//     * To build parameters of the root XML element of the unit (for unit building)
-//     *
-//     * @return built the root unit's XML element
-//     * @see #getXML()
-//     */
-//    @Override
-//    protected Element buildUnitRootElement() {
-//        return new Element(getRootElementName());
-//    }
-//
-//    /**
-//     * <converter>
-//     * To represent base parameters of unit as an XML element
-//     *
-//     * @param rootElement the unit configuration root xml-element
-//     * @see Element
-//     * @see #getXML()
-//     */
-//    @Override
-//    protected void prepareBaseUnitXML(final Element rootElement) {
-//        roles.forEach(role -> rootElement.addContent((Element) role.getXML().clone()));
-//        users.forEach(user -> rootElement.addContent((Element) user.getXML().clone()));
-//        allowedUnitPaths.forEach(path -> rootElement.addContent(new Element(ALLOWED_UNIT_PATH_ELEMENT_NAME)
-//                        .setAttribute(AccessPermissionsRule.RULE_PATH_ATTRIBUTE_NAME, path)
-//                )
-//        );
-//    }
 
     /**
      * <converter>
@@ -301,7 +272,7 @@ public class AbstractConsoleSecurityFeature extends RunnableUnitAdapter implemen
         final String messageUnitPath = message.getUnitPath();
         return isEmpty.negate().test(messageUnitPath)
                 && allowedUnitPaths.stream().anyMatch(messageUnitPath::startsWith)
-                && ConsoleSecurityFeature.super.isPermitted(message, userId);
+                && ConnectorSecurityFeature.super.isPermitted(message, userId);
     }
 
     @Override

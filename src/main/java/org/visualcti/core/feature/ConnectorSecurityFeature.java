@@ -39,7 +39,7 @@ package org.visualcti.core.feature;
 
 import java.io.IOException;
 import java.util.Optional;
-import org.visualcti.core.XmlAware;
+import org.visualcti.server.core.unit.ServerUnit;
 import org.visualcti.server.core.unit.message.UnitMessage;
 import org.visualcti.server.core.unit.message.access.group.AccessPermissionsUser;
 
@@ -54,7 +54,7 @@ import org.visualcti.server.core.unit.message.access.group.AccessPermissionsUser
  * @author Sopilnyak Oleg
  * @version 3.2
  */
-public interface ConsoleSecurityFeature extends XmlAware {
+public interface ConnectorSecurityFeature extends ServerUnit {
     String ALLOWED_UNIT_PATH_ELEMENT_NAME = "unit";
     /**
      * <action>

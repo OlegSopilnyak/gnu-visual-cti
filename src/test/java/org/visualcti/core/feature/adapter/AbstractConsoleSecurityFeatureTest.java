@@ -72,11 +72,11 @@ import org.visualcti.server.core.unit.message.access.group.adapter.DefaultPermis
 import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
 
 public class AbstractConsoleSecurityFeatureTest {
-    AbstractConsoleSecurityFeature security;
+    AbstractConnectorSecurityFeature security;
 
     @Before
     public void setUp() throws Exception {
-        security = spy(new AbstractConsoleSecurityFeature() {
+        security = spy(new AbstractConnectorSecurityFeature() {
             @Override
             public String getRootElementName() {
                 return "SecurityDatabase";
@@ -210,7 +210,7 @@ public class AbstractConsoleSecurityFeatureTest {
 
         // check the behavior
         // check results
-        assertThat(name).isEqualTo("Server Console's Security");
+        assertThat(name).isEqualTo("Server's Connectors Security");
     }
 
     @Test

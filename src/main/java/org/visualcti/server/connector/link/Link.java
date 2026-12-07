@@ -1,0 +1,185 @@
+/*
+##############################################################################
+##
+##  DO NOT REMOVE THIS LICENSE AND COPYRIGHT NOTICE FOR ANY REASON
+##
+##############################################################################
+
+GNU VisualCTI - A Java multi-platform Computer Telephony Application Server
+Copyright (C) 2002 by Oleg Sopilnyak.
+
+This program is free software; you can redistribute it and/or
+modify it under the terms of the GNU General Public License
+as published by the Free Software Foundation; either version 2
+of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program; if not, write to the Free Software
+Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+
+Contact oleg.sopilnyak@gmail.com or gennady@visualcti.org for more information.
+
+Ukraine point of contact: Oleg Sopilnyak - oleg.sopilnyak@gmail.com
+Home Phone:	+380-63-8420220 (russian)
+
+USA point of contact: Justin Kuntz - jkuntz@prominic.com
+Prominic Technologies, Inc.
+PO Box 3233
+Champaign, IL 61826-3233
+Fax number: 217-356-3356
+##############################################################################
+
+*/
+package org.visualcti.server.connector.link;
+
+import java.io.IOException;
+import java.util.Optional;
+import org.visualcti.core.feature.ConnectorSecurityFeature;
+import org.visualcti.server.core.unit.RunnableServerUnit;
+import org.visualcti.server.core.unit.message.UnitMessage;
+import org.visualcti.server.core.unit.message.action.UnitActionError;
+import org.visualcti.server.core.unit.message.action.UnitActionEvent;
+import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
+import org.visualcti.server.core.unit.message.command.ServerCommandResponse;
+
+/**
+ * <connector>
+ * <p>Title: Visual CTI Java Telephony Server</p>
+ * <p>Description: VisualCTI Applications Server,<br>
+ * Link: The link between server and client in order to manage server's features</p>
+ * <p>Copyright: Copyright (c) 2002 Prominic Technologies, Inc. & Prominic Ukraine Co.</p>
+ * <p>Company: Prominic Ukraine Co.</p>
+ *
+ * @author Sopilnyak Oleg
+ * @version 3.2
+ * @see RunnableServerUnit
+ */
+public interface Link extends RunnableServerUnit {
+    @Override
+    default boolean isNeedRegistration() {
+        return false;
+    }
+
+    /**
+     * <accessor>
+     * To get the link's factory
+     *
+     * @return the link's factory instance
+     */
+    default Factory getFactory() {
+        return Optional.ofNullable(getOwner())
+                .filter(Factory.class::isInstance).map(Factory.class::cast)
+                .orElse(null);
+    }
+
+    /**
+     * <accessor>
+     * To get the link's transport
+     *
+     * @return the link's transport instance
+     */
+    default Transport getTransport() {
+        return children()
+                .filter(Transport.class::isInstance).map(Transport.class::cast)
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * <accessor>
+     * To get the Server Command from external connected client to execute on server's site<BR/>
+     * if there's no command in the link, the call will return null
+     *
+     * @return command to execute on the server's site or null if no command in link
+     * @see ServerCommandRequest
+     */
+    ServerCommandRequest getCommand();
+
+    /**
+     * <dispatcher>
+     * To dispatch event, error, or command response from the link as result of server's command execution
+     * Should be overridden in the Link's implementation
+     *
+     * @param message action message to dispatch
+     * @see UnitMessage
+     * @see ServerCommandResponse
+     * @see UnitActionEvent
+     * @see UnitActionError
+     */
+    @Override
+    void dispatch(UnitMessage message);
+
+    @Override
+    default void close() throws IOException {
+        Stop();
+    }
+
+    /**
+     * <flag>
+     * To test is this Link is closed
+     *
+     * @return true if link is closed
+     */
+    default boolean isClosed() {
+        return !isStarted();
+    }
+
+    /**
+     * <connector>
+     * <p>Title: Visual CTI Java Telephony Server</p>
+     * <p>Description: VisualCTI Applications Server,<br>
+     * Link:Factory: The builder of link instances and transport instances</p>
+     * <p>Copyright: Copyright (c) 2002 Prominic Technologies, Inc. & Prominic Ukraine Co.</p>
+     * <p>Company: Prominic Ukraine Co.</p>
+     *
+     * @author Sopilnyak Oleg
+     * @version 3.2
+     * @see Link
+     * @see Transport
+     * @see RunnableServerUnit
+     */
+    interface Factory extends RunnableServerUnit {
+        /**
+         * <acessor>
+         * To get the connectors security feature
+         *
+         * @return the connectors security feature instance or null if not assigned
+         */
+        ConnectorSecurityFeature getSecurity();
+
+        /**
+         * <creator>
+         * To create a new transport instance or open it if any
+         *
+         * @return the new transport instance
+         * @throws IOException if it cannot open transport by security reason for example
+         * @see ConnectorSecurityFeature#loginUser(String, String)
+         * @see ConnectorSecurityFeature#findUser(String)
+         * @see Transport#getAuthenticatedUser()
+         */
+        Transport openTransport() throws IOException;
+
+        /**
+         * <creator>
+         * To create a new connector link instance and attach it to the factory
+         *
+         * @return the new connector link instance
+         * @throws IOException if it cannot open
+         * @see Link
+         */
+        Link openLink() throws IOException;
+
+        /**
+         * <action>
+         * To close the connector link instance and detach it from the factory
+         *
+         * @param link the connector link instance to close
+         */
+        void closeLink(Link link);
+    }
+}

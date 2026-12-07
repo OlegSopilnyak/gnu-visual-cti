@@ -42,7 +42,7 @@ import java.util.function.Predicate;
 import org.jdom.Comment;
 import org.jdom.Element;
 import org.visualcti.core.XmlAware;
-import org.visualcti.core.feature.adapter.AbstractConsoleSecurityFeature;
+import org.visualcti.core.feature.adapter.AbstractConnectorSecurityFeature;
 import org.visualcti.server.core.unit.ServerUnit;
 import org.visualcti.server.service.Service;
 import org.visualcti.server.system.manager.ServerServicesManager;
@@ -58,16 +58,16 @@ import org.visualcti.server.unit.ServerUnitAdapter;
  *
  * @author Sopilnyak Oleg
  * @version 3.2
- * @see AbstractConsoleSecurityFeature
+ * @see AbstractConnectorSecurityFeature
  * @see Service
  */
-public class ServerConsoleSecurityService extends AbstractConsoleSecurityFeature implements Service {
+public class ServerConnectorSecurityService extends AbstractConnectorSecurityFeature implements Service {
     private static final String XML_ROOT_NAME = "SecurityManager";
     // is unit's path is same as current unit's name
     private static final Predicate<String> isCurrentUnitName = unitPath ->
             Objects.equals(unitPath, SERVER_CONSOLE_SECURITY_NAME);
     // service's instance (only one for the server's classloader)
-    private static ServerConsoleSecurityService instance;
+    private static ServerConnectorSecurityService instance;
 
     /**
      * <builder>
@@ -75,11 +75,11 @@ public class ServerConsoleSecurityService extends AbstractConsoleSecurityFeature
      *
      * @return the singleton of the manager
      */
-    public static ServerConsoleSecurityService getInstance() {
+    public static ServerConnectorSecurityService getInstance() {
         if (instance == null) {
             synchronized (ServerServicesManager.class) {
                 if (instance == null) {
-                    instance = new ServerConsoleSecurityService();
+                    instance = new ServerConnectorSecurityService();
                     instance.unitPath = instance.getName();
                 }
             }
@@ -117,7 +117,7 @@ public class ServerConsoleSecurityService extends AbstractConsoleSecurityFeature
 
     @Override
     public Class<? extends ServerUnit> getUnitClass() {
-        return ServerConsoleSecurityService.class;
+        return ServerConnectorSecurityService.class;
     }
 
     @Override
@@ -132,7 +132,7 @@ public class ServerConsoleSecurityService extends AbstractConsoleSecurityFeature
 
     @Override
     protected String getUnitDescription() {
-        return " Server's console security manager service ";
+        return " Server's connectors security manager service ";
     }
 
     /**
@@ -202,6 +202,6 @@ public class ServerConsoleSecurityService extends AbstractConsoleSecurityFeature
     }
 
     /// private methods
-    private ServerConsoleSecurityService() {
+    private ServerConnectorSecurityService() {
     }
 }
