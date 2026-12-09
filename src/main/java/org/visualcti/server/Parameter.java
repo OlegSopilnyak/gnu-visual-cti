@@ -45,247 +45,300 @@ import org.jdom.Attribute;
 import org.jdom.Element;
 
 /**
-Class for represent parameter of command
-or return value of response
-*/
-public class Parameter
-{
-/** The name of XML's root */
-public static final String ELEMENT = "parameter";
-/** type of value - XML's Element */
-public static final String XML  = "xml";
-/** type of value - String */
-public static final String STRING  = "string";
-/** type of value - Number */
-public static final String NUMBER  = "number";
-/** type of value - Date */
-public static final String DATE    = "date";
-/** type of value - Boolean */
-public static final String BOOLEAN = "boolean";
-/** type of value - byte[] */
-public static final String RAWDATA = "bytes";
-/** parameter type is input */
-public static final String INPUT_DIRECTION = "input";
-/** parameter type is output */
-public static final String OUTPUT_DIRECTION = "output";
+ * Class for represent parameter of command
+ * or return value of response
+ */
+public class Parameter {
     /**
-<attribute>
-the parameter name
-*/
-private transient String name;
+     * The name of XML's root
+     */
+    public static final String ELEMENT = "parameter";
     /**
-    <accessor>
-    get name of parameter
-    */
-    public final String getName(){return this.name;}
-/**
-<attribute>
-type of value
-*/
-private transient String type;
+     * type of value - XML's Element
+     */
+    public static final String XML = "xml";
     /**
-    <accessor>
-    get type of parameter
-    */
-    public final String getType(){return this.type;}
-/**
-<attribute>
-direction of parameter
-*/
-private transient String direction = INPUT_DIRECTION;
+     * type of value - String
+     */
+    public static final String STRING = "string";
     /**
-    <accessor>
-    is this is input parameter
-    */
-    public final boolean isInput(){return INPUT_DIRECTION.equals(this.direction);}
+     * type of value - Number
+     */
+    public static final String NUMBER = "number";
     /**
-    <accessor>
-    is this is output parameter
-    */
-    public final boolean isOutput(){return OUTPUT_DIRECTION.equals(this.direction);}
+     * type of value - Date
+     */
+    public static final String DATE = "date";
     /**
-    <mutator>
-    set parameter as input
-    */
-    public final Parameter input(){this.direction= INPUT_DIRECTION;return this;}
+     * type of value - Boolean
+     */
+    public static final String BOOLEAN = "boolean";
     /**
-    <mutator>
-    set parameter as input
-    */
-    public final Parameter output(){this.direction= OUTPUT_DIRECTION;return this;}
-/**
-<attribute>
-value
-*/
-private transient Object value;
+     * type of value - byte[]
+     */
+    public static final String RAWDATA = "bytes";
     /**
-    <accessor>
-    get parameter's value as Object
-    */
-    public Object getValue(){return this.value;}
+     * parameter type is input
+     */
+    public static final String INPUT_DIRECTION = "input";
     /**
-    <accessor>
-    get parameter's value as XML
-    */
-    public final Element getXmlValue() throws IOException
-    {
-        if ( !XML.equals(this.type) ) throw new IOException("can't convert");
-        return (Element)this.value;
+     * parameter type is output
+     */
+    public static final String OUTPUT_DIRECTION = "output";
+    /**
+     * <attribute>
+     * the parameter name
+     */
+    private transient String name;
+
+    /**
+     * <accessor>
+     * get name of parameter
+     */
+    public final String getName() {
+        return this.name;
     }
-    public final Element getValue(Element value)
-    {
-      try{
-        return this.getXmlValue();
-      }catch(IOException e){
-        return value;
-      }
-    }
+
     /**
-    <accessor>
-    get parameter's value as String
-    */
-    public String getStringValue() throws IOException
-    {
-        if ( !STRING.equals(this.type) ) throw new IOException("can't convert");
-        return (String)this.value;
-    }
-    public final String getValue(String value)
-    {
-      try{
-        return this.getStringValue();
-      }catch(IOException e){
-        return value;
-      }
-    }
+     * <attribute>
+     * type of value
+     */
+    private transient String type;
+
     /**
-    <accessor>
-    get parameter's value as int
-    */
-    public int getIntValue() throws IOException
-    {
-        if ( !NUMBER.equals(this.type) ) throw new IOException("can't convert");
-        return ((Number)this.value).intValue();
+     * <accessor>
+     * get type of parameter
+     */
+    public final String getType() {
+        return this.type;
     }
-    public final int getValue(int value)
-    {
-      try{
-        return this.getIntValue();
-      }catch(IOException e){
-        return value;
-      }
-    }
+
     /**
-    <accessor>
-    get parameter's value as long
-    */
-    public long getLongValue() throws IOException
-    {
-        if ( !NUMBER.equals(this.type) ) throw new IOException("can't convert");
-        return ((Number)this.value).longValue();
-    }
-    public final long getValue(long value)
-    {
-      try{
-        return this.getLongValue();
-      }catch(IOException e){
-        return value;
-      }
-    }
+     * <attribute>
+     * direction of parameter
+     */
+    private transient String direction = INPUT_DIRECTION;
+
     /**
-    <accessor>
-    get parameter's value as double
-    */
-    public double getDoubleValue() throws IOException
-    {
-        if ( !NUMBER.equals(this.type) ) throw new IOException("can't convert");
-        return ((Number)this.value).doubleValue();
+     * <accessor>
+     * is this is input parameter
+     */
+    public final boolean isInput() {
+        return INPUT_DIRECTION.equals(this.direction);
     }
-    public final double getValue(double value)
-    {
-      try{
-        return this.getDoubleValue();
-      }catch(IOException e){
-        return value;
-      }
-    }
+
     /**
-    <accessor>
-    get parameter's value as Date
-    */
-    public Date getDateValue() throws IOException
-    {
-        if ( !DATE.equals(this.type) ) throw new IOException("can't convert");
-        return (Date)this.value;
+     * <accessor>
+     * is this is output parameter
+     */
+    public final boolean isOutput() {
+        return OUTPUT_DIRECTION.equals(this.direction);
     }
-    public final Date getValue(Date value)
-    {
-      try{
-        return this.getDateValue();
-      }catch(IOException e){
-        return value;
-      }
-    }
+
     /**
-    <accessor>
-    get parameter's value as boolean
-    */
-    public boolean getBooleanValue() throws IOException
-    {
-        if ( !BOOLEAN.equals(this.type) ) throw new IOException("can't convert");
+     * <mutator>
+     * set parameter as input
+     */
+    public final Parameter input() {
+        this.direction = INPUT_DIRECTION;
+        return this;
+    }
+
+    /**
+     * <mutator>
+     * set parameter as input
+     */
+    public final Parameter output() {
+        this.direction = OUTPUT_DIRECTION;
+        return this;
+    }
+
+    /**
+     * <attribute>
+     * value
+     */
+    private transient Object value;
+
+    /**
+     * <accessor>
+     * get parameter's value as Object
+     */
+    public Object getValue() {
+        return this.value;
+    }
+
+    /**
+     * <accessor>
+     * get parameter's value as XML
+     */
+    public final Element getXmlValue() throws IOException {
+        if (!XML.equals(this.type)) throw new IOException("can't convert");
+        return (Element) this.value;
+    }
+
+    public final Element getValue(Element value) {
+        try {
+            return this.getXmlValue();
+        } catch (IOException e) {
+            return value;
+        }
+    }
+
+    /**
+     * <accessor>
+     * get parameter's value as String
+     */
+    public String getStringValue() throws IOException {
+        if (!STRING.equals(this.type)) throw new IOException("can't convert");
+        return (String) this.value;
+    }
+
+    public final String getValue(String value) {
+        try {
+            return this.getStringValue();
+        } catch (IOException e) {
+            return value;
+        }
+    }
+
+    /**
+     * <accessor>
+     * get parameter's value as int
+     */
+    public int getIntValue() throws IOException {
+        if (!NUMBER.equals(this.type)) throw new IOException("can't convert");
+        return ((Number) this.value).intValue();
+    }
+
+    public final int getValue(int value) {
+        try {
+            return this.getIntValue();
+        } catch (IOException e) {
+            return value;
+        }
+    }
+
+    /**
+     * <accessor>
+     * get parameter's value as long
+     */
+    public long getLongValue() throws IOException {
+        if (!NUMBER.equals(this.type)) throw new IOException("can't convert");
+        return ((Number) this.value).longValue();
+    }
+
+    public final long getValue(long value) {
+        try {
+            return this.getLongValue();
+        } catch (IOException e) {
+            return value;
+        }
+    }
+
+    /**
+     * <accessor>
+     * get parameter's value as double
+     */
+    public double getDoubleValue() throws IOException {
+        if (!NUMBER.equals(this.type)) throw new IOException("can't convert");
+        return ((Number) this.value).doubleValue();
+    }
+
+    public final double getValue(double value) {
+        try {
+            return this.getDoubleValue();
+        } catch (IOException e) {
+            return value;
+        }
+    }
+
+    /**
+     * <accessor>
+     * get parameter's value as Date
+     */
+    public Date getDateValue() throws IOException {
+        if (!DATE.equals(this.type)) throw new IOException("can't convert");
+        return (Date) this.value;
+    }
+
+    public final Date getValue(Date value) {
+        try {
+            return this.getDateValue();
+        } catch (IOException e) {
+            return value;
+        }
+    }
+
+    /**
+     * <accessor>
+     * get parameter's value as boolean
+     */
+    public boolean getBooleanValue() throws IOException {
+        if (!BOOLEAN.equals(this.type)) throw new IOException("can't convert");
         return (Boolean) this.value;
     }
-    public final boolean getValue(boolean value)
-    {
-      try{
-        return this.getBooleanValue();
-      }catch(IOException e){
-        return value;
-      }
-    }
-    /**
-    <accessor>
-    get parameter's value as byte[]
-    */
-    public byte[] getBytesValue() throws IOException
-    {
-        if ( !RAWDATA.equals(this.type) ) throw new IOException("can't convert");
-        return (byte[])this.value;
-    }
-    public final byte[] getValue(byte[] value)
-    {
-      try{
-        return this.getBytesValue();
-      }catch(IOException e){
-        return value;
-      }
-    }
-    /**
-    <constructor> empty, for reconstruction
-    */
-    private Parameter(){this.name="";this.value=new Object();this.type="";}
-    /**
-    <constructor>
-    name and value (XML value)
-    */
-    public Parameter(String name,Element value)
-    {
-        this.name=name; this.value=value.detach();this.type=XML;
-    }
-    /**
-    <constructor>
-    name and value (String value)
-    */
-    public Parameter(String name,String value)
-    {
-        this.name=name; this.value=value;this.type=STRING;
-    }
-    /**
-     <builder>
-     To make the parameter from parameter name and value (String value)
 
-     @param name the name of the parameter
-     @param value the value of the parameter as a string
-     @return built parameter instance
+    public final boolean getValue(boolean value) {
+        try {
+            return this.getBooleanValue();
+        } catch (IOException e) {
+            return value;
+        }
+    }
+
+    /**
+     * <accessor>
+     * get parameter's value as byte[]
+     */
+    public byte[] getBytesValue() throws IOException {
+        if (!RAWDATA.equals(this.type)) throw new IOException("can't convert");
+        return (byte[]) this.value;
+    }
+
+    public final byte[] getValue(byte[] value) {
+        try {
+            return this.getBytesValue();
+        } catch (IOException e) {
+            return value;
+        }
+    }
+
+    /**
+     * <constructor> empty, for reconstruction
+     */
+    private Parameter() {
+        this.name = "";
+        this.value = new Object();
+        this.type = "";
+    }
+
+    /**
+     * <constructor>
+     * name and value (XML value)
+     */
+    public Parameter(String name, Element value) {
+        this.name = name;
+        this.value = value.detach();
+        this.type = XML;
+    }
+
+    /**
+     * <constructor>
+     * name and value (String value)
+     */
+    public Parameter(String name, String value) {
+        this.name = name;
+        this.value = value;
+        this.type = STRING;
+    }
+
+    /**
+     * <builder>
+     * To make the parameter from parameter name and value (String value)
+     *
+     * @param name  the name of the parameter
+     * @param value the value of the parameter as a string
+     * @return built parameter instance
      */
     public static Parameter of(final String name, final Object value) {
         if (value == null) {
@@ -304,179 +357,181 @@ private transient Object value;
         // unacceptable value
         throw new IllegalArgumentException("unknown value type: " + value.getClass().getName());
     }
+
     /**
-    <constructor>
-    name and value (Number value)
-    */
-    public Parameter(String name,Number value)
-    {
-        this.name=name; this.value=value;this.type=NUMBER;
+     * <constructor>
+     * name and value (Number value)
+     */
+    public Parameter(String name, Number value) {
+        this.name = name;
+        this.value = value;
+        this.type = NUMBER;
     }
+
     /**
-    <constructor>
-    name and value (int value)
-    */
-    public Parameter(String name,int value)
-    {
-        this(name,new Integer(value));
+     * <constructor>
+     * name and value (int value)
+     */
+    public Parameter(String name, int value) {
+        this(name, Integer.valueOf(value));
     }
+
     /**
-    <constructor>
-    name and value (long value)
-    */
-    public Parameter(String name,long value)
-    {
-        this(name,new Long(value));
+     * <constructor>
+     * name and value (long value)
+     */
+    public Parameter(String name, long value) {
+        this(name, Long.valueOf(value));
     }
+
     /**
-    <constructor>
-    name and value (int value)
-    */
-    public Parameter(String name,double value)
-    {
-        this(name,new Double(value));
+     * <constructor>
+     * name and value (int value)
+     */
+    public Parameter(String name, double value) {
+        this(name, new Double(value));
     }
+
     /**
-    <constructor>
-    name and value (Date value)
-    */
-    public Parameter(String name,Date value)
-    {
-        this.name=name; this.value=value;this.type=DATE;
+     * <constructor>
+     * name and value (Date value)
+     */
+    public Parameter(String name, Date value) {
+        this.name = name;
+        this.value = value;
+        this.type = DATE;
     }
+
     /**
-    <constructor>
-    name and value (Boolean value)
-    */
-    public Parameter(String name,Boolean value)
-    {
-        this.name=name; this.value=value;this.type=BOOLEAN;
+     * <constructor>
+     * name and value (Boolean value)
+     */
+    public Parameter(String name, Boolean value) {
+        this.name = name;
+        this.value = value;
+        this.type = BOOLEAN;
     }
+
     /**
-    <constructor>
-    name and value (boolean value)
-    */
-    public Parameter(String name,boolean value)
-    {
+     * <constructor>
+     * name and value (boolean value)
+     */
+    public Parameter(String name, boolean value) {
         this(name, Boolean.valueOf(value));
     }
-    /**
-    <constructor>
-    name and value (byte[] value)
-    */
-    public Parameter(String name,byte[] value)
-    {
-        this.name=name; this.value=value;this.type=RAWDATA;
-    }
-    /**
-    to restore parameter from XML
-    */
-    public static Parameter restore(Element xml) throws IOException
-    {
-        if ( xml == null || !ELEMENT.equals(xml.getName()) ) return null;
-        return new Parameter().setXML( xml );
-    }
-    /**
-     <transport>
-     to present parameter as XML
 
-     @return built xml-element
+    /**
+     * <constructor>
+     * name and value (byte[] value)
      */
-    public Element getXML()
-    {
+    public Parameter(String name, byte[] value) {
+        this.name = name;
+        this.value = value;
+        this.type = RAWDATA;
+    }
+
+    /**
+     * to restore parameter from XML
+     */
+    public static Parameter restore(Element xml) throws IOException {
+        if (xml == null || !ELEMENT.equals(xml.getName())) return null;
+        return new Parameter().setXML(xml);
+    }
+
+    /**
+     * <transport>
+     * to present parameter as XML
+     *
+     * @return built xml-element
+     */
+    public Element getXML() {
         // to make the XML element "parameter"
         Element xml = new Element(ELEMENT);
-        xml.setAttribute(new Attribute("name",this.name));
-        xml.setAttribute(new Attribute("type",this.type));
+        xml.setAttribute(new Attribute("name", this.name));
+        xml.setAttribute(new Attribute("type", this.type));
         xml.setAttribute(new Attribute("direction", this.direction));
         StringBuilder buffer = new StringBuilder();
         switch (type) {
             case DATE:
                 // to store Date object
-                buffer.append( ((Date)this.value).getTime() );
+                buffer.append(((Date) this.value).getTime());
                 break;
             case RAWDATA:
                 // to store raw data array
-                buffer.append( Base64.encode((byte[])this.value) );
+                buffer.append(Base64.encode((byte[]) this.value));
                 break;
             case XML:
                 // to return the xml value
-                Element xmlValue = (Element)this.value;
-                if ( xmlValue != null ) {
-                    xml.setAttribute(new Attribute("root",xmlValue.getName()));
-                    xmlValue = (Element)xmlValue.clone();
+                Element xmlValue = (Element) this.value;
+                if (xmlValue != null) {
+                    xml.setAttribute(new Attribute("root", xmlValue.getName()));
+                    xmlValue = (Element) xmlValue.clone();
                     // to store the content
-                    xml.addContent( xmlValue );
+                    xml.addContent(xmlValue);
                     return xml;
                 }
             default:
-                buffer.append( this.value );
+                buffer.append(this.value);
                 break;
         }
-        xml.setText( buffer.toString() );
+        xml.setText(buffer.toString());
         return xml;
     }
+
     /**
-    <transport>
-    to restore parameter from XML
-    */
+     * <transport>
+     * to restore parameter from XML
+     */
     public Parameter setXML(Element xml) throws IOException {
-        if ( xml == null || !ELEMENT.equals(xml.getName()) )
-          throw new IOException("Invalid Parameter's XML!");
+        if (xml == null || !ELEMENT.equals(xml.getName()))
+            throw new IOException("Invalid Parameter's XML!");
         // to solve the attributes
         this.name = xml.getAttributeValue("name");
         this.type = xml.getAttributeValue("type");
         String xmlText = xml.getText();
         String xmlAttributeValue = xml.getAttributeValue("value");
         // to solve the value by type
-        if ( XML.equals(this.type)  ) {
-          String root = xml.getAttributeValue("root");
-          if (root != null) {
-            Element rootXml = xml.getChild( root );
-            this.value = rootXml != null ? (Element)rootXml.clone():null;
-          }
-        }
-        else
-        if ( STRING.equals(this.type)  ) {
-          if ( xmlAttributeValue == null ) this.value = xmlText;
-          else this.value = xmlAttributeValue;
-        }
-        else
-        if ( NUMBER.equals(this.type)  ) {
-          if ( xmlAttributeValue == null) this.value = new Double(xmlText);
-          else this.value = new Double(xmlAttributeValue);
-        }
-        else
-        if ( DATE.equals(this.type)    ) {
-          if ( xmlAttributeValue == null ) this.value = new Date(Long.parseLong(xmlText));
-          else this.value = new Date(Long.parseLong(xmlAttributeValue));
-        }
-        else
-        if ( BOOLEAN.equals(this.type) ) {
-          if ( xmlAttributeValue == null ) this.value = Boolean.valueOf(xmlText);
-          else this.value = Boolean.valueOf(xmlAttributeValue);
-        }
-        else
-        if ( RAWDATA.equals(this.type) ) {
+        if (XML.equals(this.type)) {
+            String root = xml.getAttributeValue("root");
+            if (root != null) {
+                Element rootXml = xml.getChild(root);
+                this.value = rootXml != null ? (Element) rootXml.clone() : null;
+            }
+        } else if (STRING.equals(this.type)) {
+            if (xmlAttributeValue == null) this.value = xmlText;
+            else this.value = xmlAttributeValue;
+        } else if (NUMBER.equals(this.type)) {
+            if (xmlAttributeValue == null) this.value = new Double(xmlText);
+            else this.value = new Double(xmlAttributeValue);
+        } else if (DATE.equals(this.type)) {
+            if (xmlAttributeValue == null) this.value = new Date(Long.parseLong(xmlText));
+            else this.value = new Date(Long.parseLong(xmlAttributeValue));
+        } else if (BOOLEAN.equals(this.type)) {
+            if (xmlAttributeValue == null) this.value = Boolean.valueOf(xmlText);
+            else this.value = Boolean.valueOf(xmlAttributeValue);
+        } else if (RAWDATA.equals(this.type)) {
             this.value = xmlAttributeValue == null ? Base64.decode(xmlText) : Base64.decode(xmlAttributeValue);
         }
         // unknown type, type is STRING
-        else {this.type = STRING;        this.value = xmlText;}
+        else {
+            this.type = STRING;
+            this.value = xmlText;
+        }
         // to solve the direction
         this.direction = xml.getAttributeValue("direction");
         // if direction not defined, in XML, parameter is input
-        if ( !this.isInput() && !this.isOutput()) return this.input();
+        if (!this.isInput() && !this.isOutput()) return this.input();
         return this;
     }
+
     /**
-    To translate the parameter to the String
-    like this:
-    {=> name(type) = value}
-    parameter's direction ("=>" input, "<=" output)
-    */
-    public final String toString()
-    {
-        return  "{" +
+     * To translate the parameter to the String
+     * like this:
+     * {=> name(type) = value}
+     * parameter's direction ("=>" input, "<=" output)
+     */
+    public final String toString() {
+        return "{" +
                 (this.isInput() ? "=>" : "<=") +
                 " " + this.name +
                 "(" + this.type + ")" +
@@ -484,30 +539,20 @@ private transient Object value;
                 "}";
     }
 
-    /**
-     * Compares the argument to the receiver, and answers true
-     * if they represent the <em>same</em> object using a class
-     * specific comparison. The implementation in Object answers
-     * true only if the argument is the exact same object as the
-     * receiver (==).
-     *
-     * @param		o Object
-     *					the object to compare with this object.
-     * @return		boolean
-     *					<code>true</code>
-     *						if the object is the same as this object
-     *					<code>false</code>
-     *						if it is different from this object.
-     * @see			#hashCode
-     */
     @Override
     public boolean equals(Object o) {
-        if (!(o instanceof Parameter)) return false;
-        Parameter parameter = (Parameter) o;
-        return Objects.equals(name, parameter.name) &&
-                Objects.equals(type, parameter.type) &&
-                Objects.equals(direction, parameter.direction) &&
-                Objects.equals(value, parameter.value);
+        return o instanceof Parameter && equals((Parameter) o);
     }
 
+    private boolean equals(final Parameter that) {
+        return Objects.equals(name, that.name) &&
+                Objects.equals(type, that.type) &&
+                Objects.equals(direction, that.direction) &&
+                Objects.equals(value, that.value);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(name, type, direction, value);
+    }
 }

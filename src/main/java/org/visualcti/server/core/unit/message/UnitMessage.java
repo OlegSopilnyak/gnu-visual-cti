@@ -314,8 +314,8 @@ public interface UnitMessage extends XmlAware, Cloneable {
      */
     default Element baseMessageXML() {
         final Element xml = new Element(BASE_ELEMENT_NAME);
-        xml.setAttribute(messageAttribute(BASE_MESSAGE_FAMILY_TYPE_ATTRIBUTE, getFamilyType()));
-        xml.setAttribute(messageAttribute(BASE_MESSAGE_TYPE_ATTRIBUTE, getMessageType()));
+        xml.setAttribute(messageAttribute(BASE_MESSAGE_FAMILY_TYPE_ATTRIBUTE, getFamilyType().toString().toLowerCase()));
+        xml.setAttribute(messageAttribute(BASE_MESSAGE_TYPE_ATTRIBUTE, getMessageType().toString()));
         xml.setAttribute(messageAttribute(BASE_MESSAGE_WHEN_ATTRIBUTE, getDate()));
         xml.setAttribute(messageAttribute(BASE_MESSAGE_WHERE_ATTRIBUTE, getThread()));
         xml.setAttribute(messageAttribute(BASE_MESSAGE_CORRELATION_ID_ATTRIBUTE, "_"));
@@ -368,7 +368,6 @@ public interface UnitMessage extends XmlAware, Cloneable {
         checkAndUpdateMessageWhen(xml);
         checkAndUpdateMessageWhere(xml);
         setUnitPath(xml.getAttributeValue(BASE_MESSAGE_UNIT_PATH_ATTRIBUTE));
-
     }
 
     /**

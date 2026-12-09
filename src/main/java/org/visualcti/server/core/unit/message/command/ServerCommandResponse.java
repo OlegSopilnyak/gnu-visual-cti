@@ -55,6 +55,7 @@ import org.visualcti.server.core.unit.message.UnitMessage;
  * @author Sopilnyak Oleg
  * @version 3.01
  */
+@SuppressWarnings("unchecked")
 public interface ServerCommandResponse extends ServerCommandExecutable {
     String RESPONSE_SUCCESS_PARAMETER_NAME = "@execution-result-succeed";
 
@@ -127,12 +128,12 @@ public interface ServerCommandResponse extends ServerCommandExecutable {
      * @param command command request
      * @return built instance of command response to the command request
      */
-    default ServerCommandResponse of(ServerCommandRequest command) {
+    default <R extends ServerCommandResponse> R of(final ServerCommandRequest command) {
         this
-                .setCorrelationID(command.getCorrelationID()).setLinkName(command.getLinkName())
+                .setCorrelationID(command.getCorrelationID()).setLinkId(command.getLinkId())
                 .setFamilyType(command.getFamilyType()).setUnitPath(command.getUnitPath())
                 .setDescription(command.getDescription());
-        return this;
+        return (R) this;
     }
 }
 

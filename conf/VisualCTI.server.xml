@@ -69,10 +69,8 @@ Fax number: 217-356-3356
         <!--                <parent package="org.visualcti.server.connector" class="Manager">Connectors manager of Server, it will-->
         <!--                    create the Manager's instance-->
         <!--                </parent>-->
-        <!--                &lt;!&ndash;Factory for control the server via system's console&ndash;&gt;-->
-        <!--                <factory name="Console" package="org.visualcti.server.connector.streams" class="ConsoleFactory" extends="org.visualcti.server.connector.LinkFactory">-->
-        <!--                    System console connector-->
-        <!--                </factory>-->
+        <!--Factory for control the server via system's console-->
+        <factory name="Console" package="org.visualcti.server.connector.streams" class="ConsoleFactory" extends="org.visualcti.server.connector.LinkFactory">System console connector</factory>
         <!--                &lt;!&ndash;Factory for control the server via network connection&ndash;&gt;-->
         <!--                <factory port="1888" name="Socket" package="org.visualcti.server.connector.control" class="SocketLinkFactory" extends="org.visualcti.server.connector.LinkFactory">-->
         <!--                    Network Sockets connector-->

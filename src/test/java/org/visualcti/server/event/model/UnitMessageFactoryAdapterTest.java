@@ -40,8 +40,13 @@ package org.visualcti.server.event.model;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.Assert.*;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import org.jdom.Element;
+import org.junit.Before;
 import org.junit.Test;
+import org.visualcti.core.XmlAware;
+import org.visualcti.server.core.unit.message.MessageFamilyType;
 import org.visualcti.server.core.unit.message.MessageType;
 import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
 import org.visualcti.server.core.unit.message.command.ServerCommandResponse;
@@ -50,9 +55,64 @@ import org.visualcti.server.core.unit.message.action.UnitActionEvent;
 import org.visualcti.server.core.unit.message.UnitMessage;
 
 public class UnitMessageFactoryAdapterTest {
+    final String eventConfigurationXml =
+            "<unit-action-message>\n" +
+            "  <base action=\"state\" type=\"event\" date=\"\" thread=\"\" correlation-id=\"_\" unitPath=\"Unknown\" />\n" +
+            "  <parameter name=\"@description\" type=\"string\" direction=\"input\">test</parameter>\n" +
+            "</unit-action-message>";
+    final String commandConfigurationXml =
+            "<unit-action-message>\n" +
+            "  <base action=\"start\" type=\"command\" date=\"\" thread=\"\" correlation-id=\"12345\" unitPath=\"Unknown\" />\n" +
+            "  <parameter name=\"@description\" type=\"string\" direction=\"input\">test</parameter>\n" +
+            "  <parameter name=\"@link-name\" type=\"string\" direction=\"input\">12345-12345</parameter>\n" +
+            "  <parameter name=\"@request-succeed\" type=\"boolean\" direction=\"input\">false</parameter>\n" +
+            "  <parameter name=\"@need_response\" type=\"boolean\" direction=\"input\">true</parameter>\n" +
+            "  <parameter name=\"@request-is-done\" type=\"boolean\" direction=\"input\">true</parameter>\n" +
+            "</unit-action-message>\n";
 
-    UnitMessageFactoryAdapter factory = new UnitMessageFactoryAdapter() {
-    };
+    UnitMessageFactoryAdapter factory;
+    XmlAware xmlEngine;
+
+    @Before
+    public void setUp() throws Exception {
+        factory = new UnitMessageFactoryAdapter() {
+        };
+        xmlEngine = new XmlAware() {
+        };
+    }
+
+    @Test
+    public void shouldBuildEventFromTextXml() throws IOException {
+        // preparing test data
+        String description = "test";
+        Element messageXml = xmlEngine.load(new ByteArrayInputStream(eventConfigurationXml.getBytes()));
+
+        // acting
+        UnitActionEvent builtMessage = factory.build(messageXml, UnitActionEvent.class);
+
+        // check results
+        assertThat(builtMessage).isInstanceOf(UnitEvent.class);
+        assertThat(builtMessage.getFamilyType()).isSameAs(MessageFamilyType.STATE);
+        assertThat(builtMessage.getDescription()).isEqualTo(description);
+    }
+
+    @Test
+    public void shouldBuildEventFromPureXml() throws IOException {
+        // preparing test data
+        String description = "test";
+        MessageType messageType = MessageType.EVENT;
+        UnitActionEvent message = factory.build(messageType, UnitActionEvent.class);
+        message.setFamilyType(MessageFamilyType.STATE);
+        message.setDescription(description);
+
+        // acting
+        UnitActionEvent builtMessage = factory.build(message.getXML(), UnitActionEvent.class);
+
+        // check results
+        assertThat(builtMessage).isInstanceOf(UnitEvent.class);
+        assertThat(builtMessage).isEqualTo(message);
+        assertThat(builtMessage.getDescription()).isEqualTo(description);
+    }
 
     @Test
     public void shouldBuildError() throws IOException {
@@ -65,7 +125,6 @@ public class UnitMessageFactoryAdapterTest {
         // check results
         assertThat(message).isNotNull().isInstanceOf(UnitError.class);
         assertThat(message.getMessageType()).isEqualTo(messageType);
-        // check behavior
     }
 
     @Test
@@ -79,11 +138,10 @@ public class UnitMessageFactoryAdapterTest {
         // check results
         assertThat(message).isNotNull().isInstanceOf(UnitEvent.class);
         assertThat(message.getMessageType()).isEqualTo(messageType);
-        // check behavior
     }
 
     @Test
-    public void shouldBuildConsoleRequest() throws IOException {
+    public void shouldBuildCommandRequest() throws IOException {
         // preparing test data
         MessageType messageType = MessageType.COMMAND;
 
@@ -93,11 +151,63 @@ public class UnitMessageFactoryAdapterTest {
         // check results
         assertThat(message).isNotNull().isInstanceOf(CommandRequest.class);
         assertThat(message.getMessageType()).isEqualTo(messageType);
-        // check behavior
     }
 
     @Test
-    public void shouldBuildConsoleResponse() throws IOException {
+    public void shouldBuildCommandRequestFromPureXml() throws IOException {
+        // preparing test data
+        String description = "test";
+        String correlationID = "12345";
+        String linkId = "12345-12345";
+        MessageType messageType = MessageType.COMMAND;
+        ServerCommandRequest request = factory.build(messageType, ServerCommandRequest.class);
+        request.setFamilyType(MessageFamilyType.START);
+        request.setDescription(description);
+        request.setCorrelationID(correlationID);
+        request.setLinkId(linkId);
+        request.setNeedResponse(true);
+        request.setSuccess(false);
+        request.setDone(true);
+
+        // acting
+        ServerCommandRequest message = factory.build(request.getXML(), ServerCommandRequest.class);
+
+        // check results
+        assertThat(message).isNotNull().isInstanceOf(CommandRequest.class);
+        assertThat(message.getMessageType()).isEqualTo(messageType);
+        assertThat(message.getDescription()).isEqualTo(description);
+        assertThat(message.getCorrelationID()).isEqualTo(correlationID);
+        assertThat(message.getLinkId()).isEqualTo(linkId);
+        assertThat(message.isNeedResponse()).isTrue();
+        assertThat(message.isSuccess()).isFalse();
+        assertThat(message.isDone()).isTrue();
+    }
+
+    @Test
+    public void shouldBuildCommandRequestFromTextXml() throws IOException {
+        // preparing test data
+        String description = "test";
+        String correlationID = "12345";
+        String linkId = "12345-12345";
+        Element messageXml = xmlEngine.load(new ByteArrayInputStream(commandConfigurationXml.getBytes()));
+
+        // acting
+        ServerCommandRequest message = factory.build(messageXml, ServerCommandRequest.class);
+
+        // check results
+        assertThat(message).isNotNull().isInstanceOf(CommandRequest.class);
+        assertThat(message.getMessageType()).isSameAs(MessageType.COMMAND);
+        assertThat(message.getFamilyType()).isSameAs(MessageFamilyType.START);
+        assertThat(message.getDescription()).isEqualTo(description);
+        assertThat(message.getCorrelationID()).isEqualTo(correlationID);
+        assertThat(message.getLinkId()).isEqualTo(linkId);
+        assertThat(message.isNeedResponse()).isTrue();
+        assertThat(message.isSuccess()).isFalse();
+        assertThat(message.isDone()).isTrue();
+    }
+
+    @Test
+    public void shouldBuildCommandResponse() throws IOException {
         // preparing test data
         MessageType messageType = MessageType.RESPONSE;
 
@@ -107,7 +217,6 @@ public class UnitMessageFactoryAdapterTest {
         // check results
         assertThat(message).isNotNull().isInstanceOf(CommandResponse.class);
         assertThat(message.getMessageType()).isEqualTo(messageType);
-        // check behavior
     }
 
     @Test
@@ -120,7 +229,6 @@ public class UnitMessageFactoryAdapterTest {
         // check results
         assertThat(error).isNotNull().isInstanceOf(IOException.class);
         assertThat(error.getMessage()).isEqualTo("Unknown message type");
-        // check behavior
     }
 
     @Test
@@ -128,12 +236,11 @@ public class UnitMessageFactoryAdapterTest {
         // preparing test data
 
         // acting
-        Exception error = assertThrows(IOException.class, () -> factory.build(null, UnitMessage.class));
+        Exception error = assertThrows(IOException.class, () -> factory.build((MessageType) null, UnitMessage.class));
 
         // check results
         assertThat(error).isNotNull().isInstanceOf(IOException.class);
         assertThat(error.getMessage()).isEqualTo("Message type is not supported");
-        // check behavior
     }
 
     @Test
@@ -146,7 +253,6 @@ public class UnitMessageFactoryAdapterTest {
         // check results
         assertThat(error).isNotNull().isInstanceOf(IOException.class);
         assertThat(error.getMessage()).isEqualTo("CommandRequest is not an instance of UnitActionEvent");
-        // check behavior
     }
 
 
@@ -161,7 +267,6 @@ public class UnitMessageFactoryAdapterTest {
         // check results
         assertThat(message).isNotNull().isInstanceOf(UnitError.class);
         assertThat(message.getMessageType()).isEqualTo(messageType);
-        // check behavior
     }
 
     @Test
@@ -175,11 +280,10 @@ public class UnitMessageFactoryAdapterTest {
         // check results
         assertThat(message).isNotNull().isInstanceOf(UnitEvent.class);
         assertThat(message.getMessageType()).isEqualTo(messageType);
-        // check behavior
     }
 
     @Test
-    public void shouldBuildConsoleRequestTypeOnly() throws IOException {
+    public void shouldBuildCommandRequestTypeOnly() throws IOException {
         // preparing test data
         MessageType messageType = MessageType.COMMAND;
 
@@ -189,11 +293,10 @@ public class UnitMessageFactoryAdapterTest {
         // check results
         assertThat(message).isNotNull().isInstanceOf(CommandRequest.class);
         assertThat(message.getMessageType()).isEqualTo(messageType);
-        // check behavior
     }
 
     @Test
-    public void shouldBuildConsoleResponseTypeOnly() throws IOException {
+    public void shouldBuildCommandResponseTypeOnly() throws IOException {
         // preparing test data
         MessageType messageType = MessageType.RESPONSE;
 
@@ -203,7 +306,6 @@ public class UnitMessageFactoryAdapterTest {
         // check results
         assertThat(message).isNotNull().isInstanceOf(CommandResponse.class);
         assertThat(message.getMessageType()).isEqualTo(messageType);
-        // check behavior
     }
 
     @Test
@@ -216,7 +318,6 @@ public class UnitMessageFactoryAdapterTest {
         // check results
         assertThat(error).isNotNull().isInstanceOf(IOException.class);
         assertThat(error.getMessage()).isEqualTo("Unknown message type");
-        // check behavior
     }
 
     @Test
@@ -229,6 +330,5 @@ public class UnitMessageFactoryAdapterTest {
         // check results
         assertThat(error).isNotNull().isInstanceOf(IOException.class);
         assertThat(error.getMessage()).isEqualTo("Message type is not supported");
-        // check behavior
     }
 }

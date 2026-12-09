@@ -38,6 +38,7 @@ Fax number: 217-356-3356
 package org.visualcti.server.core.unit.message;
 
 import java.io.IOException;
+import org.jdom.Element;
 import org.visualcti.server.core.unit.ServerUnit;
 import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
 import org.visualcti.server.core.unit.message.command.ServerCommandResponse;
@@ -46,6 +47,21 @@ import org.visualcti.server.core.unit.message.command.ServerCommandResponse;
  * Builder: Unit Action Message Builder (the messages factory)
  */
 public interface UnitMessageFactory {
+    /**
+     * <builder>
+     * To build the instance of action message form xml-element
+     *
+     * @param messageXml         the type of the message's XML
+     * @param messageClass type(class) of the message
+     * @param <T>          concrete type of built message
+     * @return built instance of the unit action message
+     * @throws IOException throws if it cannot build the message
+     * @see Element
+     * @see UnitMessage
+     * @see UnitMessage#getXML()
+     */
+    <T extends UnitMessage> T build(Element messageXml, Class<T> messageClass) throws IOException;
+
     /**
      * <builder>
      * To build or get the instance of action message
@@ -77,37 +93,37 @@ public interface UnitMessageFactory {
      * <builder>
      * To build or get the instance of an action message
      *
-     * @param unit the sourcer of the message
-     * @param type the type of the message
-     * @param familyType the concrete type of message family
+     * @param unit        the sourcer of the message
+     * @param type        the type of the message
+     * @param familyType  the concrete type of message family
      * @param description the description of built message
+     * @param <T>         concrete type of built message
      * @return built or got instance of the unit action message
-     * @param <T>  concrete type of built message
      * @throws IOException if it cannot build the message
      * @see ServerUnit
      * @see UnitMessage
      * @see MessageType
      * @see MessageFamilyType
      */
-    <T extends UnitMessage> T buildFor(ServerUnit unit, MessageType type, MessageFamilyType familyType, String description) throws IOException ;
+    <T extends UnitMessage> T buildFor(ServerUnit unit, MessageType type, MessageFamilyType familyType, String description) throws IOException;
 
     /**
      * <builder>
      * To build or get the instance of an action message
      *
      * @param serverUnitPath the unit path
-     * @param type the type of the message
-     * @param familyType the concrete type of message family
-     * @param description the description of built message
+     * @param type           the type of the message
+     * @param familyType     the concrete type of message family
+     * @param description    the description of built message
+     * @param <T>            concrete type of built message
      * @return built or got instance of the unit action message
-     * @param <T>  concrete type of built message
      * @throws IOException if it cannot build the message
      * @see ServerUnit
      * @see UnitMessage
      * @see MessageType
      * @see MessageFamilyType
      */
-    <T extends UnitMessage> T buildFor(String serverUnitPath, MessageType type, MessageFamilyType familyType, String description) throws IOException ;
+    <T extends UnitMessage> T buildFor(String serverUnitPath, MessageType type, MessageFamilyType familyType, String description) throws IOException;
 
     /**
      * <builder>

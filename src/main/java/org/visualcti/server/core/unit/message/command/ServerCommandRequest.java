@@ -191,13 +191,10 @@ public interface ServerCommandRequest extends ServerCommandExecutable {
      */
     @Override
     default Element getXML() {
-        final Parameter isSuccessParameter = new Parameter(COMMAND_SUCCESS_PARAMETER_NAME, isSuccess());
-        final Parameter isNeedResponseParameter = new Parameter(COMMAND_NEED_RESPONSE_PARAMETER_NAME, isNeedResponse());
-        final Parameter isDoneParameter = new Parameter(COMMAND_DONE_PARAMETER_NAME, isDone());
         return ServerCommandExecutable.super.getXML()
-                .addContent(isSuccessParameter.getXML())
-                .addContent(isNeedResponseParameter.getXML())
-                .addContent(isDoneParameter.getXML());
+                .addContent(new Parameter(COMMAND_SUCCESS_PARAMETER_NAME, isSuccess()).getXML())
+                .addContent(new Parameter(COMMAND_NEED_RESPONSE_PARAMETER_NAME, isNeedResponse()).getXML())
+                .addContent(new Parameter(COMMAND_DONE_PARAMETER_NAME, isDone()).getXML());
     }
 
     /**

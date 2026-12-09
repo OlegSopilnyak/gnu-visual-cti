@@ -62,14 +62,14 @@ abstract class CommandAdapter extends UnitMessageAdapter implements ServerComman
     // correlation ID of the executable entity message
     private transient String correlationId = "_";
     // name of the link to the console shell
-    private transient String linkName = "Unknown";
+    private transient String linkId = "Unknown";
 
     @Override
     public String toString() {
         return "{\n\t" + super.toString() +
                 "\nparameters: " + parametersToString() +
                 ",\ncorrelationId='" + correlationId + '\'' +
-                ",\nlinkName='" + linkName + "'\n" +
+                ",\nlink-id='" + linkId + "'\n" +
                 '}';
     }
 
@@ -187,25 +187,26 @@ abstract class CommandAdapter extends UnitMessageAdapter implements ServerComman
 
     /**
      * <accessor>
-     * To get the name of the link to the console shell
+     * To get the ID of the connector's link
      *
-     * @return the name of the link
+     * @return the ID of the link
+     * @see org.visualcti.server.connector.link.Link#getId()
      */
     @Override
-    public String getLinkName() {
-        return linkName;
+    public String getLinkId() {
+        return linkId;
     }
 
     /**
      * <mutator>
-     * To set up the name of the link to the console shell
+     * To set up the ID of the connector's link
      *
-     * @param linkName the name of the link
+     * @param linkId the ID of the link
      * @return reference to the executable
      */
     @Override
-    public ServerCommandExecutable setLinkName(String linkName) {
-        this.linkName = linkName;
+    public ServerCommandExecutable setLinkId(String linkId) {
+        this.linkId = linkId;
         return this;
     }
 
@@ -233,6 +234,6 @@ abstract class CommandAdapter extends UnitMessageAdapter implements ServerComman
         CommandAdapter that = (CommandAdapter) o;
         return Objects.equals(parameters, that.parameters) &&
                 Objects.equals(correlationId, that.correlationId) &&
-                Objects.equals(linkName, that.linkName);
+                Objects.equals(linkId, that.linkId);
     }
 }

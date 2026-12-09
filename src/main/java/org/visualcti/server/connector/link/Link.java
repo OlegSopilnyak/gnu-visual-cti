@@ -39,11 +39,14 @@ package org.visualcti.server.connector.link;
 
 import java.io.IOException;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.Executor;
 import org.visualcti.core.feature.ConnectorSecurityFeature;
 import org.visualcti.server.core.unit.RunnableServerUnit;
 import org.visualcti.server.core.unit.message.UnitMessage;
 import org.visualcti.server.core.unit.message.action.UnitActionError;
 import org.visualcti.server.core.unit.message.action.UnitActionEvent;
+import org.visualcti.server.core.unit.message.command.ServerCommandExecutable;
 import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
 import org.visualcti.server.core.unit.message.command.ServerCommandResponse;
 
@@ -51,7 +54,7 @@ import org.visualcti.server.core.unit.message.command.ServerCommandResponse;
  * <connector>
  * <p>Title: Visual CTI Java Telephony Server</p>
  * <p>Description: VisualCTI Applications Server,<br>
- * Link: The link between server and client in order to manage server's features</p>
+ * Connector:Link: The link between server and client in order to manage server's features</p>
  * <p>Copyright: Copyright (c) 2002 Prominic Technologies, Inc. & Prominic Ukraine Co.</p>
  * <p>Company: Prominic Ukraine Co.</p>
  *
@@ -67,6 +70,15 @@ public interface Link extends RunnableServerUnit {
 
     /**
      * <accessor>
+     * To get the link's id for messages' correlation
+     *
+     * @return the link's factory instance
+     * @see ServerCommandExecutable#getLinkId()
+     */
+    UUID getId();
+
+    /**
+     * <accessor>
      * To get the link's factory
      *
      * @return the link's factory instance
@@ -74,7 +86,7 @@ public interface Link extends RunnableServerUnit {
     default Factory getFactory() {
         return Optional.ofNullable(getOwner())
                 .filter(Factory.class::isInstance).map(Factory.class::cast)
-                .orElse(null);
+                .orElseThrow(() -> new IllegalStateException("Link factory as the unit's owner, is not set"));
     }
 
     /**
@@ -84,10 +96,9 @@ public interface Link extends RunnableServerUnit {
      * @return the link's transport instance
      */
     default Transport getTransport() {
-        return children()
-                .filter(Transport.class::isInstance).map(Transport.class::cast)
+        return children().filter(Transport.class::isInstance).map(Transport.class::cast)
                 .findFirst()
-                .orElse(null);
+                .orElseThrow(() -> new IllegalStateException("Link's transport as the unit's child, is not set"));
     }
 
     /**
@@ -130,10 +141,18 @@ public interface Link extends RunnableServerUnit {
     }
 
     /**
+     * <accessor>
+     * To get the asynchronous tasks executor
+     *
+     * @return the asynchronous tasks executor
+     */
+    Executor asynchronousTasks();
+
+    /**
      * <connector>
      * <p>Title: Visual CTI Java Telephony Server</p>
      * <p>Description: VisualCTI Applications Server,<br>
-     * Link:Factory: The builder of link instances and transport instances</p>
+     * Connector:Link:Factory: The builder of link instances and transport instances</p>
      * <p>Copyright: Copyright (c) 2002 Prominic Technologies, Inc. & Prominic Ukraine Co.</p>
      * <p>Company: Prominic Ukraine Co.</p>
      *
@@ -144,6 +163,10 @@ public interface Link extends RunnableServerUnit {
      * @see RunnableServerUnit
      */
     interface Factory extends RunnableServerUnit {
+        // The name of root configuration xml-element
+        String XML_ROOT_NAME = "factory";
+        String FACTORY_NAME_ATTRIBUTE = "name";
+
         /**
          * <acessor>
          * To get the connectors security feature
@@ -160,7 +183,7 @@ public interface Link extends RunnableServerUnit {
          * @throws IOException if it cannot open transport by security reason for example
          * @see ConnectorSecurityFeature#loginUser(String, String)
          * @see ConnectorSecurityFeature#findUser(String)
-         * @see Transport#getAuthenticatedUser()
+         * @see Transport#authenticatedUser()
          */
         Transport openTransport() throws IOException;
 

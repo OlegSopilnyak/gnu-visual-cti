@@ -189,10 +189,25 @@ public interface XmlAware extends Serializable {
      * @throws IOException if something went wrong
      */
     default String asString(Element xml) throws IOException {
-        try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
-            this.store(xml, outputStream, false);
+        return asString(xml, false);
+    }
+
+    /**
+     * <view>
+     * To convert the xml-element to the xml text
+     *
+     * @param xml     xml-element to view
+     * @param compact is need compact xml-format
+     * @return the human-oriented text
+     * @throws IOException if something went wrong
+     */
+    default String asString(Element xml, boolean compact) throws IOException {
+        try (final ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
+            store(xml, outputStream, compact);
+            final String xmlHeader = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" + (compact ? "" : System.lineSeparator());
             return outputStream.toString()
-                    .replace("<?xml version=\"1.0\" encoding=\"UTF-8\"?>" + System.lineSeparator(), "")
+//                    .replace("<?xml version=\"1.0\" encoding=\"UTF-8\"?>" + System.lineSeparator(), "")
+                    .replace(xmlHeader, "")
                     .replace(System.lineSeparator(), "\n");
         }
     }

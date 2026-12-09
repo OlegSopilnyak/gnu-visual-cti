@@ -62,7 +62,7 @@ import org.visualcti.server.core.unit.message.UnitMessage;
  * @see UnitMessage
  */
 public interface ServerCommandExecutable extends UnitMessage {
-    String LINK_NAME_PARAMETER_NAME = "@link-name";
+    String LINK_ID_PARAMETER_NAME = "@link-id";
 
     /**
      * <accessor>
@@ -132,20 +132,21 @@ public interface ServerCommandExecutable extends UnitMessage {
 
     /**
      * <accessor>
-     * To get the name of the link to the console shell
+     * To get the ID of the connector's link
      *
-     * @return the name of the link
+     * @return the ID of the link
+     * @see org.visualcti.server.connector.link.Link#getId()
      */
-    String getLinkName();
+    String getLinkId();
 
     /**
      * <mutator>
-     * To set up the name of the link to the console shell
+     * To set up the ID of the connector's link
      *
-     * @param linkName the name of the link
+     * @param linkId the ID of the link
      * @return reference to the executable
      */
-    ServerCommandExecutable setLinkName(String linkName);
+    ServerCommandExecutable setLinkId(String linkId);
 
     /**
      * <builder>
@@ -172,14 +173,14 @@ public interface ServerCommandExecutable extends UnitMessage {
      * @return entity's XML
      * @see Element
      * @see Parameter
-     * @see ServerCommandExecutable#LINK_NAME_PARAMETER_NAME
+     * @see ServerCommandExecutable#LINK_ID_PARAMETER_NAME
      * @see UnitMessage#ROOT_ELEMENT_NAME
      * @see XmlAware#store(OutputStream)
      */
     @Override
     default Element getXML() {
         final Element xml = UnitMessage.super.getXML();
-        xml.addContent(new Parameter(LINK_NAME_PARAMETER_NAME, getLinkName()).getXML());
+        xml.addContent(new Parameter(LINK_ID_PARAMETER_NAME, getLinkId()).getXML());
         getParameters().filter(Objects::nonNull).filter(parameter -> !parameter.getName().startsWith("@"))
                 .forEach(parameter -> xml.addContent(parameter.getXML()));
         return xml;
@@ -225,16 +226,16 @@ public interface ServerCommandExecutable extends UnitMessage {
      *
      * @param parameter the value
      * @see UnitMessage#updateMessagePropertyBy(Parameter)
-     * @see ServerCommandExecutable#setLinkName(String)
-     * @see ServerCommandExecutable#LINK_NAME_PARAMETER_NAME
+     * @see ServerCommandExecutable#setLinkId(String)
+     * @see ServerCommandExecutable#LINK_ID_PARAMETER_NAME
      * @see ServerCommandExecutable#setParameter(Parameter)
      * @see UnitMessage#updateMessagePropertyBy(Parameter)
      */
     @Override
     default void updateMessagePropertyBy(final Parameter parameter) {
         final String parameterName = parameter.getName();
-        if (LINK_NAME_PARAMETER_NAME.equals(parameterName)) {
-            setLinkName(parameter.getValue("Invalid LinkName!"));
+        if (LINK_ID_PARAMETER_NAME.equals(parameterName)) {
+            setLinkId(parameter.getValue("Invalid LinkId!"));
         } else if (!parameterName.startsWith("@")) {
             setParameter(parameter);
         }

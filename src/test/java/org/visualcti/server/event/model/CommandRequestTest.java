@@ -66,14 +66,14 @@ import org.visualcti.server.core.unit.message.MessageFamilyType;
 import org.visualcti.server.core.unit.message.MessageType;
 import org.visualcti.server.core.unit.message.command.ServerCommandResponse;
 
-public class ConsoleRequestTest {
+public class CommandRequestTest {
     @Test
     public void shouldSerializeRequest() throws IOException {
         // preparing test data
         CommandRequest request = new CommandRequest();
         request
                 .setDone(false).setSuccess(false).setNeedResponse(false)
-                .setCorrelationID("correlationID").setLinkName("link-name") .setParameter(new Parameter("param1", "value1"))
+                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(new Parameter("param1", "value1"))
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -98,7 +98,7 @@ public class ConsoleRequestTest {
         CommandRequest request = new CommandRequest();
         request
                 .setDone(false).setSuccess(false).setNeedResponse(false)
-                .setCorrelationID("correlationID").setLinkName("link-name") .setParameter(new Parameter("param1", "value1"))
+                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(new Parameter("param1", "value1"))
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -147,7 +147,7 @@ public class ConsoleRequestTest {
         CommandRequest request = new CommandRequest();
         request
                 .setDone(false).setSuccess(false).setNeedResponse(false)
-                .setCorrelationID("correlationID").setLinkName("link-name") .setParameter(new Parameter("param1", "value1"))
+                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(new Parameter("param1", "value1"))
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -168,7 +168,7 @@ public class ConsoleRequestTest {
         CommandRequest request = new CommandRequest();
         request
                 .setDone(false).setSuccess(false).setNeedResponse(false)
-                .setCorrelationID("correlationID").setLinkName("link-name") .setParameter(new Parameter("param1", "value1"))
+                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(new Parameter("param1", "value1"))
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -214,7 +214,7 @@ public class ConsoleRequestTest {
         CommandRequest request = spy(new CommandRequest());
         request
                 .setDone(false).setSuccess(false).setNeedResponse(false)
-                .setCorrelationID("correlationID").setLinkName("link-name") .setParameter(new Parameter("param1", "value1"))
+                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(new Parameter("param1", "value1"))
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
         request.setNeedResponse(true);
@@ -268,7 +268,7 @@ public class ConsoleRequestTest {
         CommandRequest request = spy(new CommandRequest());
         request
                 .setDone(false).setSuccess(false).setNeedResponse(false)
-                .setCorrelationID("correlationID").setLinkName("link-name") .setParameter(new Parameter("param1", "value1"))
+                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(new Parameter("param1", "value1"))
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
         request.setNeedResponse(true);

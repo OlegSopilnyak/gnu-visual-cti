@@ -49,12 +49,14 @@ import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
  * <connector>
  * <p>Title: Visual CTI Java Telephony Server</p>
  * <p>Description: VisualCTI Applications Server,<br>
- * Link:Transport: The transport between server and client in order to link's connection</p>
+ * Connector:Transport: The transport between connected server and client in order to implement
+ * connector's  unit messages exchange features</p>
  * <p>Copyright: Copyright (c) 2002 Prominic Technologies, Inc. & Prominic Ukraine Co.</p>
  * <p>Company: Prominic Ukraine Co.</p>
  *
  * @author Sopilnyak Oleg
  * @version 3.2
+ * @see Link
  * @see RunnableServerUnit
  */
 public interface Transport extends RunnableServerUnit {
@@ -65,16 +67,24 @@ public interface Transport extends RunnableServerUnit {
 
     /**
      * <accessor>
-     * to get the name of the associated link
+     * to authenticate user for the transport
      *
-     * @return name of associated link
+     * @return authenticated user
+     */
+    AccessPermissionsUser authenticatedUser();
+
+    /**
+     * <accessor>
+     * to get the associated with transport link
+     *
+     * @return associated with transport link
      * @see ServerUnit#getOwner()
      * @see Link#getName()
      */
-    default String getLinkName() {
+    default Link getLink() {
         return Optional.ofNullable(getOwner())
                 .filter(Link.class::isInstance).map(Link.class::cast)
-                .map(Link::getName).orElse("");
+                .orElseThrow(() -> new IllegalStateException("Transport is not associated with link"));
     }
 
     /**
@@ -86,15 +96,6 @@ public interface Transport extends RunnableServerUnit {
     default boolean isReady() {
         return isStarted();
     }
-
-    /**
-     * <accessor>
-     * To get authenticated user for in/out messages permissions check
-     *
-     * @return entity for unit messages access permissions check
-     * @see AccessPermissionsUser#isPermitted(UnitMessage)
-     */
-    AccessPermissionsUser getAuthenticatedUser();
 
     /**
      * <low-level>

@@ -37,8 +37,14 @@ Fax number: 217-356-3356
 */
 package org.visualcti.server.event.model;
 
+import static org.visualcti.server.core.unit.message.UnitMessage.BASE_ELEMENT_NAME;
+
 import java.io.IOException;
+import java.util.Objects;
 import java.util.UUID;
+import org.jdom.DataConversionException;
+import org.jdom.Element;
+import org.visualcti.core.XmlAware;
 import org.visualcti.server.core.unit.ServerUnit;
 import org.visualcti.server.core.unit.message.MessageFamilyType;
 import org.visualcti.server.core.unit.message.MessageType;
@@ -53,7 +59,55 @@ import org.visualcti.server.core.unit.message.command.ServerCommandResponse;
  *
  * @see UnitMessageFactory
  */
+@SuppressWarnings("unchecked")
 public interface UnitMessageFactoryAdapter extends UnitMessageFactory {
+    /**
+     * <builder>
+     * To build the instance of action message form xml-element
+     *
+     * @param messageXml   the type of the message's XML
+     * @param messageClass type(class) of the message
+     * @param <T>          concrete type of built message
+     * @return built instance of the unit action message
+     * @throws IOException throws if it cannot build the message
+     * @see Element
+     * @see UnitMessage
+     * @see UnitMessage#getXML()
+     */
+    @Override
+    default <T extends UnitMessage> T build(final Element messageXml, final Class<T> messageClass) throws IOException {
+        if (!Objects.equals(UnitMessage.ROOT_ELEMENT_NAME, messageXml.getName())) {
+            throw new IOException("Invalid message XML");
+        }
+        //
+        // getting message type
+        final Element baseMassageXml = messageXml.getChild(BASE_ELEMENT_NAME);
+        if (Objects.isNull(baseMassageXml)) {
+            throw new IOException("Invalid message XML (base part)");
+        }
+        final String stringMessageType = XmlAware.attribute(baseMassageXml, UnitMessage.BASE_MESSAGE_TYPE_ATTRIBUTE);
+        final MessageType messageType = MessageType.of(stringMessageType);
+        if (Objects.isNull(messageType)) {
+            throw new IOException("Invalid xml-message-type: " + stringMessageType);
+        }
+        //
+        // building te message instance
+        final T message = build(messageType);
+        if (!messageClass.isAssignableFrom(message.getClass())) {
+            throw new IOException("Invalid message type: " + message.getClass().getName());
+        }
+        //
+        // configuring built message by xml-element
+        try {
+            message.setXML(messageXml);
+        } catch (DataConversionException e) {
+            throw new IOException("Cannot configure message by XML: " + message.asString(messageXml), e);
+        }
+        //
+        // returning built and configured message instance
+        return message;
+    }
+
     /**
      * <builder>
      * To build or get the instance of action message
@@ -67,7 +121,7 @@ public interface UnitMessageFactoryAdapter extends UnitMessageFactory {
      * @see MessageType
      */
     @Override
-    default <T extends UnitMessage> T build(MessageType type, Class<T> messageClass) throws IOException {
+    default <T extends UnitMessage> T build(final MessageType type, final Class<T> messageClass) throws IOException {
         final T message = build(type);
         if (!messageClass.isInstance(message)) {
             throw new IOException(message.getClass().getSimpleName() + " is not an instance of " + messageClass.getSimpleName());
@@ -87,9 +141,8 @@ public interface UnitMessageFactoryAdapter extends UnitMessageFactory {
      * @see UnitMessage
      * @see MessageType
      */
-    @SuppressWarnings("unchecked")
     @Override
-    default <T extends UnitMessage> T build(MessageType type) throws IOException {
+    default <T extends UnitMessage> T build(final MessageType type) throws IOException {
         if (type != null) {
             final UnitMessage message;
             switch (type) {
@@ -97,7 +150,7 @@ public interface UnitMessageFactoryAdapter extends UnitMessageFactory {
                     message = new UnitError();
                     break;
                 case EVENT:
-                    message =  new UnitEvent();
+                    message = new UnitEvent();
                     break;
                 case COMMAND:
                     message = new CommandRequest();
@@ -118,12 +171,12 @@ public interface UnitMessageFactoryAdapter extends UnitMessageFactory {
      * <builder>
      * To build or get the instance of an action message
      *
-     * @param unit the sourcer of the message
-     * @param type the type of the message
-     * @param familyType the concrete type of message family
+     * @param unit        the sourcer of the message
+     * @param type        the type of the message
+     * @param familyType  the concrete type of message family
      * @param description the description of built message
+     * @param <T>         concrete type of built message
      * @return built or got instance of the unit action message
-     * @param <T>  concrete type of built message
      * @throws IOException if it cannot build the message
      * @see ServerUnit
      * @see UnitMessage
@@ -132,7 +185,9 @@ public interface UnitMessageFactoryAdapter extends UnitMessageFactory {
      * @see #buildFor(String, MessageType, MessageFamilyType, String)
      */
     @Override
-    default <T extends UnitMessage> T buildFor(ServerUnit unit, MessageType type, MessageFamilyType familyType, String description) throws IOException {
+    default <T extends UnitMessage> T buildFor(
+            final ServerUnit unit, final MessageType type, final MessageFamilyType familyType, final String description
+    ) throws IOException {
         return buildFor(unit.getPath(), type, familyType, description);
     }
 
@@ -140,10 +195,11 @@ public interface UnitMessageFactoryAdapter extends UnitMessageFactory {
      * <builder>
      * To build or get the instance of an action message
      *
-     * @param serverUnitPath the unit path
-     * @param type           the type of the message
-     * @param familyType     the concrete type of message family
-     * @param description    the description of built message
+     * @param unitPath    the unit path
+     * @param type        the type of the message
+     * @param familyType  the concrete type of message family
+     * @param description the description of built message
+     * @param <T>         concrete type of built message
      * @return built or got instance of the unit action message
      * @throws IOException if it cannot build the message
      * @see ServerUnit
@@ -152,12 +208,14 @@ public interface UnitMessageFactoryAdapter extends UnitMessageFactory {
      * @see MessageFamilyType
      */
     @Override
-    default <T extends UnitMessage> T buildFor(String serverUnitPath, MessageType type, MessageFamilyType familyType, String description) throws IOException {
+    default <T extends UnitMessage> T buildFor(
+            final String unitPath, final MessageType type, final MessageFamilyType familyType, final String description
+    ) throws IOException {
         final T result = build(type);
         result
                 .setFamilyType(familyType)
                 .setDate(System.currentTimeMillis()).setThread(Thread.currentThread().getName())
-                .setUnitPath(serverUnitPath).setDescription(description);
+                .setUnitPath(unitPath).setDescription(description);
         if (result instanceof ServerCommandRequest) {
             ((ServerCommandRequest) result).setCorrelationID(UUID.randomUUID().toString());
         }
@@ -177,7 +235,7 @@ public interface UnitMessageFactoryAdapter extends UnitMessageFactory {
      * @see #build(MessageType)
      */
     @Override
-    default ServerCommandResponse responseTo(ServerCommandRequest request) throws IOException {
+    default ServerCommandResponse responseTo(final ServerCommandRequest request) throws IOException {
         // building the response
         final ServerCommandResponse response = build(MessageType.RESPONSE);
         // assigning common message parameters

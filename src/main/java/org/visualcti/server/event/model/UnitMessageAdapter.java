@@ -44,8 +44,11 @@ import java.io.ObjectOutputStream;
 import java.io.OutputStream;
 import java.io.Serializable;
 import java.util.Date;
+import java.util.List;
 import java.util.Objects;
+import java.util.stream.IntStream;
 import org.jdom.Element;
+import org.visualcti.server.Parameter;
 import org.visualcti.server.core.unit.message.MessageFamilyType;
 import org.visualcti.server.core.unit.message.MessageType;
 import org.visualcti.server.core.unit.message.UnitMessage;
@@ -210,14 +213,28 @@ abstract class UnitMessageAdapter implements UnitMessage {
      */
     @Override
     public boolean equals(Object o) {
-        if (!(o instanceof UnitMessageAdapter)) return false;
-        UnitMessageAdapter that = (UnitMessageAdapter) o;
+        return o instanceof UnitMessageAdapter && equals((UnitMessageAdapter) o);
+    }
+
+    public boolean equals(final UnitMessageAdapter that) {
         return
                 Objects.equals(familyType, that.familyType) &&
                         Objects.equals(description, that.description) &&
                         Objects.equals(date, that.date) &&
                         Objects.equals(threadName, that.threadName) &&
-                        Objects.equals(unitPath, that.unitPath);
+                        Objects.equals(unitPath, that.unitPath) &&
+                        parametersEquals(that);
+    }
+
+    private boolean parametersEquals(final UnitMessageAdapter that) {
+        if (that.getMessageParameters().size() != getMessageParameters().size()) {
+            return false;
+        }
+        final List<Parameter> otherParams = that.getMessageParameters(), params = getMessageParameters();
+        // comparing message's parameters
+        return IntStream.range(0, params.size())
+                .mapToObj(index -> Objects.equals(params.get(index), otherParams.get(index)))
+                .reduce(true, (a, b) -> a && b);
     }
 
     @Override

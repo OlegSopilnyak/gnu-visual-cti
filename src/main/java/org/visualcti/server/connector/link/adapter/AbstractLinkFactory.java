@@ -37,11 +37,26 @@ Fax number: 217-356-3356
 */
 package org.visualcti.server.connector.link.adapter;
 
+import java.io.BufferedReader;
+import java.io.EOFException;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Predicate;
+import org.jdom.Attribute;
+import org.jdom.Element;
 import org.visualcti.core.feature.ConnectorSecurityFeature;
+import org.visualcti.server.UnitRegistry;
 import org.visualcti.server.connector.link.Link;
 import org.visualcti.server.connector.link.Transport;
 import org.visualcti.server.core.unit.RunnableServerUnit;
+import org.visualcti.server.core.unit.exception.ServerUnitException;
+import org.visualcti.server.core.unit.message.UnitMessage;
+import org.visualcti.server.core.unit.message.access.group.AccessPermissionsUser;
 import org.visualcti.server.service.Service;
 import org.visualcti.server.unit.RunnableUnitAdapter;
 
@@ -55,15 +70,21 @@ import org.visualcti.server.unit.RunnableUnitAdapter;
  *
  * @author Sopilnyak Oleg
  * @version 3.2
+ * @see Link.Factory
  * @see Link
  * @see Transport
  * @see RunnableServerUnit
  */
-public class AbstractLinkFactory extends RunnableUnitAdapter implements Link.Factory {
+@SuppressWarnings("unchecked")
+public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements Link.Factory {
+    // the name of factory's xml-element attributes that should be ignored
+    private static final List<String> ignoredAttributeNames = Arrays.asList(UNIT_TYPE_PACKAGE, UNIT_TYPE_CLASS);
+    // requesting login 3 times before reject
+    final static int MAX_ATTEMPTS = 3;
     // the name of the factory
     private String factoryName;
     protected String description;
-    private ConnectorSecurityFeature security;
+
     /**
      * <acessor>
      * To get the connectors security feature
@@ -72,7 +93,45 @@ public class AbstractLinkFactory extends RunnableUnitAdapter implements Link.Fac
      */
     @Override
     public ConnectorSecurityFeature getSecurity() {
-        return security;
+        try {
+            return UnitRegistry.lookup(ConnectorSecurityFeature.class);
+        } catch (ServerUnitException e) {
+            dispatchError(e, "Failed to lookup security feature");
+            return null;
+        }
+    }
+
+    @Override
+    protected void settingUpBasePart(final Element xml) {
+        // doing nothing with the xml-element keeping original XML
+        // Here we don't use builder stuff of the server unit
+        // just analyzing attributes and element's text as the description
+        description = xml.getText().trim();
+        final List<Attribute> factoryAttributes = xml.getAttributes();
+        factoryAttributes.stream().filter(attribute -> !ignoredAttribute(attribute)).forEach(this::applyFor);
+    }
+
+    /**
+     * <checker>
+     * To check is attribute should be ignored
+     *
+     * @param attribute the attribute of the xml-element to check
+     * @return true if attribute should be ignored
+     */
+    protected boolean ignoredAttribute(final Attribute attribute) {
+        return attribute == null || ignoredAttributeNames.contains(attribute.getName());
+    }
+
+    /**
+     * <mutator>
+     * To apply attribute's value to the factory instance's field
+     *
+     * @param attribute the attribute of the xml-element to apply
+     */
+    protected void applyFor(final Attribute attribute) {
+        if (Objects.equals(attribute.getName(), FACTORY_NAME_ATTRIBUTE)) {
+            factoryName = attribute.getValue();
+        }
     }
 
     /**
@@ -83,11 +142,67 @@ public class AbstractLinkFactory extends RunnableUnitAdapter implements Link.Fac
      * @throws IOException if it cannot open transport by security reason for example
      * @see ConnectorSecurityFeature#loginUser(String, String)
      * @see ConnectorSecurityFeature#findUser(String)
-     * @see Transport#getAuthenticatedUser()
+     * @see Transport#authenticatedUser()
      */
     @Override
     public Transport openTransport() throws IOException {
+        final Optional<AccessPermissionsUser> user = connectedUser();
+        if (user.isPresent()) {
+            return createTransport(message -> user.get().isPermitted(message));
+        }
         return null;
+    }
+
+    /**
+     * <builder>
+     * To create the new transport instance with the messages checker
+     *
+     * @param messageAllowed predicate to check if the message is allowed
+     * @return built transport instance
+     * @throws IOException if the transport cannot be created
+     */
+    protected abstract Transport createTransport(Predicate<UnitMessage> messageAllowed) throws IOException;
+
+    /**
+     * <action>
+     * To get the connected user for the transport
+     *
+     * @return connected user
+     * @throws IOException if the user cannot be retrieved
+     * @see #openTransport()
+     * @see AccessPermissionsUser
+     */
+    protected Optional<AccessPermissionsUser> connectedUser() throws IOException {
+        for (int i = 0; i < MAX_ATTEMPTS; i++) {
+            final Optional<String> userId = loggedInUserId();
+            if (userId.isPresent()) {
+                final Optional<AccessPermissionsUser> user = getSecurity().findUser(userId.get());
+                if (user.isPresent()) {
+                    return user;
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * <action>
+     * To get the print writer for the transport
+     *
+     * @return print writer
+     */
+    protected PrintWriter printer() {
+        return new PrintWriter(System.out);
+    }
+
+    /**
+     * <action>
+     * To get the buffered reader for the transport
+     *
+     * @return buffered reader
+     */
+    protected BufferedReader reader() {
+        return new BufferedReader(new InputStreamReader(System.in));
     }
 
     /**
@@ -154,4 +269,25 @@ public class AbstractLinkFactory extends RunnableUnitAdapter implements Link.Fac
     protected String getUnitDescription() {
         return description;
     }
+
+    /// private methods
+    // to make connection with remote client
+    private Optional<String> loggedInUserId() throws IOException {
+        //
+        // getting user's login
+        printer().print("Login: ");
+        printer().flush();
+        final String login = reader().readLine();
+        if (isEmptyString.test(login)) {
+            throw new EOFException();
+        }
+        //
+        // getting user's password
+        printer().print("Password: ");
+        printer().flush();
+        //
+        // trying to log in the user
+        return getSecurity().loginUser(login, reader().readLine());
+    }
+
 }

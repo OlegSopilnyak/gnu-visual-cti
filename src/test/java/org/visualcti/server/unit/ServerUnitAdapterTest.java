@@ -84,8 +84,9 @@ public class ServerUnitAdapterTest {
         // no builder class
         serverUnitAdapter = spy(new ServerUnitAdapterImpl() {
             {
-                this.unitPath = getName();
+                this.unitPath = defaultUnitPath();
             }
+
             @Override
             public Class<?> getUnitBuilderClass() {
                 return null;
@@ -622,7 +623,7 @@ public class ServerUnitAdapterTest {
         ServerCommandResponse response = (ServerCommandResponse) message;
         assertThat(response.getFamilyType()).isSameAs(request.getFamilyType()).isSameAs(MessageFamilyType.GET);
         assertThat(response.getCorrelationID()).isEqualTo(request.getCorrelationID());
-        assertThat(response.getLinkName()).isEqualTo(request.getLinkName());
+        assertThat(response.getLinkId()).isEqualTo(request.getLinkId());
         assertThat(response.isCommandSuccess()).isTrue();
     }
 
