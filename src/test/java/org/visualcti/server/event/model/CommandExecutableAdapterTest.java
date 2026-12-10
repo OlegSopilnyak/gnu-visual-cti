@@ -51,9 +51,8 @@ import org.junit.Test;
 import org.visualcti.server.Parameter;
 import org.visualcti.server.core.unit.message.MessageFamilyType;
 import org.visualcti.server.core.unit.message.MessageType;
-import org.visualcti.server.core.unit.message.UnitMessage;
 
-public class ConsoleExecutableAdapterTest {
+public class CommandExecutableAdapterTest {
     @Test
     public void shouldSerializeExecutable() throws IOException {
         // preparing test data
@@ -165,11 +164,6 @@ public class ConsoleExecutableAdapterTest {
         @Override
         public MessageType getMessageType() {
             return MessageType.UNKNOWN;
-        }
-
-        @Override
-        public UnitMessage setMessageType(MessageType messageType) {
-            return this;
         }
     }
 }

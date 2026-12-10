@@ -313,22 +313,21 @@ public interface UnitMessage extends XmlAware, Cloneable {
      * @see UnitMessage#BASE_MESSAGE_CORRELATION_ID_ATTRIBUTE
      */
     default Element baseMessageXML() {
-        final Element xml = new Element(BASE_ELEMENT_NAME);
-        xml.setAttribute(messageAttribute(BASE_MESSAGE_FAMILY_TYPE_ATTRIBUTE, getFamilyType().toString().toLowerCase()));
-        xml.setAttribute(messageAttribute(BASE_MESSAGE_TYPE_ATTRIBUTE, getMessageType().toString()));
-        xml.setAttribute(messageAttribute(BASE_MESSAGE_WHEN_ATTRIBUTE, getDate()));
-        xml.setAttribute(messageAttribute(BASE_MESSAGE_WHERE_ATTRIBUTE, getThread()));
-        xml.setAttribute(messageAttribute(BASE_MESSAGE_CORRELATION_ID_ATTRIBUTE, "_"));
-        xml.setAttribute(messageAttribute(BASE_MESSAGE_UNIT_PATH_ATTRIBUTE, getUnitPath()));
-        return xml;
+        return new Element(BASE_ELEMENT_NAME)
+                .setAttribute(messageAttribute(BASE_MESSAGE_TYPE_ATTRIBUTE, getMessageType()))
+                .setAttribute(messageAttribute(BASE_MESSAGE_FAMILY_TYPE_ATTRIBUTE, getFamilyType()))
+                .setAttribute(messageAttribute(BASE_MESSAGE_WHEN_ATTRIBUTE, getDate()))
+                .setAttribute(messageAttribute(BASE_MESSAGE_WHERE_ATTRIBUTE, getThread()))
+                .setAttribute(messageAttribute(BASE_MESSAGE_CORRELATION_ID_ATTRIBUTE, "_"))
+                .setAttribute(messageAttribute(BASE_MESSAGE_UNIT_PATH_ATTRIBUTE, getUnitPath()));
     }
 
     static Attribute messageAttribute(String attributeName, MessageFamilyType type) {
-        return messageAttribute(attributeName, type == null ? null : type.name());
+        return messageAttribute(attributeName, type == null ? null : type.toString().toLowerCase());
     }
 
     static Attribute messageAttribute(String attributeName, MessageType type) {
-        return messageAttribute(attributeName, type == null ? null : type.name());
+        return messageAttribute(attributeName, type == null ? null : type.toString());
     }
 
     static Attribute messageAttribute(String attributeName, Date dateTime) {

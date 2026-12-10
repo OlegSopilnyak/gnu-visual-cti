@@ -164,7 +164,7 @@ public interface UnitActionError extends UnitMessage {
                 printWriter.flush();
             }
             // save input exception's stack trace the attribute
-            stack = writer.toString();
+            stack = writer.toString().replaceAll(System.lineSeparator(), "\n");
         }
 
         @Override
