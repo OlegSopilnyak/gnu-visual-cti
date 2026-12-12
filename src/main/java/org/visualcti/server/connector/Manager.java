@@ -49,7 +49,9 @@ import org.visualcti.util.Queue;
 
 /**
 Manager of all Link factories
+ @deprecated
 */
+@Deprecated
 public final class Manager extends MasterServiceAdapter implements LinkListener
 {
    /**

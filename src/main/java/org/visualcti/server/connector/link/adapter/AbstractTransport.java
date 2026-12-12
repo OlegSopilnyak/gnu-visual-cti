@@ -49,7 +49,6 @@ import org.jdom.Element;
 import org.visualcti.core.feature.ConnectorSecurityFeature;
 import org.visualcti.server.connector.link.Link;
 import org.visualcti.server.connector.link.Transport;
-import org.visualcti.server.core.unit.RunnableServerUnit;
 import org.visualcti.server.core.unit.message.UnitMessage;
 import org.visualcti.server.core.unit.message.access.group.AccessPermissionsUser;
 import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
@@ -66,7 +65,7 @@ import org.visualcti.server.unit.RunnableUnitAdapter;
  *
  * @author Sopilnyak Oleg
  * @version 3.2
- * @see RunnableServerUnit
+ * @see RunnableUnitAdapter
  * @see Transport
  */
 public abstract class AbstractTransport extends RunnableUnitAdapter implements Transport {
@@ -116,8 +115,9 @@ public abstract class AbstractTransport extends RunnableUnitAdapter implements T
 
     @Override
     public void stopUnitRunnable() {
-        sentEventPackets.offer(LAST_PACKET);
-        receivedCommandPackets.offer(LAST_PACKET);
+        if (!sentEventPackets.offer(LAST_PACKET) || !receivedCommandPackets.offer(LAST_PACKET)) {
+            dispatchError("Unable to stop the transport");
+        }
     }
 
     /**
@@ -205,12 +205,12 @@ public abstract class AbstractTransport extends RunnableUnitAdapter implements T
     /**
      * <low-level>
      * To receive the server command request from connected client in the low-level manner asynchronously<BR/>
-     * Usually put it to the command queue for {@link Link#getCommand()}
+     * Usually put it to the command queue for {@link Link#getCommandRequest()}
      *
      * @return server command request
      * @throws IOException if it impossible to do
      * @see ServerCommandRequest
-     * @see Link#getCommand()
+     * @see Link#getCommandRequest()
      */
     @Override
     public ServerCommandRequest receive() throws IOException {

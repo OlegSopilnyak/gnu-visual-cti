@@ -37,6 +37,7 @@ Fax number: 217-356-3356
 */
 package org.visualcti.server.hardware.provider.dialogic;
 
+import java.io.IOException;
 import java.util.*;
 
 import org.jdom.*;
@@ -77,7 +78,7 @@ private volatile boolean terminated = false;
    * @throws IOException if some wrong
    * @see generalDevice
    */
-  public void open() throws java.io.IOException
+  public void open() throws IOException
   {
     int handle = this.getHandle();
     if ( handle == Hardware.DX_ERROR ) return;
@@ -207,24 +208,24 @@ private final static String ELEMENT = "network";
     Map network = params.getNetwork();
 
     if ( xml == null || (xml=xml.getChild(ELEMENT)) == null ) return;
-    for(Iterator i=xml.getChildren(Parameter.ELEMENT).iterator();i.hasNext();){
+    for(Iterator i = xml.getChildren(Parameter.ROOT_ELEMENT_NAME).iterator(); i.hasNext();){
       this.restoreParameter( (Element)i.next() );
     }
     // to solve the flags
     Parameter par = (Parameter)this.parameters.get( "IN" );
     if ( par != null )
     {
-      try{this.isCanWaitCall=par.getBooleanValue();}catch(Exception e){}
+      try{this.isCanWaitCall=par.getValue(false);}catch(Exception e){}
     }
     par = (Parameter)this.parameters.get( "OUT" );
     if ( par != null )
     {
-      try{this.isCanMakeCall=par.getBooleanValue();}catch(Exception e){}
+      try{this.isCanMakeCall=par.getValue(false);}catch(Exception e){}
     }
     par = (Parameter)this.parameters.get( "SHARE" );
     if ( par != null )
     {
-      try{this.isCanUsedInConnect=par.getBooleanValue();}catch(Exception e){}
+      try{this.isCanUsedInConnect=par.getValue(false);}catch(Exception e){}
     }
   }
     /* to restore & save the parameter */
@@ -269,7 +270,7 @@ private final Map parameters = new HashMap();
    */
   public final void setCallAdditional(String parName,String value)
   {
-    Parameter par = new Parameter(parName,value);
+    Parameter par = Parameter.of(parName,value);
     this.parameters.put( par.getName().toUpperCase(), par );
   }
   /**

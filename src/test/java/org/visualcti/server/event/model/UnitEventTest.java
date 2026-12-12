@@ -153,7 +153,7 @@ public class UnitEventTest {
         Element xml = event.getXML();
 
         // acting
-        UnitMessageAdapter event2 = new UnitEvent();
+        AbstractUnitMessage event2 = new UnitEvent();
         event2.setXML(xml);
 
         // check results

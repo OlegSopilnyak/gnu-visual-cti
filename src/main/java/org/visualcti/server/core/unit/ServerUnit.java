@@ -143,7 +143,7 @@ public interface ServerUnit extends UnitMessageExchange, UnitsComposite, UnitBas
      * @see ServerCommandRequest
      * @see MessageFamilyType#GET
      * @see Parameter
-     * @see Parameter#INPUT_DIRECTION
+     * @see Parameter.Direction#IN
      * @see org.visualcti.server.core.unit.message.UnitMessageFactory
      * @see #getMessageFactory()
      * @see org.visualcti.server.core.unit.message.UnitMessageFactory#build(MessageType)
@@ -698,7 +698,7 @@ public interface ServerUnit extends UnitMessageExchange, UnitsComposite, UnitBas
      */
     static String targetValueOf(ServerCommandRequest command) throws UnknownCommandException {
         if (command.getFamilyType() == MessageFamilyType.GET) {
-            return command.getParameter(COMMAND_TARGET_PARAMETER, Parameter.INPUT_DIRECTION)
+            return command.getParameter(COMMAND_TARGET_PARAMETER, Parameter.Direction.IN)
                     .map(parameter -> parameter.getValue("invalid GET target"))
                     .orElseThrow(() -> new UnknownCommandException(command.getFamilyType() + " isn't supported! Wrong GET target"));
         } else {
@@ -718,7 +718,7 @@ public interface ServerUnit extends UnitMessageExchange, UnitsComposite, UnitBas
      */
     static String typeValueOf(ServerCommandRequest command) throws UnknownCommandException {
         if (command.getFamilyType() == MessageFamilyType.SET) {
-            return command.getParameter(COMMAND_TYPE_PARAMETER, Parameter.INPUT_DIRECTION)
+            return command.getParameter(COMMAND_TYPE_PARAMETER, Parameter.Direction.IN)
                     .map(parameter -> parameter.getValue("invalid SET type"))
                     .orElseThrow(() -> new UnknownCommandException(command.getFamilyType() + " isn't supported! Wrong SET type"));
         } else {

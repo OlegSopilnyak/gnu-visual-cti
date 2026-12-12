@@ -56,7 +56,7 @@ public class UnitMessageAdapterTest {
     @Test
     public void shouldSerializeMessage() throws IOException {
         // preparing test data
-        UnitMessageAdapter adapter = new AdapterImpl();
+        AbstractUnitMessage adapter = new AdapterImpl();
         adapter.setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -77,7 +77,7 @@ public class UnitMessageAdapterTest {
     @Test
     public void shouldDeserializeMessage() throws IOException, ClassNotFoundException {
         // preparing test data
-        UnitMessageAdapter adapter = new AdapterImpl();
+        AbstractUnitMessage adapter = new AdapterImpl();
         adapter.setMessageType(MessageType.ERROR)
                 .setDescription("description-2").setDate(new Date().getTime()).setUnitPath("unit-path-2")
         ;
@@ -89,7 +89,7 @@ public class UnitMessageAdapterTest {
 
         // acting
         ObjectInputStream in = new ObjectInputStream(new ByteArrayInputStream(stream.toByteArray()));
-        UnitMessageAdapter deserialized = (UnitMessageAdapter) in.readObject();
+        AbstractUnitMessage deserialized = (AbstractUnitMessage) in.readObject();
 
         // check results
         assertThat(deserialized).isEqualTo(adapter);
@@ -99,7 +99,7 @@ public class UnitMessageAdapterTest {
     @Test
     public void shouldDeserializeEmptyMessage() throws IOException, ClassNotFoundException {
         // preparing test data
-        UnitMessageAdapter adapter = new AdapterImpl();
+        AbstractUnitMessage adapter = new AdapterImpl();
         ByteArrayOutputStream stream = new ByteArrayOutputStream();
         ObjectOutputStream out = new ObjectOutputStream(stream);
         out.writeObject(adapter);
@@ -109,7 +109,7 @@ public class UnitMessageAdapterTest {
         // acting
         ByteArrayInputStream rawStream = new ByteArrayInputStream(stream.toByteArray());
         ObjectInputStream in = new ObjectInputStream(rawStream);
-        UnitMessageAdapter deserialized = (UnitMessageAdapter) in.readObject();
+        AbstractUnitMessage deserialized = (AbstractUnitMessage) in.readObject();
 
         // check results
         assertThat(deserialized).isEqualTo(adapter);
@@ -119,7 +119,7 @@ public class UnitMessageAdapterTest {
     @Test
     public void shouldGetXML() {
         // preparing test data
-        UnitMessageAdapter adapter = new AdapterImpl();
+        AbstractUnitMessage adapter = new AdapterImpl();
         adapter.setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -136,14 +136,14 @@ public class UnitMessageAdapterTest {
     @Test
     public void shouldSetXML() throws IOException, DataConversionException {
         // preparing test data
-        UnitMessageAdapter adapter = new AdapterImpl();
+        AbstractUnitMessage adapter = new AdapterImpl();
         adapter.setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
         Element xml = adapter.getXML();
 
         // acting
-        UnitMessageAdapter adapter2 = new AdapterImpl();
+        AbstractUnitMessage adapter2 = new AdapterImpl();
         adapter2.setXML(xml);
 
         // check results
@@ -152,7 +152,7 @@ public class UnitMessageAdapterTest {
     }
 
     // private classes
-    private static class AdapterImpl extends UnitMessageAdapter {
+    private static class AdapterImpl extends AbstractUnitMessage {
         @Override
         public MessageType getMessageType() {
             return MessageType.UNKNOWN;

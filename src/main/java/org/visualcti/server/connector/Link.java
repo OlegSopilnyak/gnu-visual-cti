@@ -46,7 +46,9 @@ import org.visualcti.util.*;
 
 /**
    Link to external connection to server
+ @deprecated
  */
+@Deprecated
 public final class Link
 {
     /**
@@ -239,7 +241,7 @@ is unitAction allowed for this Link
               // make response
               unitResponse answer = new unitResponse(command).well();
               // to store the list as parameter
-              answer.set( new Parameter("units",data.toString()).output() );
+              answer.set( Parameter.of("units",data.toString()).output() );
               this.events.push( answer );// place it to transport to client
             }else
             if ( "class".equals(target.getValue()) ){
@@ -259,7 +261,7 @@ is unitAction allowed for this Link
                 byte buffer[] = new byte[4096]; int count=-1;
                 while( (count = in.read(buffer)) != -1) out.write(buffer,0,count);
                 in.close();out.close();
-                answer.set(new Parameter("resource.body",out.toByteArray()));
+                answer.set(Parameter.of("resource.body",out.toByteArray()));
               }catch(IOException e){
                 this.events.push( answer.bad() );// place it to transport to client
               }

@@ -469,7 +469,7 @@ private static final Object SEMAPHORE = new Object();
     protected void process_list_Command(String options)
     {
         unitCommand command = new unitCommand(this.owner.getName(), unitCommand.GET_ID, "");
-        command.set(new Parameter("target", "units") );
+        command.set(Parameter.of("target", "units") );
         command.setNeedResponse(true);
         this.output.println("Allowed units:");
         this.run(command);// launch and wait response
@@ -497,7 +497,7 @@ private static final Object SEMAPHORE = new Object();
     {
         unitCommand command = new unitCommand(unitPath, unitCommand.GET_ID, "");
         command.setNeedResponse(true);
-        command.set(new Parameter("target", "meta").input() );
+        command.set(Parameter.of("target", "meta").input() );
         /*
         command.set(new Parameter("meta.*", "meta").output() );
         command.set(new Parameter("meta.type", "meta").output() );
@@ -640,7 +640,7 @@ private final static String processorHelp =
         while( group.getParent() != null ) group = group.getParent();
         if (group.getName().equals(name)) return group;// "system" group
         int count = group.activeGroupCount();
-        ThreadGroup all[] = new ThreadGroup[count];
+        ThreadGroup[] all = new ThreadGroup[count];
         count = group.enumerate(all, true);
         // to iterate groups list
         for(int i=0;i < count;i++){

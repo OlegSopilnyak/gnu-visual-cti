@@ -45,6 +45,7 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.util.Date;
+import java.util.UUID;
 import org.jdom.DataConversionException;
 import org.jdom.Element;
 import org.junit.Test;
@@ -56,7 +57,7 @@ public class UnitErrorTest {
     public void shouldSerializeError() throws IOException {
         // preparing test data
         UnitError error = new UnitError();
-        error.setNestedException(new Exception())
+        error.setCorrelationID(UUID.randomUUID().toString()).setNestedException(new Exception())
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -80,7 +81,7 @@ public class UnitErrorTest {
     public void shouldDeserializeError() throws IOException, ClassNotFoundException {
         // preparing test data
         UnitError error = new UnitError();
-        error.setNestedException(new Exception())
+        error.setCorrelationID(UUID.randomUUID().toString()).setNestedException(new Exception())
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -131,7 +132,7 @@ public class UnitErrorTest {
     public void shouldGetXML() {
         // preparing test data
         UnitError error = new UnitError();
-        error.setNestedException(new Exception())
+        error.setCorrelationID(UUID.randomUUID().toString()).setNestedException(new Exception())
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.START)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -151,7 +152,8 @@ public class UnitErrorTest {
     public void shouldSetXML() throws IOException, DataConversionException {
         // preparing test data
         UnitError error = new UnitError();
-        error.setNestedException(new Exception())
+        String correlationId = UUID.randomUUID().toString();
+        error.setCorrelationID(correlationId).setNestedException(new Exception())
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -160,7 +162,7 @@ public class UnitErrorTest {
         Element xml = error.getXML();
 
         // acting
-        UnitMessageAdapter error2 = new UnitError();
+        AbstractUnitMessage error2 = new UnitError();
         error2.setXML(xml);
 
         // check results

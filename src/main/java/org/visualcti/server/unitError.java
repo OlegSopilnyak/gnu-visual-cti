@@ -144,7 +144,7 @@ private static int sequenceCounter = 1;
         Element xml = super.getXML();
         if (this.reason != null)
         {
-          Parameter par = new Parameter(EXCEPTION,this.reason.toString());
+          Parameter par = Parameter.of(EXCEPTION,this.reason.toString());
           xml.addContent( par.input().getXML() );
         }
         return xml;
@@ -159,7 +159,7 @@ private static int sequenceCounter = 1;
                                         NumberFormatException
     {
         super.setXML(xml); this.reason = null; Parameter par = null;
-        Iterator i = xml.getChildren(Parameter.ELEMENT).iterator();
+        Iterator i = xml.getChildren(Parameter.ROOT_ELEMENT_NAME).iterator();
         while( i.hasNext() )
         { // to restore the parameter
           try{par = Parameter.restore((Element)i.next());

@@ -97,7 +97,7 @@ private final HashMap unitPaths = new HashMap();
       private final void requestTasksPoolInfo(String path){
         // to make the command
         unitCommand command = new unitCommand(path,unitAction.GET_ID,"info");
-        command.set(new Parameter("target","info")).setNeedResponse(true);
+        command.set(Parameter.of("target","info")).setNeedResponse(true);
         // to sent command for execute & wait the answer
         super.executeCommand( command );
         // to solve the answer
@@ -521,14 +521,14 @@ private class poolControlPanel extends JPanel{
     Parameter install = null;
     if ( protocol.equals("File") ) {
       Element xml = Tools.xmlLoad(item.file);
-      if (xml != Tools.emptyXML) install = new Parameter("install",xml);
+      if (xml != Tools.emptyXML) install = Parameter.of("install",xml);
     } else
     if ( protocol.equals("Task") ) {
-      install = new Parameter("install",item.name);
+      install = Parameter.of("install",item.name);
     }
     if ( install != null) {
       unitCommand command = new unitCommand(current.unitPath,unitAction.SET_ID,"install");
-      command.set( new Parameter("type","install") ).set( install );
+      command.set( Parameter.of("type","install") ).set( install );
       command.setNeedResponse( true );
       executeCommand( command );
     }
@@ -538,7 +538,7 @@ private class poolControlPanel extends JPanel{
     String item = (String)this.content.getSelectedValue();
     if ( item != null ){
       unitCommand command = new unitCommand(current.unitPath,unitAction.SET_ID,"delete");
-      command.set( new Parameter("type","delete") ).set(new Parameter("task",item));
+      command.set( Parameter.of("type","delete") ).set(Parameter.of("task",item));
       command.setNeedResponse( true );
       executeCommand( command );
     }
@@ -548,8 +548,8 @@ private class poolControlPanel extends JPanel{
     String item = (String)this.content.getSelectedValue();
     if ( item != null ){
       unitCommand command = new unitCommand(current.unitPath,unitAction.SET_ID,"move up");
-      command.set( new Parameter("type","move") ).set(new Parameter("task",item));
-      command.set(new Parameter("direction","up")).setNeedResponse( true );
+      command.set( Parameter.of("type","move") ).set(Parameter.of("task",item));
+      command.set(Parameter.of("direction","up")).setNeedResponse( true );
       executeCommand( command );
     }
   }
@@ -558,8 +558,8 @@ private class poolControlPanel extends JPanel{
     String item = (String)this.content.getSelectedValue();
     if ( item != null ){
       unitCommand command = new unitCommand(current.unitPath,unitAction.SET_ID,"move down");
-      command.set( new Parameter("type","move") ).set(new Parameter("task",item));
-      command.set(new Parameter("direction","down")).setNeedResponse( true );
+      command.set( Parameter.of("type","move") ).set(Parameter.of("task",item));
+      command.set(Parameter.of("direction","down")).setNeedResponse( true );
       executeCommand( command );
     }
   }
@@ -568,7 +568,7 @@ private class poolControlPanel extends JPanel{
     String item = (String)this.content.getSelectedValue();
     if ( item == null ) return;
     unitCommand command = new unitCommand(current.unitPath,unitAction.GET_ID,"get task to edit");
-    command.set(new Parameter("task",item)).set(new Parameter("target","edit"));
+    command.set(Parameter.of("task",item)).set(Parameter.of("target","edit"));
     command.setNeedResponse( true );
     executeCommand( command );
     if ( command.isSuccessful() ) {

@@ -785,9 +785,9 @@ public class TasksPoolUnitAdapterTest {
         assertThat(unitMessages.get(0)).isInstanceOf(ServerCommandResponse.class);
         ServerCommandResponse response = (ServerCommandResponse) unitMessages.get(0);
         assertThat(response.getParameters().toArray()).hasSize(3);
-        assertThat(response.getParameter("current", "output").get().getValue("wrong")).isEqualTo(currentTaskName);
-        assertThat(response.getParameter("tasks.list", "output").get().getValue("wrong")).isEqualTo(tasksListNames);
-        assertThat(response.getParameter("unit.state", "output").get().getValue("wrong")).isEqualTo("active");
+        assertThat(response.getParameter("current", Parameter.Direction.OUT).get().getValue("wrong")).isEqualTo(currentTaskName);
+        assertThat(response.getParameter("tasks.list", Parameter.Direction.OUT).get().getValue("wrong")).isEqualTo(tasksListNames);
+        assertThat(response.getParameter("unit.state", Parameter.Direction.OUT).get().getValue("wrong")).isEqualTo("active");
     }
 
     @Test
@@ -824,8 +824,8 @@ public class TasksPoolUnitAdapterTest {
         assertThat(unitMessages.get(0)).isInstanceOf(ServerCommandResponse.class);
         ServerCommandResponse response = (ServerCommandResponse) unitMessages.get(0);
         assertThat(response.getParameters().toArray()).hasSize(2);
-        assertThat(response.getParameter("edit.class", "output").get().getValue("wrong")).isEqualTo("nothing :-(");
-        assertThat(response.getParameter("task", "output").get().getValue(Tools.emptyXML)).isEqualTo(taskXml);
+        assertThat(response.getParameter("edit.class", Parameter.Direction.OUT).get().getValue("wrong")).isEqualTo("nothing :-(");
+        assertThat(response.getParameter("task", Parameter.Direction.OUT).get().getValue(Tools.emptyXML)).isEqualTo(taskXml);
     }
 
     @Test
@@ -946,7 +946,7 @@ public class TasksPoolUnitAdapterTest {
         assertThat(messages.get(1)).isInstanceOf(ServerCommandResponse.class);
         ServerCommandResponse response = (ServerCommandResponse) messages.get(1);
         assertThat(response.isCommandSuccess()).isTrue();
-        assertThat(response.getParameter(modifyType, "output").get().getValue(false)).isTrue();
+        assertThat(response.getParameter(modifyType, Parameter.Direction.OUT).get().getValue(false)).isTrue();
     }
 
     @Test
@@ -978,7 +978,7 @@ public class TasksPoolUnitAdapterTest {
         assertThat(messages.get(0)).isInstanceOf(ServerCommandResponse.class);
         ServerCommandResponse response = (ServerCommandResponse) messages.get(0);
         assertThat(response.isCommandSuccess()).isFalse();
-        assertThat(response.getParameter("reason", "output").get().getValue("Good"))
+        assertThat(response.getParameter("reason", Parameter.Direction.OUT).get().getValue("Good"))
                 .isEqualTo("invalid type of the install task input parameter");
     }
 
@@ -1017,7 +1017,7 @@ public class TasksPoolUnitAdapterTest {
         assertThat(messages.get(1)).isInstanceOf(ServerCommandResponse.class);
         ServerCommandResponse response = (ServerCommandResponse) messages.get(1);
         assertThat(response.isCommandSuccess()).isTrue();
-        assertThat(response.getParameter(modifyType, "output").get().getValue(false)).isTrue();
+        assertThat(response.getParameter(modifyType, Parameter.Direction.OUT).get().getValue(false)).isTrue();
     }
 
     @Test
@@ -1056,7 +1056,7 @@ public class TasksPoolUnitAdapterTest {
         assertThat(messages.get(1)).isInstanceOf(ServerCommandResponse.class);
         ServerCommandResponse response = (ServerCommandResponse) messages.get(1);
         assertThat(response.isCommandSuccess()).isTrue();
-        assertThat(response.getParameter(modifyType, "output").get().getValue(false)).isTrue();
+        assertThat(response.getParameter(modifyType, Parameter.Direction.OUT).get().getValue(false)).isTrue();
     }
 
     @Test
@@ -1102,7 +1102,7 @@ public class TasksPoolUnitAdapterTest {
         assertThat(messages.get(1)).isInstanceOf(ServerCommandResponse.class);
         ServerCommandResponse response = (ServerCommandResponse) messages.get(1);
         assertThat(response.isCommandSuccess()).isTrue();
-        assertThat(response.getParameter(modifyType, "output").get().getValue(false)).isTrue();
+        assertThat(response.getParameter(modifyType, Parameter.Direction.OUT).get().getValue(false)).isTrue();
     }
 
     @Test
@@ -1151,7 +1151,7 @@ public class TasksPoolUnitAdapterTest {
         assertThat(messages.get(1)).isInstanceOf(ServerCommandResponse.class);
         ServerCommandResponse response = (ServerCommandResponse) messages.get(1);
         assertThat(response.isCommandSuccess()).isTrue();
-        assertThat(response.getParameter(modifyType, "output").get().getValue(false)).isTrue();
+        assertThat(response.getParameter(modifyType, Parameter.Direction.OUT).get().getValue(false)).isTrue();
     }
 
     @Test
@@ -1184,7 +1184,7 @@ public class TasksPoolUnitAdapterTest {
         assertThat(messages).hasSize(1);
         assertThat(messages.get(0)).isInstanceOf(ServerCommandResponse.class);
         ServerCommandResponse response = (ServerCommandResponse) messages.get(0);
-        assertThat(response.getParameter("reason", "output").get().getValue("Good"))
+        assertThat(response.getParameter("reason", Parameter.Direction.OUT).get().getValue("Good"))
                 .isEqualTo("invalid task to delete in the pool");
     }
 
@@ -1226,7 +1226,7 @@ public class TasksPoolUnitAdapterTest {
         assertThat(messages.get(1)).isInstanceOf(ServerCommandResponse.class);
         ServerCommandResponse response = (ServerCommandResponse) messages.get(1);
         assertThat(response.isCommandSuccess()).isTrue();
-        assertThat(response.getParameter(modifyType, "output").get().getValue(false)).isTrue();
+        assertThat(response.getParameter(modifyType, Parameter.Direction.OUT).get().getValue(false)).isTrue();
     }
 
     @Test
@@ -1300,7 +1300,7 @@ public class TasksPoolUnitAdapterTest {
         assertThat(messages.get(1)).isInstanceOf(ServerCommandResponse.class);
         ServerCommandResponse response = (ServerCommandResponse) messages.get(1);
         assertThat(response.isCommandSuccess()).isTrue();
-        assertThat(response.getParameter("move." + moveDirection, "output").get().getValue(false)).isTrue();
+        assertThat(response.getParameter("move." + moveDirection, Parameter.Direction.OUT).get().getValue(false)).isTrue();
         assertThat(new ArrayList<>(tasksPool.tasks()).indexOf(task)).isLessThan(position);
     }
 
@@ -1346,7 +1346,7 @@ public class TasksPoolUnitAdapterTest {
         assertThat(messages.get(1)).isInstanceOf(ServerCommandResponse.class);
         ServerCommandResponse response = (ServerCommandResponse) messages.get(1);
         assertThat(response.isCommandSuccess()).isTrue();
-        assertThat(response.getParameter("move." + moveDirection, "output").get().getValue(true)).isFalse();
+        assertThat(response.getParameter("move." + moveDirection, Parameter.Direction.OUT).get().getValue(true)).isFalse();
         assertThat(new ArrayList<>(tasksPool.tasks()).indexOf(task)).isSameAs(position);
     }
 
@@ -1394,7 +1394,7 @@ public class TasksPoolUnitAdapterTest {
         assertThat(messages.get(1)).isInstanceOf(ServerCommandResponse.class);
         ServerCommandResponse response = (ServerCommandResponse) messages.get(1);
         assertThat(response.isCommandSuccess()).isTrue();
-        assertThat(response.getParameter("move." + moveDirection, "output").get().getValue(false)).isTrue();
+        assertThat(response.getParameter("move." + moveDirection, Parameter.Direction.OUT).get().getValue(false)).isTrue();
         assertThat(new ArrayList<>(tasksPool.tasks()).indexOf(task)).isGreaterThan(position);
     }
 
@@ -1440,7 +1440,7 @@ public class TasksPoolUnitAdapterTest {
         assertThat(messages.get(1)).isInstanceOf(ServerCommandResponse.class);
         ServerCommandResponse response = (ServerCommandResponse) messages.get(1);
         assertThat(response.isCommandSuccess()).isTrue();
-        assertThat(response.getParameter("move." + moveDirection, "output").get().getValue(true)).isFalse();
+        assertThat(response.getParameter("move." + moveDirection, Parameter.Direction.OUT).get().getValue(true)).isFalse();
         assertThat(new ArrayList<>(tasksPool.tasks()).indexOf(task)).isSameAs(position);
     }
 

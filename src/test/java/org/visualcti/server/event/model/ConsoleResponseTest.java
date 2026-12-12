@@ -59,7 +59,7 @@ public class ConsoleResponseTest {
         CommandResponse response = new CommandResponse();
         response
                 .setCommandSuccess(false)
-                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(new Parameter("param1", "value1"))
+                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(Parameter.of("param1", "value1"))
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -84,7 +84,7 @@ public class ConsoleResponseTest {
         CommandResponse response = new CommandResponse();
         response
                 .setCommandSuccess(true)
-                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(new Parameter("param1", "value1"))
+                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(Parameter.of("param1", "value1"))
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -133,7 +133,7 @@ public class ConsoleResponseTest {
         CommandResponse response = new CommandResponse();
         response
                 .setCommandSuccess(true)
-                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(new Parameter("param1", "value1"))
+                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(Parameter.of("param1", "value1"))
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -154,7 +154,7 @@ public class ConsoleResponseTest {
         CommandResponse response = new CommandResponse();
         response
                 .setCommandSuccess(true)
-                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(new Parameter("param1", "value1"))
+                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(Parameter.of("param1", "value1"))
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -162,7 +162,7 @@ public class ConsoleResponseTest {
         Element xml = response.getXML();
 
         // acting
-        UnitMessageAdapter response2 = new CommandResponse();
+        AbstractUnitMessage response2 = new CommandResponse();
         response2.setXML(xml);
 
         // check results

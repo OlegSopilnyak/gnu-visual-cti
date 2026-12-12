@@ -37,16 +37,13 @@ Fax number: 217-356-3356
 */
 package org.visualcti.server.core.unit.message.command;
 
-import java.io.IOException;
 import java.io.OutputStream;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
-import org.jdom.Attribute;
-import org.jdom.DataConversionException;
 import org.jdom.Element;
-import org.visualcti.server.Parameter;
 import org.visualcti.core.XmlAware;
+import org.visualcti.server.Parameter;
 import org.visualcti.server.core.unit.message.UnitMessage;
 
 /**
@@ -67,7 +64,7 @@ public interface ServerCommandExecutable extends UnitMessage {
     /**
      * <accessor>
      * To get the correlation ID of the executable message
-     * Uses, in general, for correlation request/response pair
+     * Uses in general for correlation request/response/error/event unit's activity
      *
      * @return current message correlation ID
      */
@@ -81,13 +78,6 @@ public interface ServerCommandExecutable extends UnitMessage {
      * @return reference to the message
      */
     ServerCommandExecutable setCorrelationID(String correlationId);
-
-    /**
-     * To prepare parameters container for updates
-     *
-     * @see #setParameter(Parameter)
-     */
-    void initializeParameters();
 
     /**
      * <accessor>
@@ -118,7 +108,7 @@ public interface ServerCommandExecutable extends UnitMessage {
      * @see Parameter
      * @see Optional
      */
-    Optional<Parameter> getParameter(String name, String direction);
+    Optional<Parameter> getParameter(String name, Parameter.Direction direction);
 
     /**
      * <mutator>
@@ -149,24 +139,6 @@ public interface ServerCommandExecutable extends UnitMessage {
     ServerCommandExecutable setLinkId(String linkId);
 
     /**
-     * <builder>
-     * To make the base part of the Server Console Executable XML
-     *
-     * @return base part of the message XML
-     * @see Element
-     * @see Attribute
-     * @see UnitMessage#baseMessageXML()
-     * @see ServerCommandExecutable#getCorrelationID()
-     * @see UnitMessage#BASE_MESSAGE_CORRELATION_ID_ATTRIBUTE
-     */
-    @Override
-    default Element baseMessageXML() {
-        final Element baseMessageXML = UnitMessage.super.baseMessageXML();
-        baseMessageXML.setAttribute(new Attribute(BASE_MESSAGE_CORRELATION_ID_ATTRIBUTE, getCorrelationID()));
-        return baseMessageXML;
-    }
-
-    /**
      * <converter>
      * To represent entity as an XML element
      *
@@ -179,46 +151,11 @@ public interface ServerCommandExecutable extends UnitMessage {
      */
     @Override
     default Element getXML() {
-        final Element xml = UnitMessage.super.getXML();
-        xml.addContent(new Parameter(LINK_ID_PARAMETER_NAME, getLinkId()).getXML());
+        final Element xml = UnitMessage.super.getXML()
+                .addContent(Parameter.of(LINK_ID_PARAMETER_NAME, getLinkId()).getXML());
         getParameters().filter(Objects::nonNull).filter(parameter -> !parameter.getName().startsWith("@"))
                 .forEach(parameter -> xml.addContent(parameter.getXML()));
         return xml;
-    }
-
-    /**
-     * <builder>
-     * To check and update basic attribute values of the message with correlation
-     *
-     * @param xml restored XML of the message
-     * @see Element
-     * @see Attribute
-     * @see UnitMessage#baseMessageXML(Element)
-     * @see ServerCommandExecutable#setCorrelationID(String)
-     * @see UnitMessage#BASE_MESSAGE_CORRELATION_ID_ATTRIBUTE
-     */
-    @Override
-    default void baseMessageXML(final Element xml) throws IOException, DataConversionException, NumberFormatException, NullPointerException {
-        UnitMessage.super.baseMessageXML(xml);
-        setCorrelationID(xml.getAttributeValue(BASE_MESSAGE_CORRELATION_ID_ATTRIBUTE));
-    }
-
-    /**
-     * <converter>
-     * To update the entity's fields from XML
-     *
-     * @param xml possible XML of te entity
-     * @throws IOException             if something went wrong
-     * @throws DataConversionException if something went wrong
-     * @throws NumberFormatException   if something went wrong
-     * @throws NullPointerException    if something went wrong
-     * @see Element
-     * @see UnitMessage#setXML(Element)
-     */
-    @Override
-    default void setXML(final Element xml) throws IOException, DataConversionException, NumberFormatException, NullPointerException {
-        initializeParameters();
-        UnitMessage.super.setXML(xml);
     }
 
     /**

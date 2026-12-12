@@ -64,7 +64,7 @@ private static final String TASKS = "/Tasks";
  * <pool>
  * The pool of valid unitPath's prefixs
  */
-private static final String units[] = new String[]{SCHEDULER,HARDWARE,TASKS};
+private static final String[] units = new String[]{SCHEDULER,HARDWARE,TASKS};
 
 private static  final String IDLE_HTML = "<html>[<font color=\"#FFFF00\">o</font>]</html>";
 private static  final String STOPD_HTML = "<html>[<font color=\"#FF0000\">x</font>]</html>";
@@ -149,7 +149,7 @@ private final HashMap unitPaths = new HashMap();
     private final void requestSchedulerInfo(String path){
       // to make the command
       unitCommand command = new unitCommand(path,unitAction.GET_ID,"info");
-      command.set(new Parameter("target","info")).setNeedResponse(true);
+      command.set(Parameter.of("target","info")).setNeedResponse(true);
       super.executeCommand(command);
       // to solve the answer
       if ( command.isSuccessful() ){

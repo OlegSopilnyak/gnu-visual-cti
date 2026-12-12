@@ -216,11 +216,11 @@ private static final String LINK = "@link";
     {
         Element xml = super.getXML();
         Parameter
-        par = new Parameter(RELATED,this.correlationID).input();
+        par = Parameter.of(RELATED,this.correlationID).input();
         xml.addContent( par.getXML() );
-        par = new Parameter(SUCCESS,this.success).input();
+        par = Parameter.of(SUCCESS,this.success).input();
         xml.addContent( par.getXML() );
-        par = new Parameter(LINK,this.link).input();
+        par = Parameter.of(LINK,this.link).input();
         xml.addContent( par.getXML() );
         for(Iterator i=this.results();i.hasNext();) {
             xml.addContent( ((Parameter)i.next()).getXML() );
@@ -246,11 +246,11 @@ private static final String LINK = "@link";
                 if (name == null) continue;// invalid name attribute
                 else
                 if ( name.startsWith("@") ) {   // Reserved parameter
-                    if (name.equals(RELATED)) this.correlationID = par.getIntValue();
+                    if (name.equals(RELATED)) this.correlationID = par.getValue(-1);
                     else
-                    if (name.equals(SUCCESS)) this.success = par.getBooleanValue();
+                    if (name.equals(SUCCESS)) this.success = par.getValue(false);
                     else
-                    if (name.equals(LINK)) this.link = par.getStringValue();
+                    if (name.equals(LINK)) this.link = par.getValue("unknown");
                 }else{// response's parameters
                     this.set( par );
                 }

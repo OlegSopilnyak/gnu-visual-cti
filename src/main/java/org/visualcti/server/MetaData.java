@@ -153,11 +153,11 @@ private final transient HashMap meta = new HashMap();
                 {
                     String name = (String)i.next();
                     if ( name.equals(ICON) ){
-                        par = new Parameter(ICON, this.getIcon()).output();
+                        par = Parameter.of(ICON, this.getIcon()).output();
                     }else {
                         Object value = this.meta.get(name);
                         if (value == null) continue;
-                        par = new Parameter(name, (String)value).output();
+                        par = Parameter.of(name, (String)value).output();
                     }
                     response.set(par);
                 }
@@ -172,18 +172,18 @@ private final transient HashMap meta = new HashMap();
     {
         Parameter par;
         if (this.getIcon() != null) {
-            par = new Parameter(ICON, this.getIcon());
+            par = Parameter.of(ICON, this.getIcon());
             response.set(par);
         }
-        par = new Parameter(TYPE, this.getType());
+        par = Parameter.of(TYPE, this.getType());
         response.set(par);
-        par = new Parameter(CLASS, this.className());
+        par = Parameter.of(CLASS, this.className());
         response.set(par);
-        par = new Parameter(NAME, this.getName());
+        par = Parameter.of(NAME, this.getName());
         response.set(par);
-        par = new Parameter(PATH, this.getPath());
+        par = Parameter.of(PATH, this.getPath());
         response.set(par);
-        par = new Parameter(STATE, this.getState());
+        par = Parameter.of(STATE, this.getState());
         response.set(par);
     }
 }

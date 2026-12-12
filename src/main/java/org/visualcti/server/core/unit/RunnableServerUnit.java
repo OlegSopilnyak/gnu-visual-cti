@@ -184,19 +184,6 @@ public interface RunnableServerUnit extends ServerUnit, Engine, UnitMessage.List
 
     /**
      * <action>
-     * Processing message in this unit
-     *
-     * @param message the message to process
-     * @see UnitMessage
-     * @see #handleUnitMessage(UnitMessage)
-     */
-    default void processUnitMessage(UnitMessage message) {
-        Tools.error("\tWarning! in the Unit " + this.getName());
-        Tools.error("\tUnprocessed message [" + message + "]\n\tThe message will be lost...");
-    }
-
-    /**
-     * <action>
      * to handle the server event message
      *
      * @param message the message to handle by listener
@@ -215,6 +202,19 @@ public interface RunnableServerUnit extends ServerUnit, Engine, UnitMessage.List
             // delegate unit message's processing to the unit's listeners
             notifyListeners(message);
         }
+    }
+
+    /**
+     * <action>
+     * Processing message in this unit
+     *
+     * @param message the message to process
+     * @see UnitMessage
+     * @see #handleUnitMessage(UnitMessage)
+     */
+    default void processUnitMessage(UnitMessage message) {
+        Tools.error("\tWarning! in the Unit " + this.getName());
+        Tools.error("\tUnprocessed message [" + message + "]\n\tThe message will be lost...");
     }
 
     /**
@@ -253,7 +253,7 @@ public interface RunnableServerUnit extends ServerUnit, Engine, UnitMessage.List
      * @see #dispatchError(Throwable, String)
      * @see #removeUnitMessageListener(UnitMessage.Listener)
      */
-    default void notifyListener(UnitMessage.Listener listener, UnitMessage message) {
+    default void notifyListener(final UnitMessage.Listener listener, final UnitMessage message) {
         try {
             // processing message through messages listener
             listener.handleUnitMessage(message);
@@ -265,7 +265,7 @@ public interface RunnableServerUnit extends ServerUnit, Engine, UnitMessage.List
         }
     }
 
-    static boolean isEmpty(Collection<?> container) {
+    static boolean isEmpty(final Collection<?> container) {
         return container == null || container.isEmpty();
     }
 

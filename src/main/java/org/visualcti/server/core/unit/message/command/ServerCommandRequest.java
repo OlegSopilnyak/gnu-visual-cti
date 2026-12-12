@@ -40,7 +40,6 @@ package org.visualcti.server.core.unit.message.command;
 import java.io.IOException;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
-import org.jdom.DataConversionException;
 import org.jdom.Element;
 import org.visualcti.server.Parameter;
 import org.visualcti.server.core.unit.message.MessageType;
@@ -167,7 +166,7 @@ public interface ServerCommandRequest extends ServerCommandExecutable {
                 response.getParameters().forEach(parameter -> setParameter(parameter.output()));
             } else {
                 // prepare the response's error output
-                final Parameter error = new Parameter(COMMAND_ERROR_PARAMETER_NAME, response.getDescription());
+                final Parameter error = Parameter.of(COMMAND_ERROR_PARAMETER_NAME, response.getDescription());
                 setParameter(error.output());
             }
             // end of response's processing
@@ -192,9 +191,9 @@ public interface ServerCommandRequest extends ServerCommandExecutable {
     @Override
     default Element getXML() {
         return ServerCommandExecutable.super.getXML()
-                .addContent(new Parameter(COMMAND_SUCCESS_PARAMETER_NAME, isSuccess()).getXML())
-                .addContent(new Parameter(COMMAND_NEED_RESPONSE_PARAMETER_NAME, isNeedResponse()).getXML())
-                .addContent(new Parameter(COMMAND_DONE_PARAMETER_NAME, isDone()).getXML());
+                .addContent(Parameter.of(COMMAND_SUCCESS_PARAMETER_NAME, isSuccess()).getXML())
+                .addContent(Parameter.of(COMMAND_NEED_RESPONSE_PARAMETER_NAME, isNeedResponse()).getXML())
+                .addContent(Parameter.of(COMMAND_DONE_PARAMETER_NAME, isDone()).getXML());
     }
 
     /**
@@ -203,14 +202,13 @@ public interface ServerCommandRequest extends ServerCommandExecutable {
      *
      * @param xml possible XML of te entity
      * @throws IOException             if something went wrong
-     * @throws DataConversionException if something went wrong
      * @throws NumberFormatException   if something went wrong
      * @throws NullPointerException    if something went wrong
      * @see Element
      * @see ServerCommandExecutable#setXML(Element)
      */
     @Override
-    default void setXML(final Element xml) throws IOException, DataConversionException, NumberFormatException, NullPointerException {
+    default void setXML(final Element xml) throws IOException, NumberFormatException, NullPointerException {
         setLock(new ReentrantLock());
         ServerCommandExecutable.super.setXML(xml);
     }

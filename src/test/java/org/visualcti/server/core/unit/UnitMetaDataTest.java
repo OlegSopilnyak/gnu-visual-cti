@@ -93,7 +93,7 @@ public class UnitMetaDataTest {
     }
 
     @Test
-    public void shouldTransferToResponseFully() throws Exception {
+    public void shouldTransferToResponseFully() {
         // preparing test data
         prepareUnit();
         UnitMetaData data = UnitMetaData.of(unit);
@@ -109,35 +109,35 @@ public class UnitMetaDataTest {
         Parameter[] parameter = captor.getAllValues().toArray(new Parameter[0]);
         assertThat(parameter).hasSize(6);
         assertThat(parameter[0].getName()).isEqualTo("meta.icon");
-        assertThat(parameter[0].getBytesValue()).isEqualTo(icon);
+        assertThat(parameter[0].getValue("".getBytes())).isEqualTo(icon);
         assertThat(parameter[0].isOutput()).isTrue();
         assertThat(parameter[1].getName()).isEqualTo("meta.type");
-        assertThat(parameter[1].getStringValue()).isEqualTo(type);
+        assertThat(parameter[1].getValue("")).isEqualTo(type);
         assertThat(parameter[1].isOutput()).isTrue();
         assertThat(parameter[2].getName()).isEqualTo("meta.class");
-        assertThat(parameter[2].getStringValue()).isEqualTo(unit.getClass().getName());
+        assertThat(parameter[2].getValue("")).isEqualTo(unit.getClass().getName());
         assertThat(parameter[2].isOutput()).isTrue();
         assertThat(parameter[3].getName()).isEqualTo("meta.name");
-        assertThat(parameter[3].getStringValue()).isEqualTo(name);
+        assertThat(parameter[3].getValue("")).isEqualTo(name);
         assertThat(parameter[3].isOutput()).isTrue();
         assertThat(parameter[4].getName()).isEqualTo("meta.path");
-        assertThat(parameter[4].getStringValue()).isEqualTo(path);
+        assertThat(parameter[4].getValue("")).isEqualTo(path);
         assertThat(parameter[4].isOutput()).isTrue();
         assertThat(parameter[5].getName()).isEqualTo("meta.state");
-        assertThat(parameter[5].getStringValue()).isEqualTo(state.toString());
+        assertThat(parameter[5].getValue("")).isEqualTo(state.toString());
         assertThat(parameter[5].isOutput()).isTrue();
     }
 
     @Test
-    public void shouldTransferToResponseByTemplate() throws Exception {
+    public void shouldTransferToResponseByTemplate() {
         // preparing test data
         prepareUnit();
         UnitMetaData data = UnitMetaData.of(unit);
         ServerCommandResponse response = mock(ServerCommandResponse.class);
         Parameter[] templateParameters = new Parameter[]{
-                new Parameter("meta.name", true),
-                new Parameter("meta.state", true),
-                new Parameter("meta.class", true)
+                Parameter.of("meta.name", true),
+                Parameter.of("meta.state", true),
+                Parameter.of("meta.class", true)
         };
         doReturn(Arrays.stream(templateParameters)).when(response).getParameters();
 
@@ -150,13 +150,13 @@ public class UnitMetaDataTest {
         Parameter[] parameter = captor.getAllValues().toArray(new Parameter[0]);
         assertThat(parameter).hasSameSizeAs(templateParameters);
         assertThat(parameter[0].getName()).isEqualTo("meta.name");
-        assertThat(parameter[0].getStringValue()).isEqualTo(name);
+        assertThat(parameter[0].getValue("")).isEqualTo(name);
         assertThat(parameter[0].isOutput()).isTrue();
         assertThat(parameter[1].getName()).isEqualTo("meta.state");
-        assertThat(parameter[1].getStringValue()).isEqualTo(state.toString());
+        assertThat(parameter[1].getValue("")).isEqualTo(state.toString());
         assertThat(parameter[1].isOutput()).isTrue();
         assertThat(parameter[2].getName()).isEqualTo("meta.class");
-        assertThat(parameter[2].getStringValue()).isEqualTo(unit.getClass().getName());
+        assertThat(parameter[2].getValue("")).isEqualTo(unit.getClass().getName());
         assertThat(parameter[2].isOutput()).isTrue();
     }
 }

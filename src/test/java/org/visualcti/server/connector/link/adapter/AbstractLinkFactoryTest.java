@@ -45,6 +45,7 @@ import static org.mockito.Mockito.spy;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Optional;
+import java.util.concurrent.Executor;
 import java.util.function.Predicate;
 import org.jdom.DataConversionException;
 import org.jdom.Element;
@@ -72,7 +73,12 @@ public class AbstractLinkFactoryTest {
         xmlEngine = new XmlAware() {
         };
         transport = mock(Transport.class);
-        factory = spy(new AbstractLinkFactory(){
+        factory = spy(new AbstractLinkFactory() {
+            @Override
+            public Executor asynchronousTasks() {
+                return mock(Executor.class);
+            }
+
             @Override
             protected Transport createTransport(Predicate<UnitMessage> messageAllowed) {
                 return transport;

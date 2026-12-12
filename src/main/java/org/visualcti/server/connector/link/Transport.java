@@ -111,11 +111,12 @@ public interface Transport extends RunnableServerUnit {
     /**
      * <low-level>
      * To receive the server command request from connected client in the low-level manner asynchronously<BR/>
-     * Usually put it to the command queue for {@link Link#getCommand()}
+     * Usually put it to the command queue for {@link Link#getCommandRequest()}
      *
      * @return server command request
+     * @throws IOException if transport is not ready for data exchange
      * @see ServerCommandRequest
-     * @see Link#getCommand()
+     * @see Link#getCommandRequest()
      */
     ServerCommandRequest receive() throws IOException;
 

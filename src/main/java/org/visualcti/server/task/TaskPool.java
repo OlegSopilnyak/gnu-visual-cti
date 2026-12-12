@@ -316,11 +316,11 @@ To get body unit's Icon (gif | jpeg)
       private final void processGetInfo(unitCommand command) throws Exception{
         unitResponse answer = new unitResponse(command).well();
         synchronized( this.theRing ) {
-          answer.set(new Parameter("unit.state",this.getUnitState()));
+          answer.set(Parameter.of("unit.state",this.getUnitState()));
           Task task = this.current();
           if ( current != null )
-            answer.set(new Parameter("current",task.getName()));
-          answer.set(new Parameter("tasks.list",this.tasksList()));
+            answer.set(Parameter.of("current",task.getName()));
+          answer.set(Parameter.of("tasks.list",this.tasksList()));
         }
         super.dispatch(answer);
       }
@@ -331,8 +331,8 @@ To get body unit's Icon (gif | jpeg)
         Task task = this.getTask(name);
         if ( task == null ) throw new UnknownCommandException("invalid task's name ["+name+"]");
         unitResponse answer = new unitResponse(command).well();
-        answer.set(new Parameter("task",task.getXML()));
-        answer.set(new Parameter("edit.class","nothing :-("));
+        answer.set(Parameter.of("task",task.getXML()));
+        answer.set(Parameter.of("edit.class","nothing :-("));
         // to dispath the answer
         super.dispatch(answer);
       }
@@ -356,8 +356,8 @@ To get body unit's Icon (gif | jpeg)
         unitResponse answer = new unitResponse(command).well();
         Element xml = param.getValue(Tools.emptyXML);
         Task task = TaskMaker.restore( xml );
-        if ( task == null )answer.bad().set(new Parameter("reason","invalid task in XML"));
-        else answer.set(new Parameter( "deploy", this.update(task) ));
+        if ( task == null )answer.bad().set(Parameter.of("reason","invalid task in XML"));
+        else answer.set(Parameter.of( "deploy", this.update(task) ));
         // to dispath the answer
         super.dispatch(answer);
       }
@@ -365,20 +365,20 @@ To get body unit's Icon (gif | jpeg)
         Parameter param = command.getParameter("install");
         if ( param == null ) throw new UnknownCommandException("nothing to install");
         unitResponse answer = new unitResponse(command).well();
-        if ( param.getType().equals(Parameter.STRING) ) {
+        if ( param.getType().equals(Parameter.Type.STRING) ) {
           TaskManager manager = (TaskManager)super.getOwner();
           TaskPool pPool = manager.publicTaskPool();
           String name = param.getValue("????:-P");
           Task task = pPool.getTask(name);
-          if ( task == null )answer.bad().set(new Parameter("reason","no task in public"));
-          else answer.set(new Parameter( "install", this.add(task,true) ));
+          if ( task == null )answer.bad().set(Parameter.of("reason","no task in public"));
+          else answer.set(Parameter.of( "install", this.add(task,true) ));
         }else
-        if ( param.getType().equals(Parameter.XML) ) {
+        if ( param.getType().equals(Parameter.Type.XML) ) {
           Element xml = param.getValue(Tools.emptyXML);
           Task task = TaskMaker.restore(xml);
-          if ( task == null )answer.bad().set(new Parameter("reason","invalid task in XML"));
-          else answer.set(new Parameter( "install", this.add(task,true) ));
-        }else answer.bad().set(new Parameter("reason","invalid type of install in XML"));
+          if ( task == null )answer.bad().set(Parameter.of("reason","invalid task in XML"));
+          else answer.set(Parameter.of( "install", this.add(task,true) ));
+        }else answer.bad().set(Parameter.of("reason","invalid type of install in XML"));
         // to dispath the answer
         super.dispatch(answer);
       }

@@ -945,7 +945,7 @@ public abstract class AbstractTasksPool extends RunnableUnitAdapter implements T
         final String commandSetType = SET_INSTALL_TASK_TYPE;
         final Parameter taskParameter = TasksPoolUnit.taskParameter(command, commandSetType);
         switch (taskParameter.getType()) {
-            case Parameter.STRING:
+            case STRING:
                 // input task as task name
                 // installing (adding or updating) task from public tasks pool to the tasks pool directly
                 final TaskPoolsManager manager = (TaskPoolsManager) this.getOwner();
@@ -955,7 +955,7 @@ public abstract class AbstractTasksPool extends RunnableUnitAdapter implements T
                         commandSetType, this::installing, "no task to install in the public pool"
                 );
                 break;
-            case Parameter.XML:
+            case XML:
                 // input task as task XML
                 // installing(adding or updating) task to the pool directly
                 modifyTask(

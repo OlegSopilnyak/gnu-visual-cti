@@ -225,7 +225,7 @@ To process coniguration task manager configuration
         Element par = xml.getChild("parameter");
         try {
             Parameter dir = Parameter.restore(par);
-            if (dir != null) this.main_Dir = new File(dir.getStringValue());
+            if (dir != null) this.main_Dir = new File(dir.getValue("."));
         }catch (Exception e){}
     }
 /**

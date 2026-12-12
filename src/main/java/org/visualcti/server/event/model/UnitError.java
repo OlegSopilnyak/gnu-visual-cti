@@ -37,6 +37,7 @@ Fax number: 217-356-3356
 */
 package org.visualcti.server.event.model;
 
+import java.util.Objects;
 import org.visualcti.server.core.unit.message.MessageFamilyType;
 import org.visualcti.server.core.unit.message.action.UnitActionError;
 import org.visualcti.server.core.unit.message.UnitMessage;
@@ -47,9 +48,29 @@ import org.visualcti.server.core.unit.message.UnitMessage;
  *
  * @see UnitActionError
  */
-class UnitError extends UnitMessageAdapter implements UnitActionError {
+class UnitError extends AbstractUnitMessage implements UnitActionError {
     // nested error's exception (can be null)
     private transient ErrorNestedException nestedException;
+    // correlation ID of the executable entity message
+    private transient String correlationId = "_";
+
+    @Override
+    public String getCorrelationID() {
+        return correlationId;
+    }
+
+    /**
+     * <mutator>
+     * To set up the correlation ID of the executable message
+     *
+     * @param correlationId new value of the correlation ID
+     * @return reference to the message
+     */
+    @Override
+    public UnitActionError setCorrelationID(String correlationId) {
+        this.correlationId = correlationId;
+        return this;
+    }
 
     /**
      * <accessor>
@@ -69,7 +90,7 @@ class UnitError extends UnitMessageAdapter implements UnitActionError {
      *
      * @param messageFamilyType new value of message's family type
      * @return reference to the message
-     * @see UnitMessageAdapter#setFamilyType(MessageFamilyType)
+     * @see AbstractUnitMessage#setFamilyType(MessageFamilyType)
      */
     @Override
     public UnitMessage setFamilyType(MessageFamilyType messageFamilyType) {
@@ -105,8 +126,20 @@ class UnitError extends UnitMessageAdapter implements UnitActionError {
     }
 
     @Override
+    public final boolean equals(Object o) {
+        return o instanceof UnitError && super.equals(o) &&
+                Objects.equals(correlationId, ((UnitError)o).correlationId);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), correlationId);
+    }
+
+    @Override
     public String toString() {
         return "UnitError {\n" + super.toString() +
+                ", correlation-id: " + getCorrelationID() +
                 "\n\troot cause: " + getNestedException() +
                 "}";
     }

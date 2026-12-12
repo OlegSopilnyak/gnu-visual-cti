@@ -220,7 +220,7 @@ public static final String ELEMENT = "unitAction";
       xml.addContent( this.baseXML() );
       if ( !"".equals(this.description) )
       {
-        Parameter descr = new Parameter(DESCRIPTION,this.description);
+        Parameter descr = Parameter.of(DESCRIPTION,this.description);
         xml.addContent( descr.input().getXML() );
       }
       return xml;
@@ -270,7 +270,7 @@ public static final String ELEMENT = "unitAction";
       this.baseXML( xml.getChild("base") );
       // to restore the description
       this.description = ""; Parameter par = null;
-      for(Iterator i = xml.getChildren(Parameter.ELEMENT).iterator();i.hasNext();)
+      for(Iterator i = xml.getChildren(Parameter.ROOT_ELEMENT_NAME).iterator(); i.hasNext();)
       {
         try {par = Parameter.restore((Element)i.next());
         }catch(Exception e){}

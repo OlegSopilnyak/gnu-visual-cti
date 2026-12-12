@@ -231,13 +231,13 @@ public final class UnitMetaData {
 
     private void fullTransferTo(ServerCommandResponse response) {
         if (getIcon() != null) {
-            response.setParameter(new Parameter(MetaDataName.ICON.name, getIcon()).output());
+            response.setParameter(Parameter.of(MetaDataName.ICON.name, getIcon()).output());
         }
-        response.setParameter(new Parameter(MetaDataName.TYPE.name, getType()).output());
-        response.setParameter(new Parameter(MetaDataName.CLASS.name, className()).output());
-        response.setParameter(new Parameter(MetaDataName.NAME.name, getName()).output());
-        response.setParameter(new Parameter(MetaDataName.PATH.name, getPath()).output());
-        response.setParameter(new Parameter(MetaDataName.STATE.name, currentUnitState().toString()).output());
+        response.setParameter(Parameter.of(MetaDataName.TYPE.name, getType()).output());
+        response.setParameter(Parameter.of(MetaDataName.CLASS.name, className()).output());
+        response.setParameter(Parameter.of(MetaDataName.NAME.name, getName()).output());
+        response.setParameter(Parameter.of(MetaDataName.PATH.name, getPath()).output());
+        response.setParameter(Parameter.of(MetaDataName.STATE.name, currentUnitState().toString()).output());
     }
 
     private void transferOnly(List<String> metaNames, ServerCommandResponse response) {
@@ -245,11 +245,11 @@ public final class UnitMetaData {
             final MetaDataName metaDataName = MetaDataName.byMetaName(metaName);
             if (metaDataName != null) {
                 if (MetaDataName.ICON.name.equalsIgnoreCase(metaName)) {
-                    response.setParameter(new Parameter(metaName, getIcon()).output());
+                    response.setParameter(Parameter.of(metaName, getIcon()).output());
                 } else {
                     final Object value = meta.get(metaDataName);
                     if (value != null) {
-                        response.setParameter(new Parameter(metaName, value.toString()).output());
+                        response.setParameter(Parameter.of(metaName, value.toString()).output());
                     }
                 }
             }

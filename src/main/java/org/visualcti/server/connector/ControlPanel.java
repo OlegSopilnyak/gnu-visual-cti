@@ -235,7 +235,7 @@ private volatile Client connection=null;
         if ( this.connection.login(server,login,password) ) {
           String link = this.connection.getLinkName();
           unitCommand request = new unitCommand(link,unitAction.GET_ID,"allowed units");
-          request.set(new Parameter("target", "units") );
+          request.set(Parameter.of("target", "units") );
           request.setNeedResponse(true);
           this.connection.send(request);
           while( true )

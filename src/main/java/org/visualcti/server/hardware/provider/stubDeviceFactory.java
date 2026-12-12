@@ -161,10 +161,10 @@ private Engine.State state = Engine.State.OUT_OF_SERVICE;
               Parameter param = Parameter.restore(p);
               String parName = param.getName();
               if ("device prefix".equals(parName)) {
-                  prefix = param.getStringValue();
+                  prefix = param.getValue("unknown");
               } else
               if ("device count".equals(parName))  {
-                  count = param.getIntValue();
+                  count = param.getValue(0);
               }
           }catch(Exception e){
               e.printStackTrace();

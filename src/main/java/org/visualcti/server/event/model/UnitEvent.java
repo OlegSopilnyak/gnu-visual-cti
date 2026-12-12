@@ -46,5 +46,5 @@ import org.visualcti.server.core.unit.message.action.UnitActionEvent;
  *
  * @see UnitActionError
  */
-class UnitEvent extends  UnitMessageAdapter implements UnitActionEvent {
+class UnitEvent extends AbstractUnitMessage implements UnitActionEvent {
 }

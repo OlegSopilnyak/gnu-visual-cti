@@ -39,9 +39,9 @@ package org.visualcti.server.core.unit.message.action;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
-import java.util.Collections;
-import java.util.List;
+import java.util.Optional;
 import java.util.StringTokenizer;
+import java.util.stream.Stream;
 import org.visualcti.server.Parameter;
 import org.visualcti.server.core.unit.message.MessageFamilyType;
 import org.visualcti.server.core.unit.message.MessageType;
@@ -112,11 +112,10 @@ public interface UnitActionError extends UnitMessage {
      * @return parameters list
      */
     @Override
-    default List<Parameter> getMessageParameters() {
-        final Exception nestedException = getNestedException();
-        return nestedException != null
-                ? Collections.singletonList(Parameter.of(EXCEPTION_PARAMETER_NAME, nestedException.toString()).input())
-                : Collections.emptyList();
+    default Stream<Parameter> messageOtherParameters() {
+        return Optional.ofNullable(getNestedException())
+                .map(exception -> Stream.of(Parameter.of(EXCEPTION_PARAMETER_NAME, exception.toString()).input()))
+                .orElse(Stream.empty());
     }
 
     /**

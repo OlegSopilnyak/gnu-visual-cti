@@ -38,11 +38,14 @@ Fax number: 217-356-3356
 package org.visualcti.server.connector.link;
 
 import java.io.IOException;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Executor;
+import java.util.stream.Stream;
 import org.visualcti.core.feature.ConnectorSecurityFeature;
 import org.visualcti.server.core.unit.RunnableServerUnit;
+import org.visualcti.server.core.unit.ServerUnit;
 import org.visualcti.server.core.unit.message.UnitMessage;
 import org.visualcti.server.core.unit.message.action.UnitActionError;
 import org.visualcti.server.core.unit.message.action.UnitActionEvent;
@@ -103,27 +106,49 @@ public interface Link extends RunnableServerUnit {
 
     /**
      * <accessor>
+     * Check is this Link is alive
+     *
+     * @return true if link is alive, false otherwise
+     * @see Transport#isReady()
+     * @see ServerUnit#children()
+     */
+    default boolean isAlive() {
+        return children().findAny().isPresent() && getTransport().isReady();
+    }
+
+    /**
+     * <accessor>
      * To get the Server Command from external connected client to execute on server's site<BR/>
      * if there's no command in the link, the call will return null
      *
      * @return command to execute on the server's site or null if no command in link
+     * @throws IOException if transport is not ready for data exchange
      * @see ServerCommandRequest
+     * @see Transport#receive()
+     * @see #isAlive()
      */
-    ServerCommandRequest getCommand();
+    default ServerCommandRequest getCommandRequest() throws IOException {
+        return isAlive() ? getTransport().receive() : null;
+    }
 
     /**
      * <dispatcher>
-     * To dispatch event, error, or command response from the link as result of server's command execution
-     * Should be overridden in the Link's implementation
+     * To dispatch event, error, or command response from the link as the result of server's command execution
      *
-     * @param message action message to dispatch
+     * @param message action's message to dispatch
+     * @throws IOException if transport is not ready for data exchange
      * @see UnitMessage
      * @see ServerCommandResponse
      * @see UnitActionEvent
      * @see UnitActionError
+     * @see Transport#send(UnitMessage)
+     * @see #isAlive()
      */
-    @Override
-    void dispatch(UnitMessage message);
+    default void dispatchCommandResult(UnitMessage message) throws IOException {
+        if (isAlive()) {
+            getTransport().send(message);
+        }
+    }
 
     @Override
     default void close() throws IOException {
@@ -145,9 +170,21 @@ public interface Link extends RunnableServerUnit {
      * To get the asynchronous tasks executor
      *
      * @return the asynchronous tasks executor
+     * @see Factory#asynchronousTasks()
      */
-    Executor asynchronousTasks();
+    default Executor asynchronousTasks() {
+        return isAlive() ? getFactory().asynchronousTasks() : null;
+    }
 
+    interface ServerCommandExecutor {
+        /**
+         * <action>
+         * To execute the server command request
+         *
+         * @param request the server command request
+         */
+        void execute(ServerCommandRequest request);
+    }
     /**
      * <connector>
      * <p>Title: Visual CTI Java Telephony Server</p>
@@ -166,6 +203,14 @@ public interface Link extends RunnableServerUnit {
         // The name of root configuration xml-element
         String XML_ROOT_NAME = "factory";
         String FACTORY_NAME_ATTRIBUTE = "name";
+
+        /**
+         * <accessor>
+         * To get the asynchronous tasks executor
+         *
+         * @return the asynchronous tasks executor
+         */
+        Executor asynchronousTasks();
 
         /**
          * <acessor>
@@ -204,5 +249,43 @@ public interface Link extends RunnableServerUnit {
          * @param link the connector link instance to close
          */
         void closeLink(Link link);
+
+        /**
+         * <accessor>
+         * To get the factory's active links
+         *
+         * @return the new stream of active links
+         * @see Link
+         */
+        default Stream<Link> activeLinks() {
+            return children().filter(Link.class::isInstance).map(Link.class::cast).filter(Link::isAlive);
+        }
+
+        /**
+         * <accessor>
+         * To get the factory's stream of command requests to execute
+         *
+         * @return the new stream server command request instance
+         * @see ServerCommandRequest
+         */
+        default Stream<ServerCommandRequest> commands() {
+            return activeLinks().map(Factory::commandRequestOf).filter(Objects::nonNull);
+        }
+
+        /**
+         * <action>
+         * Getting the command request from the link in order to execute it
+         *
+         * @param link the connector's link  the source of command requests
+         * @return request to execute command or null if the link does not have it
+         */
+        static ServerCommandRequest commandRequestOf(Link link) {
+            try {
+                return link.getCommandRequest();
+            } catch (IOException e) {
+                link.dispatchError(e, "Cannot get the command request");
+                return null;
+            }
+        }
     }
 }

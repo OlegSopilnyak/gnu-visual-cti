@@ -39,16 +39,14 @@ package org.visualcti.server.event.model;
 
 
 import java.util.Comparator;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.visualcti.server.Parameter;
-import org.visualcti.server.core.unit.message.command.ServerCommandExecutable;
 import org.visualcti.server.core.unit.message.UnitMessage;
+import org.visualcti.server.core.unit.message.command.ServerCommandExecutable;
 
 /**
  * <prototype>
@@ -56,9 +54,7 @@ import org.visualcti.server.core.unit.message.UnitMessage;
  *
  * @see UnitMessage
  */
-abstract class CommandAdapter extends UnitMessageAdapter implements ServerCommandExecutable {
-    // the optional parameters associated with executable entity
-    private transient Map<String, Parameter> parameters = new ConcurrentHashMap<>();
+abstract class CommandAdapter extends AbstractUnitMessage implements ServerCommandExecutable {
     // correlation ID of the executable entity message
     private transient String correlationId = "_";
     // name of the link to the console shell
@@ -74,18 +70,12 @@ abstract class CommandAdapter extends UnitMessageAdapter implements ServerComman
     }
 
     private String parametersToString() {
-        final StringBuilder builder = new StringBuilder("{\n");
-        final AtomicBoolean isFirst = new AtomicBoolean(true);
-        parameters.values().stream().sorted(Comparator.comparing(Parameter::getName)).forEach(p -> {
-            if(isFirst.get()) {
-                isFirst.getAndSet(false);
-            } else {
-                builder.append(",\n");
-            }
-            builder.append(p);
-        });
-        return builder.append("\n}").toString();
+        return "{\n" +
+                parameters.values().stream().sorted(Comparator.comparing(Parameter::getName))
+                        .map(Parameter::toString).collect(Collectors.joining(",\n")) +
+                "\n}";
     }
+
     /**
      * <accessor>
      * To get the correlation ID of the executable message
@@ -112,19 +102,6 @@ abstract class CommandAdapter extends UnitMessageAdapter implements ServerComman
     }
 
     /**
-     * <initializer>
-     * To prepare parameters container for updates
-     *
-     * @see #setParameter(Parameter)
-     */
-    @Override
-    public synchronized void initializeParameters() {
-        if (parameters == null) {
-            parameters = new ConcurrentHashMap<>();
-        }
-    }
-
-    /**
      * <accessor>
      * To get the stream to executable parameters
      *
@@ -146,8 +123,8 @@ abstract class CommandAdapter extends UnitMessageAdapter implements ServerComman
      */
     @Override
     public Stream<Parameter> getParameters(String direction) {
-        final Predicate<String> in = Parameter.INPUT_DIRECTION::equals;
-        final Predicate<String> out = Parameter.OUTPUT_DIRECTION::equals;
+        final Predicate<String> in = Parameter.Direction.IN.asString()::equals;
+        final Predicate<String> out = Parameter.Direction.OUT.asString()::equals;
         return in.test(direction) || out.test(direction)
                 ? parameters.values().stream().filter(p -> in.test(direction) ? p.isInput() : p.isOutput())
                 : parameters.values().stream();
@@ -164,8 +141,8 @@ abstract class CommandAdapter extends UnitMessageAdapter implements ServerComman
      * @see Optional
      */
     @Override
-    public Optional<Parameter> getParameter(String name, String direction) {
-        final String key = direction + "::" + name;
+    public Optional<Parameter> getParameter(String name, Parameter.Direction direction) {
+        final String key = direction.asString() + "::" + name;
         return Optional.ofNullable(parameters.get(key));
     }
 
@@ -179,8 +156,7 @@ abstract class CommandAdapter extends UnitMessageAdapter implements ServerComman
      */
     @Override
     public ServerCommandExecutable setParameter(Parameter parameter) {
-        final String direction = parameter.isInput() ? Parameter.INPUT_DIRECTION : Parameter.OUTPUT_DIRECTION;
-        final String key = direction + "::" + parameter.getName();
+        final String key = parameter.directionAsString() + "::" + parameter.getName();
         parameters.put(key, parameter);
         return this;
     }
@@ -225,7 +201,7 @@ abstract class CommandAdapter extends UnitMessageAdapter implements ServerComman
      *					<code>false</code>
      *						if it is different from this object.
      * @see			#hashCode
-     * @see UnitMessageAdapter#equals(Object)
+     * @see AbstractUnitMessage#equals(Object)
      */
     @Override
     public boolean equals(Object o) {

@@ -325,7 +325,7 @@ public interface ApplicationServer extends RunnableServerUnit {
     static Parameter inputParameter(
             final ServerCommandRequest command, final String parameterName, final String actionName
     ) throws UnknownCommandException {
-        return command.getParameter(parameterName, Parameter.INPUT_DIRECTION)
+        return command.getParameter(parameterName, Parameter.Direction.IN)
                 .orElseThrow(() -> new UnknownCommandException(command.getFamilyType() + " isn't supported! Nothing to " + actionName + "."));
     }
 }

@@ -170,7 +170,7 @@ private transient volatile boolean done = false;
         } else {
             // save response's description, as error's description
             this.pool.clear();
-            Parameter err = new Parameter("@error",response.getDescription());
+            Parameter err = Parameter.of("@error",response.getDescription());
             this.pool.put("@error", err.output());// to store parameter in the pool
         }
         this.done = true;
@@ -271,13 +271,13 @@ private final static String DONE = "@done";
     {
         Element xml = super.getXML();
         Parameter
-        par = new Parameter(RESPONSE,this.needResponse).input();
+        par = Parameter.of(RESPONSE,this.needResponse).input();
         xml.addContent( par.getXML() );
-        par = new Parameter(LINK,this.link).input();
+        par = Parameter.of(LINK,this.link).input();
         xml.addContent( par.getXML() );
-        par = new Parameter(SUCCESS,this.success).input();
+        par = Parameter.of(SUCCESS,this.success).input();
         xml.addContent( par.getXML() );
-        par = new Parameter(DONE,this.done).input();
+        par = Parameter.of(DONE,this.done).input();
         xml.addContent( par.getXML() );
         for(Iterator i=this.parameters();i.hasNext();){
             xml.addContent( ((Parameter)i.next()).getXML() );
@@ -294,7 +294,7 @@ private final static String DONE = "@done";
                                         NumberFormatException
     {
         super.setXML(xml);
-        Iterator i = xml.getChildren( Parameter.ELEMENT ).iterator();
+        Iterator i = xml.getChildren( Parameter.ROOT_ELEMENT_NAME).iterator();
         this.needResponse = false; this.link = "Unknown";
         while( i.hasNext() ) {
             try{
@@ -303,13 +303,13 @@ private final static String DONE = "@done";
                 if (name == null) continue;// invalid name attribute
                 else
                 if ( name.startsWith("@") ) {   // Reserved parameter
-                    if (name.equals(RESPONSE)) this.needResponse = par.getBooleanValue();
+                    if (name.equals(RESPONSE)) this.needResponse = par.getValue(false);
                     else
-                    if (name.equals(LINK)) this.link = par.getStringValue();
+                    if (name.equals(LINK)) this.link = par.getValue("unknown");
                     else
-                    if (name.equals(SUCCESS)) this.success = par.getBooleanValue();
+                    if (name.equals(SUCCESS)) this.success = par.getValue(false);
                     else
-                    if (name.equals(DONE)) this.done = par.getBooleanValue();
+                    if (name.equals(DONE)) this.done = par.getValue(false);
                 }else{// command's parameters
                     this.set( par );
                 }

@@ -37,21 +37,28 @@ Fax number: 217-356-3356
 */
 package org.visualcti.server.connector;
 
+import java.util.Optional;
+import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
+import org.visualcti.server.UnitRegistry;
 import org.visualcti.server.connector.link.Link;
 import org.visualcti.server.core.unit.ServerUnit;
+import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
 import org.visualcti.server.service.Service;
 
 /**
  * <connector>
  * <p>Title: Visual CTI Java Telephony Server</p>
  * <p>Description: VisualCTI Applications Server,<br>
- * Connector:Link: The service-container of connector's links factories</p>
+ * Connector:Link: The service-container of connector's links factories and unit commands executor</p>
  * <p>Copyright: Copyright (c) 2002 Prominic Technologies, Inc. & Prominic Ukraine Co.</p>
  * <p>Company: Prominic Ukraine Co.</p>
  *
  * @author Sopilnyak Oleg
  * @version 3.2
  * @see Service
+ * @see ServerCommandRequest
  */
 public interface ServerConnector extends Service {
     /**
@@ -60,10 +67,28 @@ public interface ServerConnector extends Service {
      *
      * @param factory the links factory to add
      * @return true if successfully added
+     * @see Link.Factory
      * @see Service#add(ServerUnit)
      */
-    default boolean addLinkFactory(final Link.Factory factory) {
+    default boolean addLinksFactory(final Link.Factory factory) {
         return Service.super.add(factory);
+    }
+
+    /**
+     * <mutator>
+     * to add child to the server unit composite units tree
+     *
+     * @param unit the unit to add
+     * @return true if it's succeeded
+     * @see ServerUnit
+     * @see Optional
+     * @see #addLinksFactory(Link.Factory)
+     */
+    @Override
+    default boolean add(final ServerUnit unit) {
+        return Optional.ofNullable(unit).filter(Link.Factory.class::isInstance)
+                .map(Link.Factory.class::cast).map(this::addLinksFactory)
+                .isPresent();
     }
 
     /**
@@ -72,9 +97,141 @@ public interface ServerConnector extends Service {
      *
      * @param factory the links factory to remove
      * @return true if successfully removed
+     * @see Link.Factory
      * @see Service#remove(ServerUnit)
      */
-    default boolean removeLinkFactory(final Link.Factory factory) {
+    default boolean removeLinksFactory(final Link.Factory factory) {
         return Service.super.remove(factory);
+    }
+
+    /**
+     * <mutator>
+     * to remove child from the server unit composite units tree
+     *
+     * @param unit the unit to remove
+     * @return true if it's succeeded
+     * @see ServerUnit
+     * @see Optional
+     * @see #removeLinksFactory(Link.Factory)
+     */
+    @Override
+    default boolean remove(final ServerUnit unit) {
+        return Optional.ofNullable(unit).filter(Link.Factory.class::isInstance)
+                .map(Link.Factory.class::cast).map(this::removeLinksFactory)
+                .isPresent();
+    }
+
+    /**
+     * <accessor>
+     * To get access to the added factories as Stream
+     *
+     * @return the stream to the factories managed by the connector
+     * @see Stream
+     * @see Link.Factory
+     * @see Service#children()
+     */
+    default Stream<Link.Factory> factories() {
+        return children().filter(Link.Factory.class::isInstance).map(Link.Factory.class::cast);
+    }
+
+    /**
+     * <accessor>
+     * To get the asynchronous command requests executor
+     *
+     * @return the asynchronous command requests executor
+     */
+    Executor asynchronousCommandTasks();
+
+    /**
+     * <action>
+     * The main loop of the commands execution
+     *
+     * @see #factories()
+     * @see Link.Factory#commands()
+     * @see #asynchronousCommandTasks()
+     * @see #executeCommand(ServerCommandRequest)
+     */
+    default void executingLinkCommands() {
+        if (serviceIsReady(this)) {
+            dispatchEvent("Connector's command execution starts.");
+        } else {
+            dispatchError("Connector is not ready.");
+            return;
+        }
+        //
+        // scanning factories in order to launch commands execution asynchronously
+        while (isStarted()) {
+            // getting the command requests and launching execution for each of them in the separated threads
+            factories().flatMap(Link.Factory::commands).forEach(this::launchExecutionFor);
+            // waiting for the 100 milliseconds
+            waitFor(100, this);
+        }
+    }
+
+    /**
+     * <action>
+     * To execute the command request in the separated thread
+     *
+     * @param command the command request to execute
+     */
+    default void executeCommand(final ServerCommandRequest command) {
+        final String unitPath = command.getUnitPath();
+        if (command.isNeedResponse()) {
+            // registering command in order to receive the request's execution result
+            registerCommand(command);
+        }
+        try {
+            // executing command for the unit from units registry
+            ((ServerUnit) UnitRegistry.lookup(unitPath, ServerUnit.class)).execute(command);
+            dispatchEvent("Executed command [" + command.getFamilyType() + "] for the ServerUnit with path: " + unitPath);
+        } catch (Exception e) {
+            dispatchError(e, "Cannot execute command for the ServerUnit with path: " + unitPath);
+            // unregistering command in order to avoid memory leaks
+            unRegisterCommand(command.getCorrelationID());
+        }
+    }
+
+    /**
+     * <mutator>
+     * To register the command in order to receive the request's execution result
+     *
+     * @param command the request command to register
+     * @see ServerCommandRequest#getCorrelationID()
+     */
+    void registerCommand(ServerCommandRequest command);
+
+    /**
+     * <mutator>
+     * To unregister the command waiting for the request's execution result
+     *
+     * @param commandCorrelationId the correlation id of the request command to unregister
+     */
+    void unRegisterCommand(String commandCorrelationId);
+
+    /**
+     * <action>
+     * To launch execution of the command request in the separated thread
+     *
+     * @param command the command request to execute
+     */
+    default void launchExecutionFor(final ServerCommandRequest command) {
+        asynchronousCommandTasks().execute(() -> executeCommand(command));
+    }
+
+    // waiting for connector's readiness during 1 second maximum
+    static boolean serviceIsReady(final ServerConnector service) {
+        for (int i = 0; i < 10 && !service.isStarted(); i++) {
+            waitFor(100, service);
+        }
+        return service.isStarted();
+    }
+
+    // waiting for the particular milliseconds duration
+    static void waitFor(final long milliseconds, final ServerConnector service) {
+        try {
+            TimeUnit.MILLISECONDS.sleep(milliseconds);
+        } catch (InterruptedException e) {
+            service.dispatchError(e, "Waiting for is interrupted.");
+        }
     }
 }

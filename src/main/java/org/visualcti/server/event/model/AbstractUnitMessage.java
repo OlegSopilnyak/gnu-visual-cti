@@ -44,9 +44,11 @@ import java.io.ObjectOutputStream;
 import java.io.OutputStream;
 import java.io.Serializable;
 import java.util.Date;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
-import java.util.stream.IntStream;
+import java.util.concurrent.ConcurrentHashMap;
 import org.jdom.Element;
 import org.visualcti.server.Parameter;
 import org.visualcti.server.core.unit.message.MessageFamilyType;
@@ -56,11 +58,17 @@ import org.visualcti.util.Tools;
 
 /**
  * <prototype>
- * Implementation Adapter: The Server Unit Activity Basic Message
+ * <p>Title: Visual CTI Java Telephony Server</p>
+ * <p>Description: VisualCTI Applications Server,<br>
+ * Abstract Implementation: The Server's Unit activity basic message</p>
+ * <p>Copyright: Copyright (c) 2002 Prominic Technologies, Inc. & Prominic Ukraine Co.</p>
+ * <p>Company: Prominic Ukraine Co.</p>
  *
+ * @author Sopilnyak Oleg
+ * @version 3.2
  * @see UnitMessage
  */
-abstract class UnitMessageAdapter implements UnitMessage {
+abstract class AbstractUnitMessage implements UnitMessage {
     // messages family type of the message
     private transient MessageFamilyType familyType;
     // description of the message
@@ -71,6 +79,10 @@ abstract class UnitMessageAdapter implements UnitMessage {
     private transient String threadName = "";
     // Path of ServerUnit in UnitRegistry
     private transient String unitPath = "Unknown";
+    // correlation ID of the unit message
+    private transient String correlationId = "_";
+    // the optional parameters associated with the message
+    protected transient Map<String, Parameter> parameters = new ConcurrentHashMap<>();
 
     /**
      * <accessor>
@@ -196,6 +208,42 @@ abstract class UnitMessageAdapter implements UnitMessage {
     }
 
     /**
+     * <accessor>
+     * To get the correlation ID of the message
+     * Uses in general for correlation request/response/error/event unit's activity
+     *
+     * @return current message correlation ID
+     */
+    @Override
+    public String getCorrelationID() {
+        return correlationId;
+    }
+
+    /**
+     * <mutator>
+     * To set up the correlation ID of the message
+     *
+     * @param correlationId new value of the correlation ID
+     * @return reference to the message
+     */
+    @Override
+    public UnitMessage setCorrelationID(String correlationId) {
+        this.correlationId = correlationId;
+        return this;
+    }
+
+    /**
+     * <mutator>
+     * To clear the other parameters of the message
+     *
+     * @see #updateParametersBy(List)
+     */
+    @Override
+    public void clearMessageParameters() {
+        parameters.clear();
+    }
+
+    /**
      * Compares the argument to the receiver, and answers true
      * if they represent the <em>same</em> object using a class
      * specific comparison. The implementation in Object answers
@@ -213,28 +261,29 @@ abstract class UnitMessageAdapter implements UnitMessage {
      */
     @Override
     public boolean equals(Object o) {
-        return o instanceof UnitMessageAdapter && equals((UnitMessageAdapter) o);
+        return o instanceof AbstractUnitMessage && equals((AbstractUnitMessage) o);
     }
 
-    public boolean equals(final UnitMessageAdapter that) {
+    public boolean equals(final AbstractUnitMessage that) {
         return
                 Objects.equals(familyType, that.familyType) &&
                         Objects.equals(description, that.description) &&
                         Objects.equals(date, that.date) &&
                         Objects.equals(threadName, that.threadName) &&
                         Objects.equals(unitPath, that.unitPath) &&
-                        parametersEquals(that);
+                        Objects.equals(correlationId, that.correlationId) &&
+                        equalsMessageParameters(that);
     }
 
-    private boolean parametersEquals(final UnitMessageAdapter that) {
-        if (that.getMessageParameters().size() != getMessageParameters().size()) {
-            return false;
+    private boolean equalsMessageParameters(final AbstractUnitMessage that) {
+        final Iterator<Parameter> thatIterator = that.messageOtherParameters().iterator();
+        final Iterator<Parameter> iterator = messageOtherParameters().iterator();
+        while (thatIterator.hasNext() && iterator.hasNext()) {
+            if (!Objects.equals(thatIterator.next(), iterator.next())) {
+                return false;
+            }
         }
-        final List<Parameter> otherParams = that.getMessageParameters(), params = getMessageParameters();
-        // comparing message's parameters
-        return IntStream.range(0, params.size())
-                .mapToObj(index -> Objects.equals(params.get(index), otherParams.get(index)))
-                .reduce(true, (a, b) -> a && b);
+        return !thatIterator.hasNext() && !iterator.hasNext();
     }
 
     @Override
@@ -263,7 +312,7 @@ abstract class UnitMessageAdapter implements UnitMessage {
      * @throws IOException if something went wrong
      * @see Element
      * @see MessageType
-     * @see #baseMessageXML(Element)
+     * @see #updateBaseBy(Element)
      * @see UnitMessage#BASE_MESSAGE_TYPE_ATTRIBUTE
      * @see #setMessageType(MessageType)
      */
@@ -288,7 +337,7 @@ abstract class UnitMessageAdapter implements UnitMessage {
      * @throws IOException if something went wrong
      * @see Element
      * @see MessageFamilyType
-     * @see #baseMessageXML(Element)
+     * @see #updateBaseBy(Element)
      * @see UnitMessage#BASE_MESSAGE_FAMILY_TYPE_ATTRIBUTE
      * @see #setFamilyType(MessageFamilyType)
      */
@@ -311,7 +360,7 @@ abstract class UnitMessageAdapter implements UnitMessage {
      * @param xml restored XML of the message
      * @see UnitMessage#BASE_MESSAGE_WHEN_ATTRIBUTE
      * @see Element
-     * @see #baseMessageXML(Element)
+     * @see #updateBaseBy(Element)
      * @see #setDate(long)
      */
     @Override
@@ -326,7 +375,7 @@ abstract class UnitMessageAdapter implements UnitMessage {
      *
      * @param xml restored XML of the message
      * @see Element
-     * @see #baseMessageXML(Element)
+     * @see #updateBaseBy(Element)
      * @see UnitMessage#BASE_MESSAGE_WHERE_ATTRIBUTE
      * @see #setThread(String)
      */

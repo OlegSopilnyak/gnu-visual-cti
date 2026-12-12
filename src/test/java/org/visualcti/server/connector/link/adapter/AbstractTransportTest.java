@@ -44,6 +44,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -85,7 +86,9 @@ public class AbstractTransportTest {
         user = mock(AccessPermissionsUser.class);
         factory = mock(Link.Factory.class);
         link = mock(Link.class);
+        doCallRealMethod().when(link).asynchronousTasks();
         doReturn(factory).when(link).getFactory();
+        doReturn(true).when(link).isAlive();
         transport = new AbstractTransport() {
             @Override
             protected AccessPermissionsUser authenticateClient(ConnectorSecurityFeature securityFeature) {
@@ -177,7 +180,7 @@ public class AbstractTransportTest {
     public void shouldStartUnitRunnable() throws IOException {
         // preparing test data
         Executor executor = mock(Executor.class);
-        doReturn(executor).when(link).asynchronousTasks();
+        doReturn(executor).when(factory).asynchronousTasks();
         ConnectorSecurityFeature securityFeature = mock(ConnectorSecurityFeature.class);
         doReturn(securityFeature).when(factory).getSecurity();
         AbstractTransport spiedTransport = spy(transport);
@@ -202,7 +205,7 @@ public class AbstractTransportTest {
     public void shouldStopUnitRunnable() throws IOException {
         // preparing test data
         Executor executor = mock(Executor.class);
-        doReturn(executor).when(link).asynchronousTasks();
+        doReturn(executor).when(factory).asynchronousTasks();
         ConnectorSecurityFeature securityFeature = mock(ConnectorSecurityFeature.class);
         doReturn(securityFeature).when(factory).getSecurity();
         AbstractTransport spiedTransport = spy(transport);
@@ -240,7 +243,7 @@ public class AbstractTransportTest {
             threadsCount.incrementAndGet();
             return null;
         }).when(executor).execute(any(Runnable.class));
-        doReturn(executor).when(link).asynchronousTasks();
+        doReturn(executor).when(factory).asynchronousTasks();
         // prepare security feature
         ConnectorSecurityFeature securityFeature = mock(ConnectorSecurityFeature.class);
         doReturn(securityFeature).when(factory).getSecurity();
@@ -304,7 +307,7 @@ public class AbstractTransportTest {
             threadsCount.incrementAndGet();
             return null;
         }).when(executor).execute(any(Runnable.class));
-        doReturn(executor).when(link).asynchronousTasks();
+        doReturn(executor).when(factory).asynchronousTasks();
         doReturn(linkId).when(link).getId();
         // prepare security feature
         ConnectorSecurityFeature securityFeature = mock(ConnectorSecurityFeature.class);
@@ -405,7 +408,7 @@ public class AbstractTransportTest {
     public void shouldBeReady() throws IOException {
         // preparing test data
         Executor executor = mock(Executor.class);
-        doReturn(executor).when(link).asynchronousTasks();
+        doReturn(executor).when(factory).asynchronousTasks();
         ConnectorSecurityFeature securityFeature = mock(ConnectorSecurityFeature.class);
         doReturn(securityFeature).when(factory).getSecurity();
         AbstractTransport spiedTransport = spy(transport);
@@ -427,7 +430,7 @@ public class AbstractTransportTest {
     public void shouldNotBeReady() throws IOException {
         // preparing test data
         Executor executor = mock(Executor.class);
-        doReturn(executor).when(link).asynchronousTasks();
+        doReturn(executor).when(factory).asynchronousTasks();
         AbstractTransport spiedTransport = spy(transport);
         spiedTransport.authenticatedUser();
         spiedTransport.Start();
@@ -446,7 +449,7 @@ public class AbstractTransportTest {
     public void shouldCloseTransport() throws IOException {
         // preparing test data
         Executor executor = mock(Executor.class);
-        doReturn(executor).when(link).asynchronousTasks();
+        doReturn(executor).when(factory).asynchronousTasks();
         ConnectorSecurityFeature securityFeature = mock(ConnectorSecurityFeature.class);
         doReturn(securityFeature).when(factory).getSecurity();
         AbstractTransport spiedTransport = spy(transport);

@@ -211,10 +211,10 @@ To process coniguration task manager configuration
         if ( param == null || !"info".equals(param.getValue()))
           throw new UnknownCommandException();
         unitResponse answer = new unitResponse(command);
-        answer.set(new Parameter("hardware",this.telephonyDevice.getDeviceName()));
-        answer.set(new Parameter("hardware.state",this.telephonyDevice.getStatus()));
-        answer.set(new Parameter("started",this.isStarted()));
-        try{answer.set(new Parameter("task",this.tasksRing.current().getName()));
+        answer.set(Parameter.of("hardware",this.telephonyDevice.getDeviceName()));
+        answer.set(Parameter.of("hardware.state",this.telephonyDevice.getStatus()));
+        answer.set(Parameter.of("started",this.isStarted()));
+        try{answer.set(Parameter.of("task",this.tasksRing.current().getName()));
         }catch(NullPointerException e){}
         super.dispatch(answer);
       }

@@ -154,7 +154,7 @@ private disconnectListener listener=null;
     // to get from connector all allowed units
     String link = this.client.getLinkName();
     unitCommand command = new unitCommand(link,unitAction.GET_ID,"allowed units");
-    command.set(new Parameter("target", "units") ).setNeedResponse(true);
+    command.set(Parameter.of("target", "units") ).setNeedResponse(true);
     // received groups list
     ArrayList groupsList = new ArrayList();
     // to sent command for execute & wait the answer
@@ -197,7 +197,7 @@ private final Map groups = new HashMap();
     taskPool = (String)this.groups.get(taskPool);
     // to make the command
     unitCommand command = new unitCommand(taskPool,unitAction.GET_ID,"info");
-    command.set(new Parameter("target","info")).setNeedResponse(true);
+    command.set(Parameter.of("target","info")).setNeedResponse(true);
     // to sent command for execute & wait the answer
     this.executeCommand( command );
     // received tasks list
@@ -226,7 +226,7 @@ private final Map groups = new HashMap();
     if ( !this.isConnected() ) throw new IOException("not connected");
     taskPool = (String)this.groups.get(taskPool);
     unitCommand command = new unitCommand(taskPool,unitAction.GET_ID,"get task to edit");
-    command.set(new Parameter("task",name)).set(new Parameter("target","edit"));
+    command.set(Parameter.of("task",name)).set(Parameter.of("target","edit"));
     command.setNeedResponse( true );
     executeCommand( command );
     if ( command.isSuccessful() ) {
@@ -260,8 +260,8 @@ private final Map groups = new HashMap();
     taskPool = (String)this.groups.get(taskPool);
     unitCommand command = new unitCommand(taskPool,unitAction.SET_ID,"deploy");
     command
-    .set( new Parameter("type","deploy") )
-    .set( new Parameter("deploy",programm.getXML()) )
+    .set( Parameter.of("type","deploy") )
+    .set( Parameter.of("deploy",programm.getXML()) )
     .setNeedResponse( true );
     this.executeCommand( command );
   }

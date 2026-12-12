@@ -42,7 +42,6 @@ import static org.visualcti.server.core.unit.message.UnitMessage.BASE_ELEMENT_NA
 import java.io.IOException;
 import java.util.Objects;
 import java.util.UUID;
-import org.jdom.DataConversionException;
 import org.jdom.Element;
 import org.visualcti.core.XmlAware;
 import org.visualcti.server.core.unit.ServerUnit;
@@ -98,11 +97,7 @@ public interface UnitMessageFactoryAdapter extends UnitMessageFactory {
         }
         //
         // configuring built message by xml-element
-        try {
-            message.setXML(messageXml);
-        } catch (DataConversionException e) {
-            throw new IOException("Cannot configure message by XML: " + message.asString(messageXml), e);
-        }
+        message.setXML(messageXml);
         //
         // returning built and configured message instance
         return message;
