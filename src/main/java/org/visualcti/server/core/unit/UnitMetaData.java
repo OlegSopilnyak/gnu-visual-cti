@@ -203,7 +203,7 @@ public final class UnitMetaData {
      * @see Parameter
      */
     public void transferTo(final ServerCommandResponse response) {
-        final List<String> metaNames = response.getParameters()
+        final List<String> metaNames = response.messageOtherParameters()
                 .map(Parameter::getName).filter(s -> s.startsWith("meta."))
                 .collect(Collectors.toList());
         // transferring unit values to the command response

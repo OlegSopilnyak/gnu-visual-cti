@@ -37,12 +37,7 @@ Fax number: 217-356-3356
 */
 package org.visualcti.server.core.unit.message.command;
 
-import java.io.OutputStream;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.stream.Stream;
 import org.jdom.Element;
-import org.visualcti.core.XmlAware;
 import org.visualcti.server.Parameter;
 import org.visualcti.server.core.unit.message.UnitMessage;
 
@@ -63,65 +58,6 @@ public interface ServerCommandExecutable extends UnitMessage {
 
     /**
      * <accessor>
-     * To get the correlation ID of the executable message
-     * Uses in general for correlation request/response/error/event unit's activity
-     *
-     * @return current message correlation ID
-     */
-    String getCorrelationID();
-
-    /**
-     * <mutator>
-     * To set up the correlation ID of the executable message
-     *
-     * @param correlationId new value of message's correlation ID
-     * @return reference to the message
-     */
-    ServerCommandExecutable setCorrelationID(String correlationId);
-
-    /**
-     * <accessor>
-     * To get the stream to all executable parameters
-     *
-     * @return stream of available parameters
-     * @see Parameter
-     */
-    Stream<Parameter> getParameters();
-
-    /**
-     * <accessor>
-     * To get the stream to executable parameters by the direction
-     *
-     * @param direction the direction of the parameter (input/output)
-     * @return stream of available parameters
-     * @see Parameter
-     */
-    Stream<Parameter> getParameters(String direction);
-
-    /**
-     * <accessor>
-     * To get the parameter by name
-     *
-     * @param name the name of the parameter
-     * @param direction the direction of the parameter (input/output)
-     * @return parameter value or empty
-     * @see Parameter
-     * @see Optional
-     */
-    Optional<Parameter> getParameter(String name, Parameter.Direction direction);
-
-    /**
-     * <mutator>
-     * To set up the parameter of executable (parameter instance shouldn't be null)
-     *
-     * @param parameter the parameter value to set for executable
-     * @return reference to the executable
-     * @see Parameter
-     */
-    ServerCommandExecutable setParameter(Parameter parameter);
-
-    /**
-     * <accessor>
      * To get the ID of the connector's link
      *
      * @return the ID of the link
@@ -136,26 +72,24 @@ public interface ServerCommandExecutable extends UnitMessage {
      * @param linkId the ID of the link
      * @return reference to the executable
      */
-    ServerCommandExecutable setLinkId(String linkId);
+    default ServerCommandExecutable setLinkId(String linkId) {
+        return setParameter(Parameter.of(LINK_ID_PARAMETER_NAME, linkId));
+    }
 
     /**
      * <converter>
-     * To represent entity as an XML element
+     * To upload parameters to the xml-element
      *
-     * @return entity's XML
+     * @param xml target xml-element
      * @see Element
-     * @see Parameter
-     * @see ServerCommandExecutable#LINK_ID_PARAMETER_NAME
-     * @see UnitMessage#ROOT_ELEMENT_NAME
-     * @see XmlAware#store(OutputStream)
+     * @see #getXML()
      */
     @Override
-    default Element getXML() {
-        final Element xml = UnitMessage.super.getXML()
-                .addContent(Parameter.of(LINK_ID_PARAMETER_NAME, getLinkId()).getXML());
-        getParameters().filter(Objects::nonNull).filter(parameter -> !parameter.getName().startsWith("@"))
-                .forEach(parameter -> xml.addContent(parameter.getXML()));
-        return xml;
+    default void uploadParametersTo(Element xml) {
+        // uploading parameters of the parent type
+        UnitMessage.super.uploadParametersTo(xml);
+        // uploading description parameter if any
+        findParameter(LINK_ID_PARAMETER_NAME).ifPresent(par -> xml.addContent(par.getXML()));
     }
 
     /**

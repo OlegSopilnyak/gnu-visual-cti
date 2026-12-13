@@ -40,6 +40,7 @@ package org.visualcti.server.event.model;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import org.jdom.Element;
+import org.visualcti.server.core.unit.message.MessageType;
 import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
 import org.visualcti.server.core.unit.message.command.ServerCommandResponse;
 
@@ -58,6 +59,18 @@ class CommandRequest extends CommandAdapter implements ServerCommandRequest {
     private transient boolean done;
     // the lock of request to provide synchronous request execution
     private transient Lock lock = new ReentrantLock();
+
+    /**
+     * <accessor>
+     * To get the type of the message
+     *
+     * @return the message's type
+     * @see MessageType
+     */
+    @Override
+    public MessageType getMessageType() {
+        return ServerCommandRequest.super.getMessageType();
+    }
 
     /**
      * <accessor>
@@ -172,20 +185,28 @@ class CommandRequest extends CommandAdapter implements ServerCommandRequest {
 
     @Override
     public boolean equals(Object o) {
-        if (!(o instanceof CommandRequest)) return false;
-        if (!super.equals(o)) return false;
-        CommandRequest that = (CommandRequest) o;
-        return needResponse == that.needResponse &&
-                requestSuccess == that.requestSuccess &&
-                done == that.done;
+        return o instanceof CommandRequest && equals((CommandRequest) o);
+//        if (!(o instanceof CommandRequest)) return false;
+//        if (!super.equals(o)) return false;
+//        CommandRequest that = (CommandRequest) o;
+//        return needResponse == that.needResponse &&
+//                requestSuccess == that.requestSuccess &&
+//                done == that.done;
     }
 
     @Override
     public String toString() {
-        return "CommandRequest\n"+super.toString() +"\nrequest properties:{" +
+        return "CommandRequest\n" + super.toString() + "\nrequest properties:{" +
                 "needResponse=" + needResponse +
                 ", succeed=" + requestSuccess +
                 ", done=" + done +
                 '}';
+    }
+
+    private boolean equals(final CommandRequest that) {
+        return super.equals(that) &&
+                needResponse == that.needResponse &&
+                requestSuccess == that.requestSuccess &&
+                done == that.done;
     }
 }

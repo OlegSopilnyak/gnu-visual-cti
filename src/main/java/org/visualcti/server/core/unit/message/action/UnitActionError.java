@@ -39,9 +39,8 @@ package org.visualcti.server.core.unit.message.action;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
-import java.util.Optional;
 import java.util.StringTokenizer;
-import java.util.stream.Stream;
+import org.jdom.Element;
 import org.visualcti.server.Parameter;
 import org.visualcti.server.core.unit.message.MessageFamilyType;
 import org.visualcti.server.core.unit.message.MessageType;
@@ -106,16 +105,19 @@ public interface UnitActionError extends UnitMessage {
     UnitActionError setNestedException(Throwable nestedException);
 
     /**
-     * <accessor>
-     * To get parameters list of the message
+     * <converter>
+     * To upload parameters to the xml-element
      *
-     * @return parameters list
+     * @param xml target xml-element
+     * @see Element
+     * @see UnitMessage#uploadParametersTo(Element)
      */
     @Override
-    default Stream<Parameter> messageOtherParameters() {
-        return Optional.ofNullable(getNestedException())
-                .map(exception -> Stream.of(Parameter.of(EXCEPTION_PARAMETER_NAME, exception.toString()).input()))
-                .orElse(Stream.empty());
+    default void uploadParametersTo(Element xml) {
+        // uploading parameters of the parent type
+        UnitMessage.super.uploadParametersTo(xml);
+        // uploading exception parameter if any
+        findParameter(EXCEPTION_PARAMETER_NAME).ifPresent(par -> xml.addContent(par.getXML()));
     }
 
     /**

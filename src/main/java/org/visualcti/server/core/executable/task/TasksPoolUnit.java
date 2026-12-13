@@ -356,7 +356,7 @@ public interface TasksPoolUnit extends RunnableServerUnit {
     }
 
     static Parameter inputParameter(ServerCommandRequest command, String parameterName, String actionName) throws UnknownCommandException {
-        return command.getParameter(parameterName, Parameter.Direction.IN)
+        return command.findParameter(parameterName, Parameter.Direction.IN)
                 .orElseThrow(() -> new UnknownCommandException(command.getFamilyType() + " isn't supported! Nothing to " + actionName + "."));
     }
 

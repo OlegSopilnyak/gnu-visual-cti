@@ -73,7 +73,8 @@ public class CommandRequestTest {
         CommandRequest request = new CommandRequest();
         request
                 .setDone(false).setSuccess(false).setNeedResponse(false)
-                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(Parameter.of("param1", "value1"))
+                .setLinkId("link-name").setCorrelationID("correlationID")
+                .setParameter(Parameter.of("param1", "value1"))
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -97,8 +98,8 @@ public class CommandRequestTest {
         // preparing test data
         CommandRequest request = new CommandRequest();
         request
-                .setDone(false).setSuccess(false).setNeedResponse(false)
-                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(Parameter.of("param1", "value1"))
+                .setDone(false).setSuccess(false).setNeedResponse(false).setLinkId("link-name")
+                .setParameter(Parameter.of("param1", "value1")).setCorrelationID("correlationID")
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -146,8 +147,8 @@ public class CommandRequestTest {
         // preparing test data
         CommandRequest request = new CommandRequest();
         request
-                .setDone(false).setSuccess(false).setNeedResponse(false)
-                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(Parameter.of("param1", "value1"))
+                .setDone(false).setSuccess(false).setNeedResponse(false).setLinkId("link-name")
+                .setParameter(Parameter.of("param1", "value1")).setCorrelationID("correlationID")
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -167,16 +168,16 @@ public class CommandRequestTest {
         // preparing test data
         CommandRequest request = new CommandRequest();
         request
-                .setDone(false).setSuccess(false).setNeedResponse(false)
-                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(Parameter.of("param1", "value1"))
+                .setDone(false).setSuccess(false).setNeedResponse(false).setLinkId("link-name")
+                .setParameter(Parameter.of("param1", "value1")).setCorrelationID("correlationID")
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
         assertThat(request.getMessageType()).isEqualTo(MessageType.COMMAND);
         Element xml = request.getXML();
+        AbstractUnitMessage request2 = new CommandRequest();
 
         // acting
-        AbstractUnitMessage request2 = new CommandRequest();
         request2.setXML(xml);
 
         // check results
@@ -210,11 +211,11 @@ public class CommandRequestTest {
         Lock lock = spy(new ReentrantLock());
         ServerCommandResponse response = mock(ServerCommandResponse.class);
         doReturn(success).when(response).isCommandSuccess();
-        doReturn(Stream.empty()).when(response).getParameters();
+        doReturn(Stream.empty()).when(response).messageOtherParameters();
         CommandRequest request = spy(new CommandRequest());
         request
-                .setDone(false).setSuccess(false).setNeedResponse(false)
-                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(Parameter.of("param1", "value1"))
+                .setDone(false).setSuccess(false).setNeedResponse(false).setLinkId("link-name")
+                .setParameter(Parameter.of("param1", "value1")).setCorrelationID("correlationID")
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
         request.setNeedResponse(true);
@@ -225,12 +226,12 @@ public class CommandRequestTest {
         request.assignResponse(response);
 
         // check results
-        Parameter in = request.getParameters(Parameter.Direction.IN.asString()).findAny().orElseThrow(AssertionError::new);
-        assertThat(in.getName()).isEqualTo("param1");
+        Parameter in = request.findParameter("param1", Parameter.Direction.IN).orElseThrow(AssertionError::new);
         assertThat(in.getValue()).isEqualTo("value1");
-        assertThat(request.getParameters(Parameter.Direction.OUT.asString()).findAny()).isEmpty();
+        assertThat(in.isInput()).isTrue();
+        assertThat(request.messageOutputParameters().findAny()).isEmpty();
         // check behavior
-        verify(response).getParameters();
+        verify(response).messageOtherParameters();
         verify(request).setSuccess(success);
         verify(request).setDone(true);
         verify(request).getLock();
@@ -264,11 +265,11 @@ public class CommandRequestTest {
         String errorMessage = "<<<error>>> !";
         doReturn(errorMessage).when(response).getDescription();
         doReturn(success).when(response).isCommandSuccess();
-        doReturn(Stream.empty()).when(response).getParameters();
+        doReturn(Stream.empty()).when(response).messageOtherParameters();
         CommandRequest request = spy(new CommandRequest());
         request
-                .setDone(false).setSuccess(false).setNeedResponse(false)
-                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(Parameter.of("param1", "value1"))
+                .setDone(false).setSuccess(false).setNeedResponse(false).setLinkId("link-name")
+                .setParameter(Parameter.of("param1", "value1")).setCorrelationID("correlationID")
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
         request.setNeedResponse(true);
@@ -280,14 +281,14 @@ public class CommandRequestTest {
         request.assignResponse(response);
 
         // check results
-        Parameter in = request.getParameters(Parameter.Direction.IN.asString()).findAny().orElseThrow(AssertionError::new);
-        assertThat(in.getName()).isEqualTo("param1");
+        Parameter in = request.findParameter("param1", Parameter.Direction.IN).orElseThrow(AssertionError::new);
         assertThat(in.getValue()).isEqualTo("value1");
-        Parameter out = request.getParameters(Parameter.Direction.OUT.asString()).findAny().orElseThrow(AssertionError::new);
+        assertThat(in.isInput()).isTrue();
+        Parameter out = request.messageOutputParameters().findAny().orElseThrow(AssertionError::new);
         assertThat(out.getName()).isEqualTo("@error");
         assertThat(out.getValue()).isEqualTo(errorMessage);
         // check behavior
-        verify(response, never()).getParameters();
+        verify(response, never()).messageOtherParameters();
         ArgumentCaptor<Parameter> captor = ArgumentCaptor.forClass(Parameter.class);
         verify(request).setParameter(captor.capture());
         assertThat(captor.getValue().getName()).isEqualTo("@error");

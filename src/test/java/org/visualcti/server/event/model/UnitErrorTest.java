@@ -57,7 +57,9 @@ public class UnitErrorTest {
     public void shouldSerializeError() throws IOException {
         // preparing test data
         UnitError error = new UnitError();
-        error.setCorrelationID(UUID.randomUUID().toString()).setNestedException(new Exception())
+        error
+                .setNestedException(new Exception())
+                .setCorrelationID(UUID.randomUUID().toString())
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -81,7 +83,9 @@ public class UnitErrorTest {
     public void shouldDeserializeError() throws IOException, ClassNotFoundException {
         // preparing test data
         UnitError error = new UnitError();
-        error.setCorrelationID(UUID.randomUUID().toString()).setNestedException(new Exception())
+        error
+                .setNestedException(new Exception())
+                .setCorrelationID(UUID.randomUUID().toString())
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -132,7 +136,9 @@ public class UnitErrorTest {
     public void shouldGetXML() {
         // preparing test data
         UnitError error = new UnitError();
-        error.setCorrelationID(UUID.randomUUID().toString()).setNestedException(new Exception())
+        error
+                .setNestedException(new Exception())
+                .setCorrelationID(UUID.randomUUID().toString())
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.START)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -153,7 +159,9 @@ public class UnitErrorTest {
         // preparing test data
         UnitError error = new UnitError();
         String correlationId = UUID.randomUUID().toString();
-        error.setCorrelationID(correlationId).setNestedException(new Exception())
+        error
+                .setNestedException(new Exception())
+                .setCorrelationID(correlationId)
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;

@@ -43,14 +43,15 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Date;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.jdom.Attribute;
 import org.jdom.Element;
-import org.visualcti.server.Parameter;
 import org.visualcti.core.XmlAware;
+import org.visualcti.server.Parameter;
 import org.visualcti.util.Tools;
 
 /**
@@ -65,19 +66,24 @@ import org.visualcti.util.Tools;
  * @version 3.2
  * @see XmlAware
  */
+@SuppressWarnings("unchecked")
 public interface UnitMessage extends XmlAware, Cloneable {
+    // message's attributes by default
+    String NO_CORRELATION_ID = "_";
+    String NO_UNIT_PATH = "Unknown";
     // message's root XML element name
     String ROOT_ELEMENT_NAME = "unit-action-message";
     // action's base parameters XML element name (inside root element)
     String BASE_ELEMENT_NAME = "base";
     // the name of description's parameter in message's parameters
-    String DESCRIPTION_PARAMETER_NAME = "@description";
+    String BASE_MESSAGE_DESCRIPTION_PARAMETER_NAME = "@description";
+    // the name of correlation-id's parameter in message's parameters
+    String BASE_MESSAGE_CORRELATION_ID_PARAMETER_NAME = "@correlation-id";
     // the names of xml-attributes in the root xml-element of the message
     String BASE_MESSAGE_FAMILY_TYPE_ATTRIBUTE = "action";
     String BASE_MESSAGE_TYPE_ATTRIBUTE = "type";
     String BASE_MESSAGE_WHEN_ATTRIBUTE = "date";
     String BASE_MESSAGE_WHERE_ATTRIBUTE = "thread";
-    String BASE_MESSAGE_CORRELATION_ID_ATTRIBUTE = "correlation-id";
     String BASE_MESSAGE_UNIT_PATH_ATTRIBUTE = "unitPath";
 
     /**
@@ -94,11 +100,12 @@ public interface UnitMessage extends XmlAware, Cloneable {
      * To set up the messages family type of the message
      *
      * @param messageFamilyType new value of message's family type
+     * @param <T>               the type of target message
      * @return reference to the message
      */
-    default UnitMessage setFamilyType(MessageFamilyType messageFamilyType) {
-        // do nothing by default
-        return this;
+    default <T extends UnitMessage> T setFamilyType(MessageFamilyType messageFamilyType) {
+        // doing nothing by default
+        return (T) this;
     }
 
     /**
@@ -115,11 +122,12 @@ public interface UnitMessage extends XmlAware, Cloneable {
      * To set up the type of the message
      *
      * @param messageType new value of message's type
+     * @param <T>         the type of target message
      * @return reference to the message
      */
-    default UnitMessage setMessageType(MessageType messageType) {
+    default <T extends UnitMessage> T setMessageType(MessageType messageType) {
         // do nothing by default
-        return this;
+        return (T) this;
     }
 
     /**
@@ -135,9 +143,21 @@ public interface UnitMessage extends XmlAware, Cloneable {
      * To set up the description
      *
      * @param description new value of the unit's action message
+     * @param <T>         the type of target message
      * @return reference to the message
+     * @see #setParameter(Parameter)
+     * @see #BASE_MESSAGE_DESCRIPTION_PARAMETER_NAME
      */
-    UnitMessage setDescription(String description);
+    default <T extends UnitMessage> T setDescription(String description) {
+        if (isEmptyString.negate().test(description)) {
+            // setting up the appropriate parameter
+            setParameter(Parameter.of(BASE_MESSAGE_DESCRIPTION_PARAMETER_NAME, description));
+        } else {
+            // removing parameter with empty value
+            removeParameter(BASE_MESSAGE_DESCRIPTION_PARAMETER_NAME);
+        }
+        return (T) this;
+    }
 
     /**
      * <accessor>
@@ -152,9 +172,10 @@ public interface UnitMessage extends XmlAware, Cloneable {
      * To set up the date-time, when action has happened
      *
      * @param dateTime new value of message's date-time
+     * @param <T>      the type of target message
      * @return reference to the message
      */
-    UnitMessage setDate(long dateTime);
+    <T extends UnitMessage> T setDate(long dateTime);
 
     /**
      * <accessor>
@@ -171,9 +192,10 @@ public interface UnitMessage extends XmlAware, Cloneable {
      * To set up the name of Thread, where the action has happened
      *
      * @param threadName new value of message's name of thread
+     * @param <T>        the type of target message
      * @return reference to the message
      */
-    UnitMessage setThread(String threadName);
+    <T extends UnitMessage> T setThread(String threadName);
 
     /**
      * <accesor>
@@ -188,9 +210,10 @@ public interface UnitMessage extends XmlAware, Cloneable {
      * To set up the Path of ServerUnit in UnitRegistry
      *
      * @param unitPath new value of message's unit-path
+     * @param <T>      the type of target message
      * @return reference to the message
      */
-    UnitMessage setUnitPath(String unitPath);
+    <T extends UnitMessage> T setUnitPath(String unitPath);
 
     /**
      * <accessor>
@@ -206,9 +229,21 @@ public interface UnitMessage extends XmlAware, Cloneable {
      * To set up the correlation ID of the message
      *
      * @param correlationId new value of the correlation ID
+     * @param <T>           the type of target message
      * @return reference to the message
+     * @see #setParameter(Parameter)
+     * @see #BASE_MESSAGE_CORRELATION_ID_PARAMETER_NAME
      */
-    UnitMessage setCorrelationID(String correlationId);
+    default <T extends UnitMessage> T setCorrelationID(String correlationId) {
+        if (isEmptyString.negate().test(correlationId)) {
+            // setting up the appropriate parameter
+            setParameter(Parameter.of(BASE_MESSAGE_CORRELATION_ID_PARAMETER_NAME, correlationId));
+        } else {
+            // removing parameter with empty value
+            removeParameter(BASE_MESSAGE_CORRELATION_ID_PARAMETER_NAME);
+        }
+        return (T) this;
+    }
 
     /**
      * <converter>
@@ -218,21 +253,44 @@ public interface UnitMessage extends XmlAware, Cloneable {
      * @see Element
      * @see Parameter
      * @see UnitMessage#ROOT_ELEMENT_NAME
-     * @see UnitMessage#DESCRIPTION_PARAMETER_NAME
+     * @see UnitMessage#BASE_MESSAGE_DESCRIPTION_PARAMETER_NAME
      * @see XmlAware#store(OutputStream)
      * @see org.visualcti.server.core.unit.ServerUnit#isEmptyString
      */
     @Override
     default Element getXML() {
         final Element messageXml = new Element(ROOT_ELEMENT_NAME).addContent(baseMessageXML());
-        if (isEmptyString.negate().test(getDescription())) {
-            messageXml.addContent(Parameter.of(DESCRIPTION_PARAMETER_NAME, getDescription()).input().getXML());
-        }
+        uploadParametersTo(messageXml);
+//        addMessageParameter(messageXml, BASE_MESSAGE_DESCRIPTION_PARAMETER_NAME, getDescription());
+//        addMessageParameter(messageXml, BASE_MESSAGE_CORRELATION_ID_PARAMETER_NAME, getCorrelationID());
         // adding other parameters' xml-elements of the message
-        messageOtherParameters().forEach(parameter -> messageXml.addContent(parameter.getXML()));
+        messageOtherParameters()
+                .filter(parameter -> !parameter.getName().startsWith("@"))
+                .forEach(parameter -> messageXml.addContent(parameter.getXML()));
         // returning prepared message's xml-element
         return messageXml;
     }
+
+    /**
+     * <converter>
+     * To upload parameters to the xml-element
+     *
+     * @param xml target xml-element
+     * @see Element
+     * @see #getXML()
+     */
+    default void uploadParametersTo(Element xml) {
+        // uploading description parameter if any
+        findParameter(BASE_MESSAGE_DESCRIPTION_PARAMETER_NAME).ifPresent(par -> xml.addContent(par.getXML()));
+        // uploading correlation-id parameter if any
+        findParameter(BASE_MESSAGE_CORRELATION_ID_PARAMETER_NAME).ifPresent(par -> xml.addContent(par.getXML()));
+    }
+
+//    static void addMessageParameter(final Element xml, final String parameterName, final String parameterValue) {
+//        if (isEmptyString.negate().test(parameterValue)) {
+//            xml.addContent(Parameter.of(parameterName, parameterValue).input().getXML());
+//        }
+//    }
 
     /**
      * <builder>
@@ -253,7 +311,7 @@ public interface UnitMessage extends XmlAware, Cloneable {
      * @see UnitMessage#getThread()
      * @see UnitMessage#BASE_MESSAGE_UNIT_PATH_ATTRIBUTE
      * @see UnitMessage#getUnitPath()
-     * @see UnitMessage#BASE_MESSAGE_CORRELATION_ID_ATTRIBUTE
+     * @see UnitMessage#BASE_MESSAGE_CORRELATION_ID_PARAMETER_NAME
      * @see UnitMessage#getCorrelationID()
      */
     default Element baseMessageXML() {
@@ -262,18 +320,101 @@ public interface UnitMessage extends XmlAware, Cloneable {
                 .setAttribute(messageAttribute(BASE_MESSAGE_FAMILY_TYPE_ATTRIBUTE, getFamilyType()))
                 .setAttribute(messageAttribute(BASE_MESSAGE_WHEN_ATTRIBUTE, getDate()))
                 .setAttribute(messageAttribute(BASE_MESSAGE_WHERE_ATTRIBUTE, getThread()))
-                .setAttribute(messageAttribute(BASE_MESSAGE_CORRELATION_ID_ATTRIBUTE, getCorrelationID()))
                 .setAttribute(messageAttribute(BASE_MESSAGE_UNIT_PATH_ATTRIBUTE, getUnitPath()));
     }
 
     /**
-     * <accessor>
-     * To get parameters list of the message
+     * <mutator>
+     * To set up the parameter of the message (parameter instance shouldn't be null)
      *
-     * @return parameters list
+     * @param messageParameter the parameter value to set for the message
+     * @param <T>              the type of target message
+     * @return reference to the message
+     * @see Parameter
+     */
+    <T extends UnitMessage> T setParameter(Parameter messageParameter);
+
+    /**
+     * <mutator>
+     * To remove the parameter from the message
+     *
+     * @param parameterName the parameter name to remove from the message
+     * @see #setParameter(Parameter)
+     */
+    void removeParameter(String parameterName);
+
+    /**
+     * <accessor>
+     * To get all parameters of the message
+     *
+     * @return stream of parameters
+     * @see Stream
+     * @see Parameter
      */
     default Stream<Parameter> messageOtherParameters() {
         return Stream.empty();
+    }
+
+    /**
+     * <accessor>
+     * To get output parameters only of the message
+     *
+     * @return stream of output parameters
+     * @see Stream
+     * @see Parameter#isOutput()
+     * @see #messageOtherParameters()
+     */
+    default Stream<Parameter> messageOutputParameters() {
+        return messageOtherParameters().filter(Parameter::isOutput);
+    }
+
+    /**
+     * <finder>
+     * To find a parameter by its name and direction
+     *
+     * @param parameterName      the name of the parameter
+     * @param parameterDirection the direction of the parameter
+     * @return the found parameter or empty optional if not found
+     * @see #messageOtherParameters()
+     * @see Optional
+     * @see Parameter#directionAsString()
+     * @see Parameter#getName()
+     */
+    default Optional<Parameter> findParameter(final String parameterName, final String parameterDirection) {
+        return messageOtherParameters()
+                .filter(parameter -> isEmptyString.test(parameterDirection) ||
+                        Objects.equals(parameter.directionAsString(), parameterDirection)
+                ).filter(parameter -> Objects.equals(parameter.getName(), parameterName))
+                .findFirst();
+    }
+
+    /**
+     * <finder>
+     * To find a parameter by its name and direction
+     *
+     * @param parameterName the name of the parameter
+     * @param direction     the direction of the parameter
+     * @return the found parameter or empty optional if not found
+     * @see #findParameter(String, String)
+     * @see Optional
+     * @see Parameter.Direction
+     */
+    default Optional<Parameter> findParameter(final String parameterName, final Parameter.Direction direction) {
+        return findParameter(parameterName, direction != null ? direction.asString() : null);
+    }
+
+    /**
+     * <finder>
+     * To find a parameter by its name ignoring direction
+     *
+     * @param parameterName the name of the parameter
+     * @return the found parameter or empty optional if not found
+     * @see #findParameter(String, Parameter.Direction)
+     * @see Optional
+     * @see Parameter.Direction
+     */
+    default Optional<Parameter> findParameter(final String parameterName) {
+        return findParameter(parameterName, (Parameter.Direction) null);
     }
 
     /**
@@ -281,9 +422,9 @@ public interface UnitMessage extends XmlAware, Cloneable {
      * To update the entity's fields from XML
      *
      * @param xml possible XML of te entity
-     * @throws IOException             if something went wrong
-     * @throws NumberFormatException   if something went wrong
-     * @throws NullPointerException    if something went wrong
+     * @throws IOException           if something went wrong
+     * @throws NumberFormatException if something went wrong
+     * @throws NullPointerException  if something went wrong
      * @see Element
      * @see XmlAware#restore(InputStream)
      * @see #messageParameterBy(Parameter)
@@ -304,9 +445,9 @@ public interface UnitMessage extends XmlAware, Cloneable {
      * To check and update basic attribute values of the message
      *
      * @param xml restored XML of the message
-     * @throws IOException             if something went wrong
-     * @throws NumberFormatException   if something went wrong
-     * @throws NullPointerException    if something went wrong
+     * @throws IOException           if something went wrong
+     * @throws NumberFormatException if something went wrong
+     * @throws NullPointerException  if something went wrong
      * @see Element
      * @see UnitMessage#setXML(Element)
      * @see UnitMessage#checkAndUpdateMessageType(Element, MessageType)
@@ -315,7 +456,7 @@ public interface UnitMessage extends XmlAware, Cloneable {
      * @see UnitMessage#setUnitPath(String)
      * @see UnitMessage#setCorrelationID(String)
      * @see UnitMessage#BASE_MESSAGE_UNIT_PATH_ATTRIBUTE
-     * @see UnitMessage#BASE_MESSAGE_CORRELATION_ID_ATTRIBUTE
+     * @see UnitMessage#BASE_MESSAGE_CORRELATION_ID_PARAMETER_NAME
      */
     default void updateBaseBy(final Element xml) throws IOException, NumberFormatException, NullPointerException {
         if (xml == null) {
@@ -329,7 +470,6 @@ public interface UnitMessage extends XmlAware, Cloneable {
         checkAndUpdateMessageWhere(xml);
         // setting up key unit's attributes
         setUnitPath(XmlAware.attribute(xml, BASE_MESSAGE_UNIT_PATH_ATTRIBUTE));
-        setCorrelationID(XmlAware.attribute(xml, BASE_MESSAGE_CORRELATION_ID_ATTRIBUTE));
     }
 
 
@@ -338,7 +478,7 @@ public interface UnitMessage extends XmlAware, Cloneable {
      * To check and update other parameters of the message
      *
      * @param parametersList restored XML of the message's parameters
-     * @throws IOException             if something went wrong
+     * @throws IOException if something went wrong
      * @see #setXML(Element)
      * @see Element
      * @see Parameter#restore(Element)
@@ -377,18 +517,29 @@ public interface UnitMessage extends XmlAware, Cloneable {
      * @param parameter of the message
      * @see #updateParametersBy(List)
      * @see Parameter
+     * @see #BASE_MESSAGE_DESCRIPTION_PARAMETER_NAME
      * @see #setDescription(String)
+     * @see #BASE_MESSAGE_CORRELATION_ID_PARAMETER_NAME
+     * @see #setCorrelationID(String)
      * @see #updateMessagePropertyBy(Parameter)
      */
     default void messageParameterBy(final Parameter parameter) {
         // updating the property of the message by restored parameter
-        if (Objects.equals(DESCRIPTION_PARAMETER_NAME, parameter.getName())) {
-            // description parameter is detected
-            // if something went wrong, assign to description "Invalid action's description!"
-            setDescription(parameter.getValue("Invalid action's description!"));
-        } else {
-            // updating the another message parameter value not description of the message
-            updateMessagePropertyBy(parameter);
+        switch (parameter.getName()) {
+            case BASE_MESSAGE_DESCRIPTION_PARAMETER_NAME:
+                // description parameter is detected
+                // if something went wrong, assign to description "Invalid action's description!"
+                setDescription(parameter.getValue("Invalid action's description!"));
+                break;
+            case BASE_MESSAGE_CORRELATION_ID_PARAMETER_NAME:
+                // correlation id parameter is detected
+                // if something went wrong, assign to correlation id "xxx-xxx!"
+                setCorrelationID(parameter.getValue("xxx-xxx!"));
+                break;
+            default:
+                // updating the another message parameter value not description of the message
+                updateMessagePropertyBy(parameter);
+                break;
         }
     }
 
@@ -457,6 +608,32 @@ public interface UnitMessage extends XmlAware, Cloneable {
      * @see #setThread(String)
      */
     void checkAndUpdateMessageWhere(final Element xml);
+
+    default boolean equals(UnitMessage that) {
+        return Objects.equals(getFamilyType(), that.getFamilyType()) &&
+                Objects.equals(getDescription(), that.getDescription()) &&
+//                        Objects.equals(description, that.description) &&
+                Objects.equals(getDate(), that.getDate()) &&
+//                Objects.equals(date, that.date) &&
+                Objects.equals(getThread(), that.getThread()) &&
+//                Objects.equals(threadName, that.threadName) &&
+                Objects.equals(getUnitPath(), that.getUnitPath()) &&
+//                Objects.equals(unitPath, that.unitPath) &&
+                Objects.equals(getCorrelationID(), that.getCorrelationID()) &&
+//                Objects.equals(correlationId, that.correlationId) &&
+                equalsMessageParameters(this, that);
+    }
+
+    static boolean equalsMessageParameters(final UnitMessage thisMessage, final UnitMessage thatMessage) {
+        final Iterator<Parameter> thatIterator = thatMessage.messageOtherParameters().iterator();
+        final Iterator<Parameter> iterator = thisMessage.messageOtherParameters().iterator();
+        while (thatIterator.hasNext() && iterator.hasNext()) {
+            if (!Objects.equals(thatIterator.next(), iterator.next())) {
+                return false;
+            }
+        }
+        return !thatIterator.hasNext() && !iterator.hasNext();
+    }
 
     static Attribute messageAttribute(String attributeName, MessageFamilyType type) {
         return messageAttribute(attributeName, type == null ? null : type.toString().toLowerCase());

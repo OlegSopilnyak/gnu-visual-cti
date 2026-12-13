@@ -80,20 +80,4 @@ public enum MessageType {
         }
         return null;
     }
-
-    /**
-     * <builder>
-     * To build message type by input as string value
-     *
-     * @param input the name of the message type as string
-     * @return exists type instance or null if not found
-     */
-    public static MessageType byName(final String input) {
-        for (final MessageType messageType : MessageType.values()) {
-            if (messageType.name().equalsIgnoreCase(input)) {
-                return messageType;
-            }
-        }
-        return null;
-    }
 }

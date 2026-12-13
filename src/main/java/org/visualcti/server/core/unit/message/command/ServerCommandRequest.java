@@ -163,7 +163,7 @@ public interface ServerCommandRequest extends ServerCommandExecutable {
             // processing the response
             if (requestSuccess) {
                 // copying parameters from response to request as outputs
-                response.getParameters().forEach(parameter -> setParameter(parameter.output()));
+                response.messageOtherParameters().forEach(parameter -> setParameter(parameter.output()));
             } else {
                 // prepare the response's error output
                 final Parameter error = Parameter.of(COMMAND_ERROR_PARAMETER_NAME, response.getDescription());
@@ -185,7 +185,7 @@ public interface ServerCommandRequest extends ServerCommandExecutable {
      * @see Parameter
      * @see ServerCommandRequest#COMMAND_SUCCESS_PARAMETER_NAME
      * @see UnitMessage#ROOT_ELEMENT_NAME
-     * @see UnitMessage#DESCRIPTION_PARAMETER_NAME
+     * @see UnitMessage#BASE_MESSAGE_DESCRIPTION_PARAMETER_NAME
      * @see ServerCommandExecutable#getXML()
      */
     @Override

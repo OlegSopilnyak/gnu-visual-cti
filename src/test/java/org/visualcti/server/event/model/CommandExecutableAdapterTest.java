@@ -58,7 +58,8 @@ public class CommandExecutableAdapterTest {
         // preparing test data
         CommandAdapter adapter = new AdapterImpl();
         adapter
-                .setCorrelationID("correlationID").setLinkId("link-name").setParameter(Parameter.of("par1", "par1"))
+                .setLinkId("link-name").setParameter(Parameter.of("par1", "par1"))
+                .setCorrelationID("correlationID")
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -82,7 +83,8 @@ public class CommandExecutableAdapterTest {
         // preparing test data
         CommandAdapter adapter = new AdapterImpl();
         adapter
-                .setCorrelationID("correlationID").setLinkId("link-name").setParameter(Parameter.of("par1", "par1"))
+                .setLinkId("link-name").setParameter(Parameter.of("par1", "par1"))
+                .setCorrelationID("correlationID")
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -125,7 +127,8 @@ public class CommandExecutableAdapterTest {
         // preparing test data
         CommandAdapter adapter = new AdapterImpl();
         adapter
-                .setCorrelationID("correlationID").setLinkId("link-name").setParameter(Parameter.of("par1", "par1"))
+                .setLinkId("link-name").setParameter(Parameter.of("par1", "par1"))
+                .setCorrelationID("correlationID")
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -144,7 +147,8 @@ public class CommandExecutableAdapterTest {
         // preparing test data
         CommandAdapter adapter = new AdapterImpl();
         adapter
-                .setCorrelationID("correlationID").setLinkId("link-name").setParameter(Parameter.of("par1", "par1"))
+                .setLinkId("link-name").setParameter(Parameter.of("par1", "par1"))
+                .setCorrelationID("correlationID")
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;

@@ -59,11 +59,13 @@ public class UnitMessageFactoryAdapterTest {
             "<unit-action-message>\n" +
             "  <base action=\"state\" type=\"event\" date=\"\" thread=\"\" correlation-id=\"_\" unitPath=\"Unknown\" />\n" +
             "  <parameter name=\"@description\" type=\"string\" direction=\"input\">test</parameter>\n" +
+            "  <parameter name=\"@correlation-id\" type=\"string\" direction=\"input\">12345</parameter>\n" +
             "</unit-action-message>";
     final String commandConfigurationXml =
             "<unit-action-message>\n" +
-            "  <base action=\"start\" type=\"command\" date=\"\" thread=\"\" correlation-id=\"12345\" unitPath=\"Unknown\" />\n" +
+            "  <base action=\"start\" type=\"command\" date=\"\" thread=\"\" unitPath=\"Unknown\" />\n" +
             "  <parameter name=\"@description\" type=\"string\" direction=\"input\">test</parameter>\n" +
+            "  <parameter name=\"@correlation-id\" type=\"string\" direction=\"input\">12345</parameter>\n" +
             "  <parameter name=\"@link-id\" type=\"string\" direction=\"input\">12345-12345</parameter>\n" +
             "  <parameter name=\"@request-succeed\" type=\"boolean\" direction=\"input\">false</parameter>\n" +
             "  <parameter name=\"@need_response\" type=\"boolean\" direction=\"input\">true</parameter>\n" +
@@ -85,6 +87,7 @@ public class UnitMessageFactoryAdapterTest {
     public void shouldBuildEventFromTextXml() throws IOException {
         // preparing test data
         String description = "test";
+        String correlationId = "12345";
         Element messageXml = xmlEngine.load(new ByteArrayInputStream(eventConfigurationXml.getBytes()));
 
         // acting
@@ -94,6 +97,7 @@ public class UnitMessageFactoryAdapterTest {
         assertThat(builtMessage).isInstanceOf(UnitEvent.class);
         assertThat(builtMessage.getFamilyType()).isSameAs(MessageFamilyType.STATE);
         assertThat(builtMessage.getDescription()).isEqualTo(description);
+        assertThat(builtMessage.getCorrelationID()).isEqualTo(correlationId);
     }
 
     @Test

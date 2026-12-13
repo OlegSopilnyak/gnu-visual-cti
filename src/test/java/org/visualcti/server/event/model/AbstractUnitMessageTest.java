@@ -52,7 +52,7 @@ import org.visualcti.server.core.unit.message.MessageFamilyType;
 import org.visualcti.server.core.unit.message.MessageType;
 import org.visualcti.server.core.unit.message.UnitMessage;
 
-public class UnitMessageAdapterTest {
+public class AbstractUnitMessageTest {
     @Test
     public void shouldSerializeMessage() throws IOException {
         // preparing test data
@@ -159,8 +159,8 @@ public class UnitMessageAdapterTest {
         }
 
         @Override
-        public UnitMessage setMessageType(MessageType messageType) {
-            return this;
+        public <T extends UnitMessage> T setMessageType(MessageType messageType) {
+            return super.setMessageType(messageType);
         }
     }
 }

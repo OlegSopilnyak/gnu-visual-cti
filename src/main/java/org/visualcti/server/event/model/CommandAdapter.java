@@ -40,10 +40,7 @@ package org.visualcti.server.event.model;
 
 import java.util.Comparator;
 import java.util.Objects;
-import java.util.Optional;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import org.visualcti.server.Parameter;
 import org.visualcti.server.core.unit.message.UnitMessage;
 import org.visualcti.server.core.unit.message.command.ServerCommandExecutable;
@@ -55,110 +52,18 @@ import org.visualcti.server.core.unit.message.command.ServerCommandExecutable;
  * @see UnitMessage
  */
 abstract class CommandAdapter extends AbstractUnitMessage implements ServerCommandExecutable {
-    // correlation ID of the executable entity message
-    private transient String correlationId = "_";
     // name of the link to the console shell
-    private transient String linkId = "Unknown";
+    private transient String linkId;
 
+    {
+        // initializing attributes as message's parameters
+        setLinkId("Unknown");
+    }
     @Override
     public String toString() {
         return "{\n\t" + super.toString() +
-                "\nparameters: " + parametersToString() +
-                ",\ncorrelationId='" + correlationId + '\'' +
-                ",\nlink-id='" + linkId + "'\n" +
-                '}';
-    }
-
-    private String parametersToString() {
-        return "{\n" +
-                parameters.values().stream().sorted(Comparator.comparing(Parameter::getName))
-                        .map(Parameter::toString).collect(Collectors.joining(",\n")) +
+                "\n\tparameters: " + parametersToString() +
                 "\n}";
-    }
-
-    /**
-     * <accessor>
-     * To get the correlation ID of the executable message
-     * Uses, in general, for correlation request/response pair
-     *
-     * @return current message correlation ID
-     */
-    @Override
-    public String getCorrelationID() {
-        return correlationId;
-    }
-
-    /**
-     * <mutator>
-     * To set up the correlation ID of the executable message
-     *
-     * @param correlationId new value of message's correlation ID
-     * @return reference to the message
-     */
-    @Override
-    public ServerCommandExecutable setCorrelationID(String correlationId) {
-        this.correlationId = correlationId;
-        return this;
-    }
-
-    /**
-     * <accessor>
-     * To get the stream to executable parameters
-     *
-     * @return stream of available parameters
-     * @see Parameter
-     */
-    @Override
-    public Stream<Parameter> getParameters() {
-        return parameters == null ? Stream.empty() : parameters.values().stream();
-    }
-
-    /**
-     * <accessor>
-     * To get the stream to executable parameters by the direction
-     *
-     * @param direction the direction of the parameter (input/output)
-     * @return stream of available parameters
-     * @see Parameter
-     */
-    @Override
-    public Stream<Parameter> getParameters(String direction) {
-        final Predicate<String> in = Parameter.Direction.IN.asString()::equals;
-        final Predicate<String> out = Parameter.Direction.OUT.asString()::equals;
-        return in.test(direction) || out.test(direction)
-                ? parameters.values().stream().filter(p -> in.test(direction) ? p.isInput() : p.isOutput())
-                : parameters.values().stream();
-    }
-
-    /**
-     * <accessor>
-     * To get the parameter by name
-     *
-     * @param name      the name of the parameter
-     * @param direction the direction of the parameter (input/output)
-     * @return parameter value or empty
-     * @see Parameter
-     * @see Optional
-     */
-    @Override
-    public Optional<Parameter> getParameter(String name, Parameter.Direction direction) {
-        final String key = direction.asString() + "::" + name;
-        return Optional.ofNullable(parameters.get(key));
-    }
-
-    /**
-     * <mutator>
-     * To set up the parameter of executable (parameter instance shouldn't be null)
-     *
-     * @param parameter the parameter value to set for executable
-     * @return reference to the executable
-     * @see Parameter
-     */
-    @Override
-    public ServerCommandExecutable setParameter(Parameter parameter) {
-        final String key = parameter.directionAsString() + "::" + parameter.getName();
-        parameters.put(key, parameter);
-        return this;
     }
 
     /**
@@ -183,33 +88,25 @@ abstract class CommandAdapter extends AbstractUnitMessage implements ServerComma
     @Override
     public ServerCommandExecutable setLinkId(String linkId) {
         this.linkId = linkId;
-        return this;
+        return ServerCommandExecutable.super.setLinkId(linkId);
     }
 
-    /**
-     * Compares the argument to the receiver, and answers true
-     * if they represent the <em>same</em> object using a class
-     * specific comparison. The implementation in Object answers
-     * true only if the argument is the exact same object as the
-     * receiver (==).
-     *
-     * @param		o Object
-     *					the object to compare with this object.
-     * @return		boolean
-     *					<code>true</code>
-     *						if the object is the same as this object
-     *					<code>false</code>
-     *						if it is different from this object.
-     * @see			#hashCode
-     * @see AbstractUnitMessage#equals(Object)
-     */
     @Override
     public boolean equals(Object o) {
-        if (!(o instanceof CommandAdapter)) return false;
-        if (!super.equals(o)) return false;
-        CommandAdapter that = (CommandAdapter) o;
-        return Objects.equals(parameters, that.parameters) &&
-                Objects.equals(correlationId, that.correlationId) &&
-                Objects.equals(linkId, that.linkId);
+        return o instanceof CommandAdapter && equals((CommandAdapter) o);
+    }
+
+    /// private methods
+    // shows parameters as string
+    private String parametersToString() {
+        return "{\n\t\t" +
+                parameters.values().stream().sorted(Comparator.comparing(Parameter::getName))
+                        .map(Parameter::toString).collect(Collectors.joining(",\n\t\t")) +
+                "\n\t}";
+    }
+
+    // check equity with another command
+    private boolean equals(final CommandAdapter that) {
+        return super.equals(that) &&  Objects.equals(linkId, that.linkId);
     }
 }

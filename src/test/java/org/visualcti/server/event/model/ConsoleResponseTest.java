@@ -58,8 +58,8 @@ public class ConsoleResponseTest {
         // preparing test data
         CommandResponse response = new CommandResponse();
         response
-                .setCommandSuccess(false)
-                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(Parameter.of("param1", "value1"))
+                .setCommandSuccess(false).setLinkId("link-name")
+                .setParameter(Parameter.of("param1", "value1")).setCorrelationID("correlationID")
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -83,8 +83,8 @@ public class ConsoleResponseTest {
         // preparing test data
         CommandResponse response = new CommandResponse();
         response
-                .setCommandSuccess(true)
-                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(Parameter.of("param1", "value1"))
+                .setCommandSuccess(true).setLinkId("link-name")
+                .setParameter(Parameter.of("param1", "value1")).setCorrelationID("correlationID")
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -132,8 +132,8 @@ public class ConsoleResponseTest {
         // preparing test data
         CommandResponse response = new CommandResponse();
         response
-                .setCommandSuccess(true)
-                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(Parameter.of("param1", "value1"))
+                .setCommandSuccess(true).setLinkId("link-name")
+                .setParameter(Parameter.of("param1", "value1")).setCorrelationID("correlationID")
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;
@@ -153,8 +153,8 @@ public class ConsoleResponseTest {
         // preparing test data
         CommandResponse response = new CommandResponse();
         response
-                .setCommandSuccess(true)
-                .setCorrelationID("correlationID").setLinkId("link-name") .setParameter(Parameter.of("param1", "value1"))
+                .setCommandSuccess(true).setLinkId("link-name")
+                .setParameter(Parameter.of("param1", "value1")).setCorrelationID("correlationID")
                 .setMessageType(MessageType.EVENT).setFamilyType(MessageFamilyType.ERROR)
                 .setDescription("description").setDate(new Date().getTime()).setUnitPath("unit-path")
         ;

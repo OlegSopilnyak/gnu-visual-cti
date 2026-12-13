@@ -67,6 +67,7 @@ import org.junit.After;
 import org.junit.Ignore;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
+import org.visualcti.core.XmlAware;
 import org.visualcti.server.core.system.SubSystem;
 import org.visualcti.server.core.unit.RunnableServerUnit;
 import org.visualcti.server.core.unit.message.MessageFamilyType;
@@ -81,6 +82,8 @@ import org.visualcti.util.Tools;
 public class ApplicationServerAdapterTest {
 
     ApplicationServerAdapter application = spy(new ApplicationServerAdapter());
+    XmlAware xmlTool = new XmlAware(){
+    };
 
     @After
     public void tearDown() throws Exception {
@@ -489,6 +492,7 @@ public class ApplicationServerAdapterTest {
         Element tasksXml = tasks.getXML();
         File appCongiFile = new File("./conf/VisualCTI.test.server.xml");
         assertThat(appCongiFile).doesNotExist();
+        appCongiFile.deleteOnExit();
         application.setServerConfigFile(appCongiFile);
         ServerCommandRequest updateSystemCommand = application.getMessageFactory()
                 .buildFor(application, MessageType.COMMAND, MessageFamilyType.SET, "Updating the system of server");
@@ -503,7 +507,8 @@ public class ApplicationServerAdapterTest {
 
         // check the behavior
         verify(application).manageServerStuff(updateSystemCommand);
-        verify(application).updateSeverSystemXml(tasksXml);
+        ArgumentCaptor<Element>  xmlCaptor = ArgumentCaptor.forClass(Element.class);
+        verify(application).updateSeverSystemXml(xmlCaptor.capture());
         verify(application).saveServerXml();
         verify(application).successfulResponseTo(eq(updateSystemCommand), any(Consumer.class));
         verify(application).respondTo(eq(updateSystemCommand), eq(true), any(Consumer.class));
@@ -511,6 +516,7 @@ public class ApplicationServerAdapterTest {
         ArgumentCaptor<UnitMessage>  messageCaptor = ArgumentCaptor.forClass(UnitMessage.class);
         verify(application).dispatch(messageCaptor.capture());
         // check results
+        assertThat(xmlTool.asString(xmlCaptor.getValue())).isEqualTo(xmlTool.asString(tasksXml));
         UnitMessage message = messageCaptor.getValue();
         assertThat(message).isInstanceOf(ServerCommandResponse.class);
         ServerCommandResponse response = (ServerCommandResponse) message;

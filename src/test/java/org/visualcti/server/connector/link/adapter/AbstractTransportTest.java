@@ -475,8 +475,9 @@ public class AbstractTransportTest {
     class TestTransport extends AbstractTransport {
         final String commandConfigurationXml =
                 "<unit-action-message>\n" +
-                        "  <base action=\"start\" type=\"command\" date=\"\" thread=\"\" correlation-id=\"12345\" unitPath=\"Unknown\" />\n" +
+                        "  <base action=\"start\" type=\"command\" date=\"\" thread=\"\" unitPath=\"Unknown\" />\n" +
                         "  <parameter name=\"@description\" type=\"string\" direction=\"input\">test</parameter>\n" +
+                        "  <parameter name=\"@correlation-id\" type=\"string\" direction=\"input\">12345</parameter>\n" +
                         "  <parameter name=\"@link-name\" type=\"string\" direction=\"input\">12345-12345</parameter>\n" +
                         "  <parameter name=\"@request-succeed\" type=\"boolean\" direction=\"input\">false</parameter>\n" +
                         "  <parameter name=\"@need_response\" type=\"boolean\" direction=\"input\">true</parameter>\n" +

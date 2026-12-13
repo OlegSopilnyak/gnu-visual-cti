@@ -43,12 +43,13 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.OutputStream;
 import java.io.Serializable;
+import java.util.Comparator;
 import java.util.Date;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 import org.jdom.Element;
 import org.visualcti.server.Parameter;
 import org.visualcti.server.core.unit.message.MessageFamilyType;
@@ -68,6 +69,7 @@ import org.visualcti.util.Tools;
  * @version 3.2
  * @see UnitMessage
  */
+@SuppressWarnings("unchecked")
 abstract class AbstractUnitMessage implements UnitMessage {
     // messages family type of the message
     private transient MessageFamilyType familyType;
@@ -78,11 +80,17 @@ abstract class AbstractUnitMessage implements UnitMessage {
     // thread name, where the action has happened
     private transient String threadName = "";
     // Path of ServerUnit in UnitRegistry
-    private transient String unitPath = "Unknown";
+    private transient String unitPath = NO_UNIT_PATH;
     // correlation ID of the unit message
-    private transient String correlationId = "_";
+    private transient String correlationId = NO_CORRELATION_ID;
     // the optional parameters associated with the message
     protected transient Map<String, Parameter> parameters = new ConcurrentHashMap<>();
+
+    {
+        // initializing attributes as message's parameters
+        setDescription("");
+        setCorrelationID(NO_CORRELATION_ID);
+    }
 
     /**
      * <accessor>
@@ -101,12 +109,13 @@ abstract class AbstractUnitMessage implements UnitMessage {
      * To set up the messages family type of the message
      *
      * @param messageFamilyType new value of message's family type
+     * @param <T>               the type of target message
      * @return reference to the message
      */
     @Override
-    public UnitMessage setFamilyType(MessageFamilyType messageFamilyType) {
+    public <T extends UnitMessage> T setFamilyType(MessageFamilyType messageFamilyType) {
         this.familyType = messageFamilyType;
-        return this;
+        return UnitMessage.super.setFamilyType(messageFamilyType);
     }
 
     /**
@@ -125,12 +134,13 @@ abstract class AbstractUnitMessage implements UnitMessage {
      * To set up the description
      *
      * @param description new value of the unit's action message
+     * @param <T>         the type of target message
      * @return reference to the message
      */
     @Override
-    public UnitMessage setDescription(String description) {
+    public <T extends UnitMessage> T setDescription(String description) {
         this.description = description;
-        return this;
+        return UnitMessage.super.setDescription(description);
     }
 
     /**
@@ -149,12 +159,13 @@ abstract class AbstractUnitMessage implements UnitMessage {
      * To set up the date-time, when action has happened
      *
      * @param dateTime new value of message's date-time
+     * @param <T>      the type of target message
      * @return reference to the message
      */
     @Override
-    public UnitMessage setDate(long dateTime) {
+    public <T extends UnitMessage> T setDate(long dateTime) {
         this.date = dateTime < 0 ? null : new Date(dateTime);
-        return this;
+        return (T) this;
     }
 
     /**
@@ -175,12 +186,13 @@ abstract class AbstractUnitMessage implements UnitMessage {
      * To set up the name of Thread, where the action has happened
      *
      * @param threadName new value of message's name of thread
+     * @param <T>        the type of target message
      * @return reference to the message
      */
     @Override
-    public UnitMessage setThread(String threadName) {
+    public <T extends UnitMessage> T setThread(String threadName) {
         this.threadName = threadName;
-        return this;
+        return (T) this;
     }
 
     /**
@@ -199,12 +211,13 @@ abstract class AbstractUnitMessage implements UnitMessage {
      * To set up the Path of ServerUnit in UnitRegistry
      *
      * @param unitPath new value of message's unit-path
+     * @param <T>      the type of target message
      * @return reference to the message
      */
     @Override
-    public UnitMessage setUnitPath(String unitPath) {
+    public <T extends UnitMessage> T setUnitPath(String unitPath) {
         this.unitPath = unitPath;
-        return this;
+        return (T) this;
     }
 
     /**
@@ -224,12 +237,54 @@ abstract class AbstractUnitMessage implements UnitMessage {
      * To set up the correlation ID of the message
      *
      * @param correlationId new value of the correlation ID
+     * @param <T>           the type of target message
      * @return reference to the message
      */
     @Override
-    public UnitMessage setCorrelationID(String correlationId) {
+    public <T extends UnitMessage> T setCorrelationID(String correlationId) {
         this.correlationId = correlationId;
-        return this;
+        return UnitMessage.super.setCorrelationID(correlationId);
+    }
+
+    /**
+     * <accessor>
+     * To get all parameters of the message
+     *
+     * @return stream of parameters
+     * @see Stream
+     * @see Parameter
+     */
+    @Override
+    public Stream<Parameter> messageOtherParameters() {
+        return parameters.values().stream().sorted(Comparator.comparing(Parameter::getName));
+    }
+
+    /**
+     * <mutator>
+     * To set up the parameter of the message (parameter instance shouldn't be null)
+     *
+     * @param messageParameter the parameter value to set for the message
+     * @param <T>              the type of target message
+     * @return reference to the message
+     * @see Parameter
+     */
+    @Override
+    public <T extends UnitMessage> T setParameter(final Parameter messageParameter) {
+        final String key = messageParameter.directionAsString() + "::" + messageParameter.getName();
+        parameters.put(key, messageParameter);
+        return (T) this;
+    }
+
+    /**
+     * <mutator>
+     * To remove the parameter from the message
+     *
+     * @param parameterName the parameter name to remove from the message
+     * @see #setParameter(Parameter)
+     */
+    @Override
+    public void removeParameter(final String parameterName) {
+        parameters.remove(parameterName);
     }
 
     /**
@@ -243,47 +298,9 @@ abstract class AbstractUnitMessage implements UnitMessage {
         parameters.clear();
     }
 
-    /**
-     * Compares the argument to the receiver, and answers true
-     * if they represent the <em>same</em> object using a class
-     * specific comparison. The implementation in Object answers
-     * true only if the argument is the exact same object as the
-     * receiver (==).
-     *
-     * @param o Object
-     *          the object to compare with this object.
-     * @return boolean
-     * <code>true</code>
-     * if the object is the same as this object
-     * <code>false</code>
-     * if it is different from this object.
-     * @see #hashCode
-     */
     @Override
     public boolean equals(Object o) {
         return o instanceof AbstractUnitMessage && equals((AbstractUnitMessage) o);
-    }
-
-    public boolean equals(final AbstractUnitMessage that) {
-        return
-                Objects.equals(familyType, that.familyType) &&
-                        Objects.equals(description, that.description) &&
-                        Objects.equals(date, that.date) &&
-                        Objects.equals(threadName, that.threadName) &&
-                        Objects.equals(unitPath, that.unitPath) &&
-                        Objects.equals(correlationId, that.correlationId) &&
-                        equalsMessageParameters(that);
-    }
-
-    private boolean equalsMessageParameters(final AbstractUnitMessage that) {
-        final Iterator<Parameter> thatIterator = that.messageOtherParameters().iterator();
-        final Iterator<Parameter> iterator = messageOtherParameters().iterator();
-        while (thatIterator.hasNext() && iterator.hasNext()) {
-            if (!Objects.equals(thatIterator.next(), iterator.next())) {
-                return false;
-            }
-        }
-        return !thatIterator.hasNext() && !iterator.hasNext();
     }
 
     @Override
@@ -319,7 +336,7 @@ abstract class AbstractUnitMessage implements UnitMessage {
     @Override
     public void checkAndUpdateMessageType(final Element xml, final MessageType type) throws IOException {
         final String typeName = xml.getAttributeValue(BASE_MESSAGE_TYPE_ATTRIBUTE);
-        final MessageType messageType = MessageType.byName(typeName);
+        final MessageType messageType = MessageType.of(typeName);
         if (type != null && type != messageType) {
             Tools.error("Message type '" + typeName + "' is invalid!");
             throw new IOException("XML document not for the " + type);
@@ -380,13 +397,12 @@ abstract class AbstractUnitMessage implements UnitMessage {
      * @see #setThread(String)
      */
     @Override
-    public void checkAndUpdateMessageWhere(Element xml) {
+    public void checkAndUpdateMessageWhere(final Element xml) {
         final String where = xml.getAttributeValue(BASE_MESSAGE_WHERE_ATTRIBUTE);
         setThread(where == null ? Thread.currentThread().getName() : where.trim());
     }
 
-// private methods
-
+    /// private methods
     /**
      * Calling during Java serialization
      *
@@ -415,6 +431,7 @@ abstract class AbstractUnitMessage implements UnitMessage {
     private void readObject(ObjectInputStream stream) throws IOException, ClassNotFoundException {
         stream.defaultReadObject();
         // restoring the message from the input stream
+        parameters = new ConcurrentHashMap<>();
         restore(stream);
     }
 }

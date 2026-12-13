@@ -42,7 +42,7 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.MockitoAnnotations.initMocks;
+import static org.mockito.MockitoAnnotations.openMocks;
 
 import java.util.Arrays;
 import java.util.stream.Stream;
@@ -72,7 +72,7 @@ public class UnitMetaDataTest {
     }
     @Before
     public void setUp() {
-        initMocks(this);
+        openMocks(this);
     }
 
     @Test
@@ -98,7 +98,7 @@ public class UnitMetaDataTest {
         prepareUnit();
         UnitMetaData data = UnitMetaData.of(unit);
         ServerCommandResponse response = mock(ServerCommandResponse.class);
-        doReturn(Stream.empty()).when(response).getParameters();
+        doReturn(Stream.empty()).when(response).messageOtherParameters();
 
         // acting
         data.transferTo(response);
@@ -139,7 +139,7 @@ public class UnitMetaDataTest {
                 Parameter.of("meta.state", true),
                 Parameter.of("meta.class", true)
         };
-        doReturn(Arrays.stream(templateParameters)).when(response).getParameters();
+        doReturn(Arrays.stream(templateParameters)).when(response).messageOtherParameters();
 
         // acting
         data.transferTo(response);

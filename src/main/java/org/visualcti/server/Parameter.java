@@ -302,7 +302,7 @@ public class Parameter {
             // unacceptable value (null)
             throw new IllegalArgumentException("value cannot be null");
         } else if (value instanceof String) {
-            return new Parameter(name, Type.STRING, value);
+            return new Parameter(name, Type.STRING, ((String)value).trim());
         } else if (value instanceof Number) {
             return new Parameter(name, Type.NUMBER, value);
         } else if (value instanceof Boolean) {
