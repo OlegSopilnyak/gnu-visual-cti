@@ -39,7 +39,6 @@ package org.visualcti.server.connector.link.adapter;
 
 
 import java.util.UUID;
-import java.util.concurrent.Executor;
 import org.visualcti.server.connector.link.Link;
 import org.visualcti.server.core.unit.message.command.ServerCommandExecutable;
 import org.visualcti.server.unit.RunnableUnitAdapter;
@@ -48,7 +47,7 @@ import org.visualcti.server.unit.RunnableUnitAdapter;
  * <connector>
  * <p>Title: Visual CTI Java Telephony Server</p>
  * <p>Description: VisualCTI Applications Server,<br>
- * Connector:Link:Implementation The link between server and client in order to manage server's features</p>
+ * Connector:Link:Implementation: The link between server and client in order to manage server's features</p>
  * <p>Copyright: Copyright (c) 2002 Prominic Technologies, Inc. & Prominic Ukraine Co.</p>
  * <p>Company: Prominic Ukraine Co.</p>
  *
@@ -58,7 +57,13 @@ import org.visualcti.server.unit.RunnableUnitAdapter;
  * @see Link
  */
 public class AbstractConnectorLink extends RunnableUnitAdapter implements Link {
-    private UUID id;
+    private final UUID id;
+    private String name;
+
+    {
+        // initializing link-id for the new link's instance
+        id = UUID.randomUUID();
+    }
 
     /**
      * <accessor>
@@ -74,34 +79,16 @@ public class AbstractConnectorLink extends RunnableUnitAdapter implements Link {
 
     /**
      * <accessor>
-     * To get the asynchronous tasks executor
-     *
-     * @return the asynchronous tasks executor
-     */
-    @Override
-    public Executor asynchronousTasks() {
-        return null;
-    }
-
-    /**
-     * <accessor>
-     * To get Type of unit as string (service, manager, subsystem, etc.)
-     *
-     * @return the value
-     */
-    @Override
-    public String getType() {
-        return "";
-    }
-
-    /**
-     * <accessor>
      * To get Name of the unit to show in UI
      *
      * @return the value
      */
     @Override
     public String getName() {
-        return "";
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
     }
 }

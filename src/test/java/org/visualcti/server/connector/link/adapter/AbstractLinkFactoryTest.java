@@ -44,9 +44,7 @@ import static org.mockito.Mockito.spy;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.util.Optional;
 import java.util.concurrent.Executor;
-import java.util.function.Predicate;
 import org.jdom.DataConversionException;
 import org.jdom.Element;
 import org.junit.After;
@@ -55,8 +53,8 @@ import org.junit.Test;
 import org.visualcti.core.XmlAware;
 import org.visualcti.core.feature.ConnectorSecurityFeature;
 import org.visualcti.server.UnitRegistry;
+import org.visualcti.server.connector.link.Link;
 import org.visualcti.server.connector.link.Transport;
-import org.visualcti.server.core.unit.message.UnitMessage;
 import org.visualcti.server.core.unit.message.access.group.AccessPermissionsUser;
 
 public class AbstractLinkFactoryTest {
@@ -65,6 +63,7 @@ public class AbstractLinkFactoryTest {
             "    System console connector\n" +
             "</factory>\n";
     AbstractLinkFactory factory;
+    Link.Connection connection;
     Transport transport;
     XmlAware xmlEngine;
 
@@ -72,15 +71,21 @@ public class AbstractLinkFactoryTest {
     public void setUp() throws Exception {
         xmlEngine = new XmlAware() {
         };
+        connection = mock(Link.Connection.class);
         transport = mock(Transport.class);
         factory = spy(new AbstractLinkFactory() {
+            @Override
+            public Link.Connection connectionEstablished() {
+                return connection;
+            }
+
             @Override
             public Executor asynchronousTasks() {
                 return mock(Executor.class);
             }
 
             @Override
-            protected Transport createTransport(Predicate<UnitMessage> messageAllowed) {
+            public Transport createTransport(Link.Connection connection) {
                 return transport;
             }
         });
@@ -136,10 +141,11 @@ public class AbstractLinkFactoryTest {
     public void shouldOpenTransport() throws IOException {
         // preparing test data
         AccessPermissionsUser user = mock(AccessPermissionsUser.class);
-        doReturn(Optional.of(user)).when(factory).connectedUser();
+        Link.Connection connection = mock(Link.Connection.class);
+//        doReturn(Optional.of(user)).when(factory).au;
 
         // acting
-        Transport openedTransport = factory.openTransport();
+        Transport openedTransport = factory.createTransport(connection);
 
         // check results
         assertThat(openedTransport).isSameAs(transport);

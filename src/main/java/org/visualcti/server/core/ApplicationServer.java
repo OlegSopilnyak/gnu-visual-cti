@@ -47,6 +47,7 @@ import java.util.stream.Stream;
 import org.jdom.DataConversionException;
 import org.jdom.Element;
 import org.visualcti.server.Parameter;
+import org.visualcti.server.core.infrastructure.ServerCorePart;
 import org.visualcti.server.core.system.SubSystem;
 import org.visualcti.server.core.unit.RunnableServerUnit;
 import org.visualcti.server.core.unit.ServerUnit;
@@ -118,11 +119,26 @@ public interface ApplicationServer extends RunnableServerUnit {
 
     /**
      * <accessor>
-     * To get server's part
+     * To get server's infrastructure's parts
+     *
+     * @return stream to registered in the server core parts
+     * @see Stream
+     * @see ServerCorePart
+     */
+    default Stream<ServerCorePart> serverParts() {
+        return children().filter(ServerCorePart.class::isInstance).map(ServerCorePart.class::cast);
+    }
+
+    /**
+     * <accessor>
+     * To get server's systems
      *
      * @return stream to registered in the server sub-systems
+     * @see Stream
+     * @see SubSystem
      */
-    Stream<SubSystem> serverParts();
+    Stream<SubSystem> serverSystems();
+
 
     /**
      * <checker>
@@ -132,7 +148,7 @@ public interface ApplicationServer extends RunnableServerUnit {
      */
     @Override
     default boolean canStartUnit() {
-        return serverParts().findAny().isPresent();
+        return serverSystems().findAny().isPresent() && serverParts().findAny().isPresent();
     }
 
     /**

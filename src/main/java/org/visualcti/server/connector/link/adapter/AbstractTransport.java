@@ -37,14 +37,18 @@ Fax number: 217-356-3356
 */
 package org.visualcti.server.connector.link.adapter;
 
+import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
+import java.io.EOFException;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
 import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.Executor;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.jdom.Element;
 import org.visualcti.core.feature.ConnectorSecurityFeature;
 import org.visualcti.server.connector.link.Link;
@@ -69,39 +73,70 @@ import org.visualcti.server.unit.RunnableUnitAdapter;
  * @see Transport
  */
 public abstract class AbstractTransport extends RunnableUnitAdapter implements Transport {
-    private final static String LAST_PACKET = "LAST_PACKET";
-    private final AtomicReference<AccessPermissionsUser> authenticatedUser = new AtomicReference<>(null);
+    // requesting login 3 times before reject
+    private final static int MAX_ATTEMPTS = 3;
+    // the special packet to stop transport's messages exchange
+    private final static String LAST_PACKET = "LAST_MESSAGE_PACKET";
+    // the flag to indicate that transport is authenticated
+    private volatile boolean authenticated = false;
+    // outgoing packets queue
+    private final AtomicBoolean sendingOnline = new AtomicBoolean(false);
     private final BlockingQueue<String> sentEventPackets = new LinkedBlockingQueue<>();
+    // incoming packets queue
+    private final AtomicBoolean receivingOnline = new AtomicBoolean(false);
     private final BlockingQueue<String> receivedCommandPackets = new LinkedBlockingQueue<>();
+    // I/O streams to provide login sequence
+    private final BufferedReader loginIn;
+    private final PrintWriter loginOut;
 
-    /**
-     * <accessor>
-     * To get or make authenticated user for the transport
-     *
-     * @return authenticated user or null if authentication failed
-     */
-    @Override
-    public AccessPermissionsUser authenticatedUser() {
-        if (authenticatedUser.get() == null) {
-            final ConnectorSecurityFeature securityFeature = getLink().getFactory().getSecurity();
-            authenticatedUser.getAndSet(authenticateClient(securityFeature));
-        }
-        return authenticatedUser.get();
+    protected AbstractTransport(Link.Connection connection) throws IOException {
+        loginIn = new BufferedReader(new InputStreamReader(connection.getInputStream()));
+        loginOut = new PrintWriter(connection.getOutputStream());
     }
 
     /**
-     * <low-level>
-     * To authenticate the connected client in the low-level manner using login/password schema<BR/>
+     * <action>
+     * To authenticate connected user for the messages transport using security feature
      *
-     * @param securityFeature the feature to authenticate connected client's user
-     * @see ConnectorSecurityFeature#loginUser(String, String)
-     * @see ConnectorSecurityFeature#findUser(String)
+     * @param security security feature
+     * @return authenticated user or optional empty
+     * @throws IOException if transport is not ready for data exchange
+     * @see ConnectorSecurityFeature
+     * @see Optional
+     * @see AccessPermissionsUser
      */
-    protected abstract AccessPermissionsUser authenticateClient(ConnectorSecurityFeature securityFeature);
+    @Override
+    public Optional<AccessPermissionsUser> authenticate(final ConnectorSecurityFeature security) throws IOException {
+        if (isStarted()) {
+            // transport is already started
+            return Optional.empty();
+        }
+        // clearing the user is authenticated flag (transport cannot start)
+        authenticated = false;
+        //
+        // doing login attempts
+        for (int i = 0; i < MAX_ATTEMPTS; i++) {
+            // remote client login attempt
+            final Optional<String> userId = loginRemoteClient(security);
+            // checking login result
+            if (userId.isPresent()) {
+                // remote client is authenticated
+                final Optional<AccessPermissionsUser> user = security.findUser(userId.get());
+                if (user.isPresent()) {
+                    // setting up the user is authenticated flag (transport can start now)
+                    authenticated = true;
+                    // client is authenticated successfully
+                    return user;
+                }
+            }
+        }
+        // try login count is exceed
+        return Optional.empty();
+    }
 
     @Override
     public boolean canStartUnit() {
-        return authenticatedUser.get() != null;
+        return authenticated;
     }
 
     @Override
@@ -117,6 +152,33 @@ public abstract class AbstractTransport extends RunnableUnitAdapter implements T
     public void stopUnitRunnable() {
         if (!sentEventPackets.offer(LAST_PACKET) || !receivedCommandPackets.offer(LAST_PACKET)) {
             dispatchError("Unable to stop the transport");
+        }
+    }
+
+    @Override
+    public void currentUnitState(final UnitState unitState) {
+        // updating the state of the unit
+        super.currentUnitState(unitState);
+        // waiting for working threads' states changed according to the new unit state
+        switch (unitState) {
+            case ACTIVE:
+                //
+                // to wait for the threads' starting
+                waitForWorkingThreads(true);
+                break;
+            case PASSIVE:
+                //
+                // to wait for the threads' stopping
+                waitForWorkingThreads(false);
+                break;
+            case BROKEN:
+                stopUnitRunnable();
+                //
+                // to wait for the threads' stopping
+                waitForWorkingThreads(false);
+                break;
+            default:
+                throw new IllegalArgumentException("Unknown unit state: " + unitState);
         }
     }
 
@@ -152,54 +214,6 @@ public abstract class AbstractTransport extends RunnableUnitAdapter implements T
      */
     protected void sendPacket(String eventPacket) throws IOException {
         throw new UnsupportedOperationException("Not implemented");
-    }
-
-    // sending unit events from the sent-event packets queue
-    private void sendingPackets() {
-        if (transportIsReady()) {
-            dispatchEvent("Transport's packets sending starts.");
-        } else {
-            dispatchError("Transport is not ready.");
-            return;
-        }
-        //
-        // scanning the sent-event packets queue
-        while (isReady()) {
-            try {
-                // getting the packet from the sent-event packets queue
-                final String eventPacket = sentEventPackets.poll(100L, TimeUnit.MILLISECONDS);
-                if (LAST_PACKET.equals(eventPacket)) {
-                    // last packet is sent stopping packets queue processing leaving the main loop
-                    break;
-                }
-                if (isEmptyString.negate().test(eventPacket)) {
-                    // valid packet is ready to send physically
-                    sendPacket(eventPacket);
-                }
-            } catch (InterruptedException | IOException e) {
-                // something went wrong therefore leaving the main loop
-                dispatchError(e, "Cannot send the event.");
-                // stopping the internal runnable parts of the unit
-                stopUnitRunnable();
-                // marking the transport as broken
-                currentUnitState(UnitState.BROKEN);
-                break;
-            }
-        }
-        // cleaning the sent-event packets queue
-        sentEventPackets.clear();
-    }
-
-    // waiting for transport's readiness during 1 second maximum
-    private boolean transportIsReady() {
-        for (int i = 0; i < 10 && !isReady(); i++) {
-            try {
-                TimeUnit.MILLISECONDS.sleep(100);
-            } catch (InterruptedException e) {
-                // doing nothing here
-            }
-        }
-        return isReady();
     }
 
     /**
@@ -259,39 +273,6 @@ public abstract class AbstractTransport extends RunnableUnitAdapter implements T
         throw new UnsupportedOperationException("Not implemented");
     }
 
-    private void receivingPackets() {
-        if (transportIsReady()) {
-            dispatchEvent("Transport's packets receiving starts.");
-        } else {
-            dispatchError("Transport is not ready.");
-            return;
-        }
-        //
-        // receiving packets
-        while (isReady()) {
-            try {
-                if (receivedCommandPackets.contains(LAST_PACKET)) {
-                    // last packet is sent stopping packets queue processing leaving the main loop
-                    break;
-                }
-                final String packet = receivePacket();
-                if (isEmptyString.negate().test(packet)) {
-                    receivedCommandPackets.add(packet);
-                }
-            } catch (IOException e) {
-                // something went wrong therefore leaving the main loop
-                dispatchError(e, "Cannot receive the command-packet.");
-                // stopping the internal runnable parts of the unit
-                stopUnitRunnable();
-                // marking the transport as broken
-                currentUnitState(UnitState.BROKEN);
-                break;
-            }
-        }
-        // cleaning the received-command packets queue
-        receivedCommandPackets.clear();
-    }
-
     /**
      * <accessor>
      * To get Type of unit as string (service, manager, subsystem, etc.)
@@ -317,6 +298,133 @@ public abstract class AbstractTransport extends RunnableUnitAdapter implements T
     @Override
     public void close() throws IOException {
         Transport.super.close();
-        authenticatedUser.getAndSet(null);
+        authenticated = false;
+    }
+
+    /// private methods
+    // to wait for the working threads states changed
+    private void waitForWorkingThreads(boolean online) {
+        while (sendingOnline.get() != online || receivingOnline.get() != online) {
+            try {
+                TimeUnit.MILLISECONDS.sleep(50);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+    }
+
+    // to make connection with remote client
+    private Optional<String> loginRemoteClient(final ConnectorSecurityFeature security) throws IOException {
+        //
+        // getting user's login
+        loginOut.print("Login: ");
+        loginOut.flush();
+        final String username = loginIn.readLine();
+        if (isEmptyString.test(username)) {
+            throw new EOFException();
+        }
+        //
+        // getting user's password
+        loginOut.print("Password: ");
+        loginOut.flush();
+        //
+        // trying to log in the user
+        return security.loginUser(username, loginIn.readLine());
+    }
+
+    // waiting for transport's readiness during 1 second maximum
+    private boolean transportIsReady() {
+        for (int i = 0; i < 10 && !isReady(); i++) {
+            try {
+                TimeUnit.MILLISECONDS.sleep(100);
+            } catch (InterruptedException e) {
+                // doing nothing here
+            }
+        }
+        return isReady();
+    }
+
+    // sending unit events from the sent-event packets queue to the sender's implementation
+    private void sendingPackets() {
+        if (transportIsReady()) {
+            dispatchEvent("Transport's packets sending starts.");
+        } else {
+            dispatchError("Transport is not ready.");
+            return;
+        }
+        // setting up thread is working flag
+        sendingOnline.getAndSet(true);
+        //
+        // scanning the sent-event packets queue
+        while (isReady()) {
+            try {
+                // getting the packet from the sent-event packets queue
+                final String eventPacket = sentEventPackets.poll(100L, TimeUnit.MILLISECONDS);
+                if (LAST_PACKET.equals(eventPacket)) {
+                    // last packet is sent stopping packets queue processing leaving the main loop
+                    break;
+                }
+                if (isEmptyString.negate().test(eventPacket)) {
+                    // valid packet is ready to send physically
+                    sendPacket(eventPacket);
+                }
+            } catch (InterruptedException | IOException e) {
+                // something went wrong therefore leaving the main loop
+                dispatchError(e, "Cannot send the event.");
+                // stopping the internal runnable parts of the unit
+                stopUnitRunnable();
+                // marking the transport as broken
+                currentUnitState(UnitState.BROKEN);
+                break;
+            }
+        }
+        // setting up thread is working flag
+        sendingOnline.getAndSet(false);
+        // cleaning the sent-event packets queue
+        sentEventPackets.clear();
+    }
+
+    // receiving unit command packets from receiver's implementation and put them to the packets queue
+    private void receivingPackets() {
+        if (transportIsReady()) {
+            dispatchEvent("Transport's packets receiving starts.");
+        } else {
+            dispatchError("Transport is not ready.");
+            return;
+        }
+        // setting up thread is working flag
+        receivingOnline.getAndSet(true);
+        //
+        // receiving packets
+        while (isReady()) {
+            try {
+                if (receivedCommandPackets.contains(LAST_PACKET)) {
+                    // last packet is sent stopping packets queue processing leaving the main loop
+                    break;
+                }
+                final String packet = receivePacket();
+                if (isEmptyString.negate().test(packet)) {
+                    if (receivedCommandPackets.offer(packet)) {
+                        //
+                        dispatchEvent("Received command-packet: " + packet);
+                    } else {
+                        dispatchError("Cannot put the received command-packet to the queue. Packet: " + packet);
+                    }
+                }
+            } catch (IOException e) {
+                // something went wrong therefore leaving the main loop
+                dispatchError(e, "Cannot receive the command-packet.");
+                // stopping the internal runnable parts of the unit
+                stopUnitRunnable();
+                // marking the transport as broken
+                currentUnitState(UnitState.BROKEN);
+                break;
+            }
+        }
+        // setting up thread is working flag
+        receivingOnline.getAndSet(false);
+        // cleaning the received-command packets queue
+        receivedCommandPackets.clear();
     }
 }

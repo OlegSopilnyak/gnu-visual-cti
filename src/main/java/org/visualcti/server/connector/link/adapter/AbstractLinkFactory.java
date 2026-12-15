@@ -37,16 +37,10 @@ Fax number: 217-356-3356
 */
 package org.visualcti.server.connector.link.adapter;
 
-import java.io.BufferedReader;
-import java.io.EOFException;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
-import java.util.function.Predicate;
 import org.jdom.Attribute;
 import org.jdom.Element;
 import org.visualcti.core.feature.ConnectorSecurityFeature;
@@ -55,7 +49,6 @@ import org.visualcti.server.connector.link.Link;
 import org.visualcti.server.connector.link.Transport;
 import org.visualcti.server.core.unit.RunnableServerUnit;
 import org.visualcti.server.core.unit.exception.ServerUnitException;
-import org.visualcti.server.core.unit.message.UnitMessage;
 import org.visualcti.server.core.unit.message.access.group.AccessPermissionsUser;
 import org.visualcti.server.service.Service;
 import org.visualcti.server.unit.RunnableUnitAdapter;
@@ -79,10 +72,9 @@ import org.visualcti.server.unit.RunnableUnitAdapter;
 public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements Link.Factory {
     // the name of factory's xml-element attributes that should be ignored
     private static final List<String> ignoredAttributeNames = Arrays.asList(UNIT_TYPE_PACKAGE, UNIT_TYPE_CLASS);
-    // requesting login 3 times before reject
-    final static int MAX_ATTEMPTS = 3;
     // the name of the factory
     private String factoryName;
+    // the description of the factory
     protected String description;
 
     /**
@@ -90,12 +82,21 @@ public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements
      * To get the connectors security feature
      *
      * @return the connectors security feature instance or null if not assigned
+     * @see ConnectorSecurityFeature
+     * @see UnitRegistry#lookup(Class)
      */
     @Override
     public ConnectorSecurityFeature getSecurity() {
+        if (!isStarted()) {
+            // the factory is not started yet
+            return null;
+        }
+        //
+        // getting the security feature instance from the unit registry
         try {
             return UnitRegistry.lookup(ConnectorSecurityFeature.class);
         } catch (ServerUnitException e) {
+            // something went wrong during look up connector's security in the units registry
             dispatchError(e, "Failed to lookup security feature");
             return null;
         }
@@ -103,12 +104,13 @@ public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements
 
     @Override
     protected void settingUpBasePart(final Element xml) {
-        // doing nothing with the xml-element keeping original XML
-        // Here we don't use builder stuff of the server unit
-        // just analyzing attributes and element's text as the description
-        description = xml.getText().trim();
+        // just analyzing element's attributes
         final List<Attribute> factoryAttributes = xml.getAttributes();
-        factoryAttributes.stream().filter(attribute -> !ignoredAttribute(attribute)).forEach(this::applyFor);
+        factoryAttributes.stream()
+                .filter(attribute -> !ignoredAttribute(attribute))
+                .forEach(this::applyFor);
+        // just applying the element's text as the description
+        this.description = xml.getText().trim();
     }
 
     /**
@@ -117,6 +119,7 @@ public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements
      *
      * @param attribute the attribute of the xml-element to check
      * @return true if attribute should be ignored
+     * @see #settingUpBasePart(Element)
      */
     protected boolean ignoredAttribute(final Attribute attribute) {
         return attribute == null || ignoredAttributeNames.contains(attribute.getName());
@@ -127,6 +130,7 @@ public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements
      * To apply attribute's value to the factory instance's field
      *
      * @param attribute the attribute of the xml-element to apply
+     * @see #settingUpBasePart(Element)
      */
     protected void applyFor(final Attribute attribute) {
         if (Objects.equals(attribute.getName(), FACTORY_NAME_ATTRIBUTE)) {
@@ -136,84 +140,28 @@ public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements
 
     /**
      * <creator>
-     * To create a new transport instance or open it if any
+     * To create a new transport (passive) instance
      *
      * @return the new transport instance
      * @throws IOException if it cannot open transport by security reason for example
-     * @see ConnectorSecurityFeature#loginUser(String, String)
-     * @see ConnectorSecurityFeature#findUser(String)
-     * @see Transport#authenticatedUser()
      */
     @Override
-    public Transport openTransport() throws IOException {
-        final Optional<AccessPermissionsUser> user = connectedUser();
-        if (user.isPresent()) {
-            return createTransport(message -> user.get().isPermitted(message));
-        }
-        return null;
-    }
-
-    /**
-     * <builder>
-     * To create the new transport instance with the messages checker
-     *
-     * @param messageAllowed predicate to check if the message is allowed
-     * @return built transport instance
-     * @throws IOException if the transport cannot be created
-     */
-    protected abstract Transport createTransport(Predicate<UnitMessage> messageAllowed) throws IOException;
-
-    /**
-     * <action>
-     * To get the connected user for the transport
-     *
-     * @return connected user
-     * @throws IOException if the user cannot be retrieved
-     * @see #openTransport()
-     * @see AccessPermissionsUser
-     */
-    protected Optional<AccessPermissionsUser> connectedUser() throws IOException {
-        for (int i = 0; i < MAX_ATTEMPTS; i++) {
-            final Optional<String> userId = loggedInUserId();
-            if (userId.isPresent()) {
-                final Optional<AccessPermissionsUser> user = getSecurity().findUser(userId.get());
-                if (user.isPresent()) {
-                    return user;
-                }
-            }
-        }
-        return Optional.empty();
-    }
-
-    /**
-     * <action>
-     * To get the print writer for the transport
-     *
-     * @return print writer
-     */
-    protected PrintWriter printer() {
-        return new PrintWriter(System.out);
-    }
-
-    /**
-     * <action>
-     * To get the buffered reader for the transport
-     *
-     * @return buffered reader
-     */
-    protected BufferedReader reader() {
-        return new BufferedReader(new InputStreamReader(System.in));
+    public Transport createTransport(Link.Connection connection) throws IOException {
+        throw new UnsupportedOperationException("Not implemented. Please do it in the child class.");
     }
 
     /**
      * <creator>
-     * To create a new connector link instance and attach it to the factory
+     * To create a new connector link (passive) instance depends on factory's implementation
      *
+     * @param userMessagesPermissions the authenticated user's permissions
      * @return the new connector link instance
+     * @throws IOException if it cannot open
+     * @see Link
      */
     @Override
-    public Link openLink() {
-        return null;
+    public Link createLink(AccessPermissionsUser userMessagesPermissions) throws IOException {
+        throw new UnsupportedOperationException("Not implemented. Please do it in the child class.");
     }
 
     /**
@@ -223,8 +171,12 @@ public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements
      * @param link the connector link instance to close
      */
     @Override
-    public void closeLink(Link link) {
-
+    public void closeLink(final Link link) {
+        // detaching connector link from the factory
+        if (!remove(link)) {
+            // could not remove the connector's link from the factory
+            dispatchError( "Couldn't removed from factory the link name: " + link.getName() + " ID: " + link.getId());
+        }
     }
 
     /**
@@ -268,26 +220,6 @@ public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements
     @Override
     protected String getUnitDescription() {
         return description;
-    }
-
-    /// private methods
-    // to make connection with remote client
-    private Optional<String> loggedInUserId() throws IOException {
-        //
-        // getting user's login
-        printer().print("Login: ");
-        printer().flush();
-        final String login = reader().readLine();
-        if (isEmptyString.test(login)) {
-            throw new EOFException();
-        }
-        //
-        // getting user's password
-        printer().print("Password: ");
-        printer().flush();
-        //
-        // trying to log in the user
-        return getSecurity().loginUser(login, reader().readLine());
     }
 
 }

@@ -129,7 +129,7 @@ public class ApplicationServerAdapterTest {
         application.initialize();
 
         // acting
-        Stream<SubSystem>partsStream = application.serverParts();
+        Stream<SubSystem>partsStream = application.serverSystems();
 
         // check results
         assertThat(partsStream.count()).isNotZero();
@@ -145,7 +145,7 @@ public class ApplicationServerAdapterTest {
         // check the behavior
         verify(application).prepareXmlDocument(any(InputStream.class));
         // check results
-        assertThat(application.serverParts().count()).isNotZero();
+        assertThat(application.serverSystems().count()).isNotZero();
     }
 
     @Test
@@ -323,7 +323,7 @@ public class ApplicationServerAdapterTest {
     public void shouldCantStartApplicationServerUnit_NoSubSystemToStart() throws Exception {
         // preparing test data
         application.initialize();
-        doReturn(Stream.empty()).when(application).serverParts();
+        doReturn(Stream.empty()).when(application).serverSystems();
 
         // acting
         boolean canStart = application.canStartUnit();
@@ -336,12 +336,12 @@ public class ApplicationServerAdapterTest {
     public void shouldStartServerSystems() throws Exception {
         // preparing test data
         application.initialize();
-        int children = application.serverParts().map(SubSystem::getSystemManager)
+        int children = application.serverSystems().map(SubSystem::getSystemManager)
                 .filter(Objects::nonNull).map(RunnableServerUnit.class::cast)
                 .map(unit -> unit.runnableChildren().count()).map(Long::intValue)
                 .reduce(0, Integer::sum);
         assertThat(children).isNotZero();
-//        application.serverParts().forEach(sys -> assertThat(sys.getSystemManager().isStarted()).isFalse());
+//        application.serverSystems().forEach(sys -> assertThat(sys.getSystemManager().isStarted()).isFalse());
         reset(application);
 
         // acting
@@ -352,7 +352,7 @@ public class ApplicationServerAdapterTest {
         verify(application, atLeastOnce()).startUnitChild(any(RunnableServerUnit.class));
         verify(application, atLeastOnce()).dispatch(any(UnitMessage.class));
         // check results
-//        application.serverParts().forEach(sys -> assertThat(sys.getSystemManager().isStarted()).isTrue());
+//        application.serverSystems().forEach(sys -> assertThat(sys.getSystemManager().isStarted()).isTrue());
     }
 
     @Test
@@ -385,7 +385,7 @@ public class ApplicationServerAdapterTest {
         // preparing test data
         application.initialize();
         application.Start();
-//        application.serverParts().forEach(sys -> assertThat(sys.getSystemManager().isStarted()).isTrue());
+//        application.serverSystems().forEach(sys -> assertThat(sys.getSystemManager().isStarted()).isTrue());
         reset(application);
 
         // acting
@@ -396,7 +396,7 @@ public class ApplicationServerAdapterTest {
         verify(application, atLeastOnce()).stopUnitChild(any(RunnableServerUnit.class));
         verify(application, atLeastOnce()).dispatch(any(UnitMessage.class));
         // check results
-//        application.serverParts().forEach(sys -> assertThat(sys.getSystemManager().isStarted()).isFalse());
+//        application.serverSystems().forEach(sys -> assertThat(sys.getSystemManager().isStarted()).isFalse());
     }
 
     @Test
@@ -462,7 +462,7 @@ public class ApplicationServerAdapterTest {
     public void shouldUpdateSeverSystemXml() throws IOException, DataConversionException {
         // preparing test data
         application.initialize();
-        SubSystem tasks = application.serverParts()
+        SubSystem tasks = application.serverSystems()
                 .filter(sys -> sys.getSystemElementName().equals("Tasks")).findFirst()
                 .orElse(null);
         assertThat(tasks).isNotNull();
@@ -485,7 +485,7 @@ public class ApplicationServerAdapterTest {
     public void shouldExecuteUpdateSystemCommand() throws Exception {
         // preparing test data
         application.initialize();
-        SubSystem tasks = application.serverParts()
+        SubSystem tasks = application.serverSystems()
                 .filter(sys -> sys.getSystemElementName().equals("Tasks")).findFirst()
                 .orElse(null);
         assertThat(tasks).isNotNull();
@@ -531,7 +531,7 @@ public class ApplicationServerAdapterTest {
     public void shouldNotExecuteUpdateSystemCommand_WrongRequestTypeParameter() throws Exception {
         // preparing test data
         application.initialize();
-        SubSystem tasks = application.serverParts()
+        SubSystem tasks = application.serverSystems()
                 .filter(sys -> sys.getSystemElementName().equals("Tasks")).findFirst()
                 .orElse(null);
         assertThat(tasks).isNotNull();
@@ -564,7 +564,7 @@ public class ApplicationServerAdapterTest {
     public void shouldNotExecuteUpdateSystemCommand_WrongSystemXmlParameter() throws Exception {
         // preparing test data
         application.initialize();
-        SubSystem tasks = application.serverParts()
+        SubSystem tasks = application.serverSystems()
                 .filter(sys -> sys.getSystemElementName().equals("Tasks")).findFirst()
                 .orElse(null);
         assertThat(tasks).isNotNull();
@@ -613,7 +613,7 @@ public class ApplicationServerAdapterTest {
     public void shouldNotExecuteUpdateSystemCommand_WrongSystemXmlParameter2() throws Exception {
         // preparing test data
         application.initialize();
-        SubSystem tasks = application.serverParts()
+        SubSystem tasks = application.serverSystems()
                 .filter(sys -> sys.getSystemElementName().equals("Tasks")).findFirst()
                 .orElse(null);
         assertThat(tasks).isNotNull();

@@ -39,6 +39,7 @@ package org.visualcti.server.connector.link;
 
 import java.io.IOException;
 import java.util.Optional;
+import org.visualcti.core.feature.ConnectorSecurityFeature;
 import org.visualcti.server.core.unit.RunnableServerUnit;
 import org.visualcti.server.core.unit.ServerUnit;
 import org.visualcti.server.core.unit.message.UnitMessage;
@@ -66,12 +67,17 @@ public interface Transport extends RunnableServerUnit {
     }
 
     /**
-     * <accessor>
-     * to authenticate user for the transport
+     * <action>
+     * To authenticate connected user for the messages transport using security feature
      *
-     * @return authenticated user
+     * @param security security feature
+     * @return authenticated user or optional empty
+     * @throws IOException if transport is not ready for data exchange
+     * @see ConnectorSecurityFeature
+     * @see Optional
+     * @see AccessPermissionsUser
      */
-    AccessPermissionsUser authenticatedUser();
+    Optional<AccessPermissionsUser> authenticate(ConnectorSecurityFeature security) throws IOException;
 
     /**
      * <accessor>
@@ -103,6 +109,7 @@ public interface Transport extends RunnableServerUnit {
      * Usually get it from the events queue for {@link Link#dispatch(UnitMessage)}
      *
      * @param event event to send
+     * @throws IOException if transport is not ready for data exchange
      * @see UnitMessage
      * @see Link#dispatch(UnitMessage)
      */

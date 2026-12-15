@@ -39,6 +39,7 @@ package org.visualcti.server.service;
 
 import java.io.IOException;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 import org.jdom.Element;
 import org.visualcti.core.XmlAware;
 import org.visualcti.server.core.unit.RunnableServerUnit;
@@ -129,5 +130,22 @@ public interface Service extends RunnableServerUnit {
      */
     static boolean isServiceOwner(final Service owner, final Service master) {
         return owner != null && (master.equals(owner) || isServiceOwner(owner.getServiceOwner(), master));
+    }
+
+    // waiting for service's readiness during 1 second maximum
+    static boolean serviceIsReady(final RunnableServerUnit service) {
+        for (int i = 0; i < 10 && !service.isStarted(); i++) {
+            waitFor(100, service);
+        }
+        return service.isStarted();
+    }
+
+    // waiting for the particular milliseconds duration
+    static void waitFor(final long milliseconds, final RunnableServerUnit service) {
+        try {
+            TimeUnit.MILLISECONDS.sleep(milliseconds);
+        } catch (InterruptedException e) {
+            service.dispatchError(e, "Waiting for is interrupted.");
+        }
     }
 }

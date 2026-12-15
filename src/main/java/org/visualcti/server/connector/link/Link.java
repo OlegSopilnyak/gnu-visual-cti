@@ -37,21 +37,27 @@ Fax number: 217-356-3356
 */
 package org.visualcti.server.connector.link;
 
+import java.io.Closeable;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.stream.Stream;
 import org.visualcti.core.feature.ConnectorSecurityFeature;
+import org.visualcti.server.core.infrastructure.ServerConnector;
 import org.visualcti.server.core.unit.RunnableServerUnit;
 import org.visualcti.server.core.unit.ServerUnit;
 import org.visualcti.server.core.unit.message.UnitMessage;
+import org.visualcti.server.core.unit.message.access.group.AccessPermissionsUser;
 import org.visualcti.server.core.unit.message.action.UnitActionError;
 import org.visualcti.server.core.unit.message.action.UnitActionEvent;
 import org.visualcti.server.core.unit.message.command.ServerCommandExecutable;
 import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
 import org.visualcti.server.core.unit.message.command.ServerCommandResponse;
+import org.visualcti.server.service.Service;
 
 /**
  * <connector>
@@ -73,6 +79,17 @@ public interface Link extends RunnableServerUnit {
 
     /**
      * <accessor>
+     * To get Type of unit as string (service, manager, subsystem, etc.)
+     *
+     * @return the value
+     */
+    @Override
+    default String getType() {
+        return "[connector-link]";
+    }
+
+    /**
+     * <accessor>
      * To get the link's id for messages' correlation
      *
      * @return the link's factory instance
@@ -90,6 +107,17 @@ public interface Link extends RunnableServerUnit {
         return Optional.ofNullable(getOwner())
                 .filter(Factory.class::isInstance).map(Factory.class::cast)
                 .orElseThrow(() -> new IllegalStateException("Link factory as the unit's owner, is not set"));
+    }
+
+    /**
+     * <mutator>
+     * to add the transport to the connector's link
+     *
+     * @param transport the transport to add
+     * @return true if it's succeeded
+     */
+    default boolean addTransport(final Transport transport) {
+        return RunnableServerUnit.super.add(transport);
     }
 
     /**
@@ -133,7 +161,7 @@ public interface Link extends RunnableServerUnit {
 
     /**
      * <dispatcher>
-     * To dispatch event, error, or command response from the link as the result of server's command execution
+     * To dispatch event, error, or command response through the link as the result of server's command execution
      *
      * @param message action's message to dispatch
      * @throws IOException if transport is not ready for data exchange
@@ -144,7 +172,7 @@ public interface Link extends RunnableServerUnit {
      * @see Transport#send(UnitMessage)
      * @see #isAlive()
      */
-    default void dispatchCommandResult(UnitMessage message) throws IOException {
+    default void dispatchResult(UnitMessage message) throws IOException {
         if (isAlive()) {
             getTransport().send(message);
         }
@@ -176,20 +204,42 @@ public interface Link extends RunnableServerUnit {
         return isAlive() ? getFactory().asynchronousTasks() : null;
     }
 
-    interface ServerCommandExecutor {
-        /**
-         * <action>
-         * To execute the server command request
-         *
-         * @param request the server command request
-         */
-        void execute(ServerCommandRequest request);
-    }
     /**
      * <connector>
      * <p>Title: Visual CTI Java Telephony Server</p>
      * <p>Description: VisualCTI Applications Server,<br>
-     * Connector:Link:Factory: The builder of link instances and transport instances</p>
+     * Connector:Link:Connection: The connection between server and client</p>
+     * <p>Copyright: Copyright (c) 2002 Prominic Technologies, Inc. & Prominic Ukraine Co.</p>
+     * <p>Company: Prominic Ukraine Co.</p>
+     *
+     * @author Sopilnyak Oleg
+     * @version 3.2
+     */
+    interface Connection extends Closeable {
+        /**
+         * <accesssor>
+         * To get the input stream of the connection
+         *
+         * @return the input stream
+         * @throws IOException if an I/O error occurs
+         */
+        InputStream getInputStream() throws IOException;
+
+        /**
+         * <accesssor>
+         * To get the output stream of the connection
+         *
+         * @return the output stream
+         * @throws IOException if an I/O error occurs
+         */
+        OutputStream getOutputStream() throws IOException;
+    }
+
+    /**
+     * <connector>
+     * <p>Title: Visual CTI Java Telephony Server</p>
+     * <p>Description: VisualCTI Applications Server,<br>
+     * Connector:Link:Factory: The container of the connector's links and link's transports</p>
      * <p>Copyright: Copyright (c) 2002 Prominic Technologies, Inc. & Prominic Ukraine Co.</p>
      * <p>Company: Prominic Ukraine Co.</p>
      *
@@ -205,12 +255,71 @@ public interface Link extends RunnableServerUnit {
         String FACTORY_NAME_ATTRIBUTE = "name";
 
         /**
-         * <accessor>
-         * To get the asynchronous tasks executor
+         * <action>
+         * The main loop of the factory's connections management
          *
-         * @return the asynchronous tasks executor
+         * @see #connectionEstablished()
+         * @see #createTransport(Connection)
+         * @see Transport#authenticate(ConnectorSecurityFeature)
+         * @see #createLink(AccessPermissionsUser)
+         * @see ServerUnit#add(ServerUnit)
+         * @see Link#addTransport(Transport)
+         * @see Link#Start()
          */
-        Executor asynchronousTasks();
+        default void manageLinkConnections() {
+            if (Service.serviceIsReady(this)) {
+                dispatchEvent("Connector's command execution starts.");
+            } else {
+                dispatchError("Connector is not ready.");
+                return;
+            }
+            while (isStarted()) {
+                // waiting for the connection established by the links factory
+                final Connection connection = connectionEstablished();
+                if (connection != null) {
+                    // the connector's connection established well
+                    try {
+                        dispatchEvent("Connector's connection established.");
+                        // creating the transport for the connection
+                        final Transport transport = createTransport(connection);
+                        //
+                        // authenticating the connected client
+                        transport.authenticate(getSecurity()).ifPresent(userMessagesPermissions -> {
+                            //
+                            // established connection is authenticated
+                            dispatchEvent("Connector's connection authenticated.");
+                            // creating the link of the messages' exchange permitted by the user's permissions
+                            try {
+                                final Link connectorLink = createLink(userMessagesPermissions);
+                                // adding the transport to the link
+                                connectorLink.add(transport);
+                                // adding the link to the factory
+                                add(connectorLink);
+                                // starting the connector's link
+                                connectorLink.Start();
+                                dispatchEvent("Started the Connector's Link :" + connectorLink.getName());
+                            } catch (IOException e) {
+                                dispatchError(e, "Cannot start connector's connection link.");
+                            }
+                        });
+                        //
+                        // waiting for 100 milliseconds before next connection taking
+                        Service.waitFor(100L, this);
+                    } catch (IOException e) {
+                        dispatchError(e, "Cannot start connector's messages transport.");
+                    }
+                }
+            }
+        }
+
+        /**
+         * <notification>
+         * The connection established by the links factory<BR/>
+         * It is a blocking operation.
+         *
+         * @return the connection established by the links factory
+         */
+        Connection connectionEstablished();
 
         /**
          * <acessor>
@@ -221,26 +330,71 @@ public interface Link extends RunnableServerUnit {
         ConnectorSecurityFeature getSecurity();
 
         /**
-         * <creator>
-         * To create a new transport instance or open it if any
+         * <accessor>
+         * To get Type of unit as string (service, manager, subsystem, etc.)
          *
-         * @return the new transport instance
-         * @throws IOException if it cannot open transport by security reason for example
-         * @see ConnectorSecurityFeature#loginUser(String, String)
-         * @see ConnectorSecurityFeature#findUser(String)
-         * @see Transport#authenticatedUser()
+         * @return the value
          */
-        Transport openTransport() throws IOException;
+        @Override
+        default String getType() {
+            return "[connector-link-factory]";
+        }
+
+        /**
+         * <accessor>
+         * To get the server connector
+         *
+         * @return the reference to the server connector
+         * @see ServerConnector
+         */
+        default ServerConnector getConnector() {
+            return Optional.ofNullable(getOwner())
+                    .filter(ServerConnector.class::isInstance).map(ServerConnector.class::cast)
+                    .orElseThrow(() -> new IllegalStateException("Server Connector as the unit's owner, is not set"));
+        }
+
+        /**
+         * <accessor>
+         * To get the asynchronous tasks executor
+         *
+         * @return the asynchronous tasks executor
+         */
+        default Executor asynchronousTasks() {
+            return getConnector().asynchronousTasksExecutor();
+        }
 
         /**
          * <creator>
-         * To create a new connector link instance and attach it to the factory
+         * To create a new transport (passive) instance
          *
+         * @param connection the connection to create the transport for
+         * @return the new transport instance
+         * @throws IOException if it cannot open transport by security reason for example
+         */
+        Transport createTransport(Connection connection) throws IOException;
+
+        /**
+         * <creator>
+         * To create a new connector link (passive) instance depends on factory's implementation
+         *
+         * @param userMessagesPermissions the authenticated user's permissions
          * @return the new connector link instance
          * @throws IOException if it cannot open
          * @see Link
          */
-        Link openLink() throws IOException;
+        Link createLink(AccessPermissionsUser userMessagesPermissions) throws IOException;
+
+        /**
+         * <mutator>
+         * to add the connector's link to the factory
+         *
+         * @param link the link to add
+         * @return true if it's succeeded
+         * @see ServerUnit#add(ServerUnit)
+         */
+        default boolean addLink(final Link link) {
+            return RunnableServerUnit.super.add(link);
+        }
 
         /**
          * <action>

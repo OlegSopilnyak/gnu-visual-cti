@@ -288,7 +288,7 @@ public class ApplicationServerAdapter extends RunnableUnitAdapter implements App
      * @return stream to registered in the server sub-systems
      */
     @Override
-    public Stream<SubSystem> serverParts() {
+    public Stream<SubSystem> serverSystems() {
         return new ArrayList<>(system.values()).stream();
     }
 

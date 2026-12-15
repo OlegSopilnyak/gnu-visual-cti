@@ -53,8 +53,11 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
@@ -75,28 +78,39 @@ import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
 import org.visualcti.server.event.model.UnitMessages;
 
 public class AbstractTransportTest {
+    String login = "test";
+    String password = "test";
     ExecutorService realExecutor;
     AccessPermissionsUser user;
+    Link.Connection connection;
+    InputStream connectionInputStream;
+    OutputStream connectionOutputStream;
     Link.Factory factory;
     Link link;
     AbstractTransport transport;
 
     @Before
     public void setUp() throws Exception {
+        // connector's connection
+        connection = mock(Link.Connection.class);
+        String loginData = login + "\n" + password + "\n" + login + "\n" + password + "\n" + login + "\n" + password;
+        connectionInputStream = new ByteArrayInputStream(loginData.getBytes());
+        connectionOutputStream = System.out;
+        doReturn(connectionInputStream).when(connection).getInputStream();
+        doReturn(connectionOutputStream).when(connection).getOutputStream();
+        // transport declaration
+        transport = new AbstractTransport(connection) {
+        };
+        // user's permissions
         user = mock(AccessPermissionsUser.class);
+        // link infrastructure
         factory = mock(Link.Factory.class);
         link = mock(Link.class);
         doCallRealMethod().when(link).asynchronousTasks();
         doReturn(factory).when(link).getFactory();
         doReturn(true).when(link).isAlive();
-        transport = new AbstractTransport() {
-            @Override
-            protected AccessPermissionsUser authenticateClient(ConnectorSecurityFeature securityFeature) {
-                return user;
-            }
-        };
         transport.setOwner(link);
-        realExecutor = Executors.newFixedThreadPool(4);
+        realExecutor = Executors.newCachedThreadPool();
     }
 
     @After
@@ -109,50 +123,84 @@ public class AbstractTransportTest {
     @Test
     public void shouldAuthenticate() throws IOException {
         // preparing test data
+        String userId = "user-id";
         ConnectorSecurityFeature securityFeature = mock(ConnectorSecurityFeature.class);
+        doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, password);
+        doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
         AbstractTransport spiedTransport = spy(transport);
         spiedTransport.setOwner(link);
+        assertThat(spiedTransport.canStartUnit()).isFalse();
 
         // acting
-        AccessPermissionsUser authenticated = spiedTransport.authenticatedUser();
+        Optional<AccessPermissionsUser> authenticated = spiedTransport.authenticate(securityFeature);
 
         // check the behavior
-        verify(spiedTransport).authenticateClient(securityFeature);
+        verify(spiedTransport).isStarted();
+        verify(securityFeature, atLeastOnce()).loginUser(login, password);
+        verify(securityFeature, atLeastOnce()).findUser(userId);
         // check results
-        assertThat(authenticated).isSameAs(user);
+        assertThat(authenticated).isPresent();
+        assertThat(authenticated.get()).isSameAs(user);
+        assertThat(spiedTransport.canStartUnit()).isTrue();
     }
 
     @Test
-    public void shouldDonNotAuthenticate() throws IOException {
-        // preparing test data
+    public void shouldDonNotAuthenticate_WrongCredentials() throws IOException {
+        String userId = "user-id";
         ConnectorSecurityFeature securityFeature = mock(ConnectorSecurityFeature.class);
+        doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, "password");
+        doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
-        AbstractTransport spiedTransport = spy(new AbstractTransport() {
-            @Override
-            protected AccessPermissionsUser authenticateClient(ConnectorSecurityFeature securityFeature) {
-                return null;
-            }
-        });
+        AbstractTransport spiedTransport = spy(transport);
         spiedTransport.setOwner(link);
+        assertThat(spiedTransport.canStartUnit()).isFalse();
 
         // acting
-        AccessPermissionsUser authenticated = spiedTransport.authenticatedUser();
+        Optional<AccessPermissionsUser> authenticated = spiedTransport.authenticate(securityFeature);
 
         // check the behavior
-        verify(spiedTransport).authenticateClient(securityFeature);
+        verify(spiedTransport).isStarted();
+        verify(securityFeature, atLeastOnce()).loginUser(login, password);
+        verify(securityFeature, never()).findUser(anyString());
         // check results
-        assertThat(authenticated).isNull();
+        assertThat(authenticated).isEmpty();
+        assertThat(spiedTransport.canStartUnit()).isFalse();
+    }
+
+    @Test
+    public void shouldDonNotAuthenticate_WrongUserId() throws IOException {
+        String userId = "user-id";
+        ConnectorSecurityFeature securityFeature = mock(ConnectorSecurityFeature.class);
+        doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, password);
+        doReturn(Optional.of(user)).when(securityFeature).findUser("userId");
+        doReturn(securityFeature).when(factory).getSecurity();
+        AbstractTransport spiedTransport = spy(transport);
+        spiedTransport.setOwner(link);
+        assertThat(spiedTransport.canStartUnit()).isFalse();
+
+        // acting
+        Optional<AccessPermissionsUser> authenticated = spiedTransport.authenticate(securityFeature);
+
+        // check the behavior
+        verify(spiedTransport).isStarted();
+        verify(securityFeature, atLeastOnce()).loginUser(login, password);
+        verify(securityFeature, atLeastOnce()).findUser(userId);
+        // check results
+        assertThat(authenticated).isEmpty();
+        assertThat(spiedTransport.canStartUnit()).isFalse();
     }
 
     @Test
     public void shouldCanStartUnit() throws IOException {
-        // preparing test data
+        String userId = "user-id";
         ConnectorSecurityFeature securityFeature = mock(ConnectorSecurityFeature.class);
+        doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, password);
+        doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
         AbstractTransport spiedTransport = spy(transport);
         spiedTransport.setOwner(link);
-        spiedTransport.authenticatedUser();
+        assertThat(spiedTransport.authenticate(securityFeature)).isPresent();
 
         // acting
         boolean canStartUnit = spiedTransport.canStartUnit();
@@ -162,12 +210,9 @@ public class AbstractTransportTest {
     }
 
     @Test
-    public void shouldDoNotCanStartUnit() throws IOException {
+    public void shouldDoNotCanStartUnit_NotAuthenticated() {
         // preparing test data
-        ConnectorSecurityFeature securityFeature = mock(ConnectorSecurityFeature.class);
-        doReturn(securityFeature).when(factory).getSecurity();
         AbstractTransport spiedTransport = spy(transport);
-        spiedTransport.setOwner(link);
 
         // acting
         boolean canStartUnit = spiedTransport.canStartUnit();
@@ -180,12 +225,19 @@ public class AbstractTransportTest {
     public void shouldStartUnitRunnable() throws IOException {
         // preparing test data
         Executor executor = mock(Executor.class);
+        doAnswer(invocation -> {
+            realExecutor.execute(invocation.getArgument(0));
+            return null;
+        }).when(executor).execute(any(Runnable.class));
         doReturn(executor).when(factory).asynchronousTasks();
+        String userId = "user-id";
         ConnectorSecurityFeature securityFeature = mock(ConnectorSecurityFeature.class);
+        doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, password);
+        doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
-        AbstractTransport spiedTransport = spy(transport);
+        AbstractTransport spiedTransport = spy(new TestTransport(connection));
         spiedTransport.setOwner(link);
-        spiedTransport.authenticatedUser();
+        assertThat(spiedTransport.authenticate(securityFeature)).isPresent();
         assertThat(spiedTransport.isStarted()).isFalse();
 
         // acting
@@ -205,16 +257,22 @@ public class AbstractTransportTest {
     public void shouldStopUnitRunnable() throws IOException {
         // preparing test data
         Executor executor = mock(Executor.class);
+        doAnswer(invocation -> {
+            realExecutor.execute(invocation.getArgument(0));
+            return null;
+        }).when(executor).execute(any(Runnable.class));
         doReturn(executor).when(factory).asynchronousTasks();
+        String userId = "user-id";
         ConnectorSecurityFeature securityFeature = mock(ConnectorSecurityFeature.class);
+        doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, password);
+        doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
-        AbstractTransport spiedTransport = spy(transport);
+        AbstractTransport spiedTransport = spy(new TestTransport(connection));
         spiedTransport.setOwner(link);
-        spiedTransport.authenticatedUser();
-        assertThat(spiedTransport.isStarted()).isFalse();
+        spiedTransport.authenticate(securityFeature);
         spiedTransport.Start();
+        reset(spiedTransport);
         assertThat(spiedTransport.isReady()).isTrue();
-        reset(spiedTransport, executor);
 
         // acting
         spiedTransport.Stop();
@@ -245,17 +303,20 @@ public class AbstractTransportTest {
         }).when(executor).execute(any(Runnable.class));
         doReturn(executor).when(factory).asynchronousTasks();
         // prepare security feature
+        String userId = "user-id";
         ConnectorSecurityFeature securityFeature = mock(ConnectorSecurityFeature.class);
+        doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, password);
+        doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
         CountDownLatch latch = new CountDownLatch(1);
-        AbstractTransport spiedTransport = spy(new TestTransport() {
+        AbstractTransport spiedTransport = spy(new TestTransport(connection) {
             @Override
             protected void sendPacket(String eventPacket) {
                 latch.countDown();
             }
         });
         spiedTransport.setOwner(link);
-        spiedTransport.authenticatedUser();
+        spiedTransport.authenticate(securityFeature);
         // starting the transport
         spiedTransport.Start();
         // waiting for the transport's readiness
@@ -277,11 +338,14 @@ public class AbstractTransportTest {
     @Test
     public void shouldDoNotSendUnitEvent_TransportNotStarted() throws IOException {
         // preparing test data
+        String userId = "user-id";
         ConnectorSecurityFeature securityFeature = mock(ConnectorSecurityFeature.class);
+        doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, password);
+        doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
-        AbstractTransport spiedTransport = spy(new TestTransport());
+        AbstractTransport spiedTransport = spy(new TestTransport(connection));
         spiedTransport.setOwner(link);
-        spiedTransport.authenticatedUser();
+        spiedTransport.authenticate(securityFeature);
 
         // acting
         Exception error = assertThrows(Exception.class, () -> spiedTransport.send(mock(UnitActionEvent.class)));
@@ -310,11 +374,14 @@ public class AbstractTransportTest {
         doReturn(executor).when(factory).asynchronousTasks();
         doReturn(linkId).when(link).getId();
         // prepare security feature
+        String userId = "user-id";
         ConnectorSecurityFeature securityFeature = mock(ConnectorSecurityFeature.class);
+        doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, password);
+        doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
-        AbstractTransport spiedTransport = spy(new TestTransport());
+        AbstractTransport spiedTransport = spy(new TestTransport(connection));
         spiedTransport.setOwner(link);
-        spiedTransport.authenticatedUser();
+        spiedTransport.authenticate(securityFeature);
         // starting the transport
         spiedTransport.Start();
         // waiting for the transport's readiness
@@ -342,11 +409,14 @@ public class AbstractTransportTest {
     @Test
     public void shouldNotReceiveCommandRequest_TransportNotStarted() throws IOException {
         // preparing test data
+        String userId = "user-id";
         ConnectorSecurityFeature securityFeature = mock(ConnectorSecurityFeature.class);
+        doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, password);
+        doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
-        AbstractTransport spiedTransport = spy(new TestTransport());
+        AbstractTransport spiedTransport = spy(new TestTransport(connection));
         spiedTransport.setOwner(link);
-        spiedTransport.authenticatedUser();
+        spiedTransport.authenticate(securityFeature);
 
         // acting
         Exception error = assertThrows(Exception.class, spiedTransport::receive);
@@ -408,12 +478,19 @@ public class AbstractTransportTest {
     public void shouldBeReady() throws IOException {
         // preparing test data
         Executor executor = mock(Executor.class);
+        doAnswer(invocation -> {
+            realExecutor.execute(invocation.getArgument(0));
+            return null;
+        }).when(executor).execute(any(Runnable.class));
         doReturn(executor).when(factory).asynchronousTasks();
+        String userId = "user-id";
         ConnectorSecurityFeature securityFeature = mock(ConnectorSecurityFeature.class);
+        doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, password);
+        doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
-        AbstractTransport spiedTransport = spy(transport);
+        AbstractTransport spiedTransport = spy(new TestTransport(connection));
         spiedTransport.setOwner(link);
-        spiedTransport.authenticatedUser();
+        spiedTransport.authenticate(securityFeature);
         spiedTransport.Start();
         reset(spiedTransport);
 
@@ -427,13 +504,17 @@ public class AbstractTransportTest {
     }
 
     @Test
-    public void shouldNotBeReady() throws IOException {
+    public void shouldNotBeReady_NotStarted() throws IOException {
         // preparing test data
+        String userId = "user-id";
+        ConnectorSecurityFeature securityFeature = mock(ConnectorSecurityFeature.class);
+        doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, password);
+        doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
+        doReturn(securityFeature).when(factory).getSecurity();
         Executor executor = mock(Executor.class);
         doReturn(executor).when(factory).asynchronousTasks();
         AbstractTransport spiedTransport = spy(transport);
-        spiedTransport.authenticatedUser();
-        spiedTransport.Start();
+        spiedTransport.authenticate(securityFeature);
         reset(spiedTransport);
 
         // acting
@@ -442,24 +523,31 @@ public class AbstractTransportTest {
         // check the behavior
         verify(spiedTransport).isStarted();
         // check results
-        assertThat(ready).isTrue();
+        assertThat(ready).isFalse();
     }
 
     @Test
     public void shouldCloseTransport() throws IOException {
         // preparing test data
         Executor executor = mock(Executor.class);
+        doAnswer(invocation -> {
+            realExecutor.execute(invocation.getArgument(0));
+            return null;
+        }).when(executor).execute(any(Runnable.class));
         doReturn(executor).when(factory).asynchronousTasks();
+        String userId = "user-id";
         ConnectorSecurityFeature securityFeature = mock(ConnectorSecurityFeature.class);
+        doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, password);
+        doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
-        AbstractTransport spiedTransport = spy(transport);
+        doReturn(securityFeature).when(factory).getSecurity();
+        AbstractTransport spiedTransport = spy(new TestTransport(connection));
         spiedTransport.setOwner(link);
-        spiedTransport.authenticatedUser();
-        assertThat(spiedTransport.authenticatedUser()).isNotNull();
+        spiedTransport.authenticate(securityFeature);
+        assertThat(spiedTransport.canStartUnit()).isTrue();
         spiedTransport.Start();
         assertThat(spiedTransport.isReady()).isTrue();
         reset(spiedTransport, executor);
-        doReturn(null).when(spiedTransport).authenticateClient(any(ConnectorSecurityFeature.class));
 
         // acting
         spiedTransport.close();
@@ -468,11 +556,12 @@ public class AbstractTransportTest {
         verify(spiedTransport).Stop();
         verify(spiedTransport).stopUnitRunnable();
         // check results
-        assertThat(spiedTransport.authenticatedUser()).isNull();
+        assertThat(spiedTransport.isStopped()).isTrue();
+        assertThat(spiedTransport.canStartUnit()).isFalse();
     }
 
     /// inner classes
-    class TestTransport extends AbstractTransport {
+    static class TestTransport extends AbstractTransport {
         final String commandConfigurationXml =
                 "<unit-action-message>\n" +
                         "  <base action=\"start\" type=\"command\" date=\"\" thread=\"\" unitPath=\"Unknown\" />\n" +
@@ -483,9 +572,9 @@ public class AbstractTransportTest {
                         "  <parameter name=\"@need_response\" type=\"boolean\" direction=\"input\">true</parameter>\n" +
                         "  <parameter name=\"@request-is-done\" type=\"boolean\" direction=\"input\">true</parameter>\n" +
                         "</unit-action-message>\n";
-        @Override
-        protected AccessPermissionsUser authenticateClient(ConnectorSecurityFeature securityFeature) {
-            return user;
+
+        protected TestTransport(Link.Connection connection) throws IOException {
+            super(connection);
         }
 
         @Override
