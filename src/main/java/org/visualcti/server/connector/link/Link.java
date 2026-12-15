@@ -52,11 +52,8 @@ import org.visualcti.server.core.unit.RunnableServerUnit;
 import org.visualcti.server.core.unit.ServerUnit;
 import org.visualcti.server.core.unit.message.UnitMessage;
 import org.visualcti.server.core.unit.message.access.group.AccessPermissionsUser;
-import org.visualcti.server.core.unit.message.action.UnitActionError;
-import org.visualcti.server.core.unit.message.action.UnitActionEvent;
 import org.visualcti.server.core.unit.message.command.ServerCommandExecutable;
 import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
-import org.visualcti.server.core.unit.message.command.ServerCommandResponse;
 import org.visualcti.server.service.Service;
 
 /**
@@ -155,9 +152,7 @@ public interface Link extends RunnableServerUnit {
      * @see Transport#receive()
      * @see #isAlive()
      */
-    default ServerCommandRequest getCommandRequest() throws IOException {
-        return isAlive() ? getTransport().receive() : null;
-    }
+    ServerCommandRequest getCommandRequest() throws IOException;
 
     /**
      * <dispatcher>
@@ -166,31 +161,13 @@ public interface Link extends RunnableServerUnit {
      * @param message action's message to dispatch
      * @throws IOException if transport is not ready for data exchange
      * @see UnitMessage
-     * @see ServerCommandResponse
-     * @see UnitActionEvent
-     * @see UnitActionError
      * @see Transport#send(UnitMessage)
-     * @see #isAlive()
      */
-    default void dispatchResult(UnitMessage message) throws IOException {
-        if (isAlive()) {
-            getTransport().send(message);
-        }
-    }
+    void dispatchResult(UnitMessage message) throws IOException;
 
     @Override
     default void close() throws IOException {
         Stop();
-    }
-
-    /**
-     * <flag>
-     * To test is this Link is closed
-     *
-     * @return true if link is closed
-     */
-    default boolean isClosed() {
-        return !isStarted();
     }
 
     /**

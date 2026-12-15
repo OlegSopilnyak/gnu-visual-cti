@@ -38,9 +38,16 @@ Fax number: 217-356-3356
 package org.visualcti.server.connector.link.adapter;
 
 
+import java.io.IOException;
+import java.util.Optional;
 import java.util.UUID;
 import org.visualcti.server.connector.link.Link;
+import org.visualcti.server.connector.link.Transport;
+import org.visualcti.server.core.unit.ServerUnit;
+import org.visualcti.server.core.unit.message.UnitMessage;
+import org.visualcti.server.core.unit.message.access.group.AccessPermissionsUser;
 import org.visualcti.server.core.unit.message.command.ServerCommandExecutable;
+import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
 import org.visualcti.server.unit.RunnableUnitAdapter;
 
 /**
@@ -59,8 +66,11 @@ import org.visualcti.server.unit.RunnableUnitAdapter;
 public class AbstractConnectorLink extends RunnableUnitAdapter implements Link {
     private final UUID id;
     private String name;
+    private final AccessPermissionsUser userMessagesPermissions;
 
-    {
+    protected AbstractConnectorLink(AccessPermissionsUser userMessagesPermissions) {
+        // saving the messages permissions
+        this.userMessagesPermissions = userMessagesPermissions;
         // initializing link-id for the new link's instance
         id = UUID.randomUUID();
     }
@@ -90,5 +100,46 @@ public class AbstractConnectorLink extends RunnableUnitAdapter implements Link {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    @Override
+    public boolean canStartUnit() {
+        return isAlive();
+    }
+
+    /**
+     * <checker>
+     * To check is it permitted to transmit the message through the link
+     *
+     * @param message the message to check
+     * @return true if permitted, false otherwise
+     */
+    protected boolean isTransmitPermitted(final UnitMessage message) {
+        return message != null && isStarted() && isAlive() && Optional.ofNullable(userMessagesPermissions)
+                .map(userPermissions -> userPermissions.isPermitted(message))
+                .orElse(false);
+    }
+
+    @Override
+    public ServerCommandRequest getCommandRequest() throws IOException {
+        return Optional.ofNullable(getTransport().receive()).filter(this::isTransmitPermitted)
+                .map(request -> {
+                    // assigning the link's id value to the command request
+                    request.setLinkId(id.toString());
+                    return request;
+                }).orElse(null);
+    }
+
+    @Override
+    public void dispatchResult(final UnitMessage message) throws IOException {
+        if (isTransmitPermitted(message)) {
+            getTransport().send(message);
+        }
+    }
+
+    @Override
+    public boolean add(final ServerUnit unit) {
+        return Optional.ofNullable(unit).filter(Transport.class::isInstance).map(Transport.class::cast)
+                .map(this::addTransport).orElse(false);
     }
 }

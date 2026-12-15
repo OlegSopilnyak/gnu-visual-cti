@@ -72,7 +72,7 @@ import org.visualcti.server.unit.RunnableUnitAdapter;
  * @see RunnableUnitAdapter
  * @see Transport
  */
-public abstract class AbstractTransport extends RunnableUnitAdapter implements Transport {
+public abstract class AbstractLinkTransport extends RunnableUnitAdapter implements Transport {
     // requesting login 3 times before reject
     private final static int MAX_ATTEMPTS = 3;
     // the special packet to stop transport's messages exchange
@@ -89,7 +89,7 @@ public abstract class AbstractTransport extends RunnableUnitAdapter implements T
     private final BufferedReader loginIn;
     private final PrintWriter loginOut;
 
-    protected AbstractTransport(Link.Connection connection) throws IOException {
+    protected AbstractLinkTransport(Link.Connection connection) throws IOException {
         loginIn = new BufferedReader(new InputStreamReader(connection.getInputStream()));
         loginOut = new PrintWriter(connection.getOutputStream());
     }

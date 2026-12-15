@@ -87,7 +87,7 @@ public class AbstractTransportTest {
     OutputStream connectionOutputStream;
     Link.Factory factory;
     Link link;
-    AbstractTransport transport;
+    AbstractLinkTransport transport;
 
     @Before
     public void setUp() throws Exception {
@@ -99,7 +99,7 @@ public class AbstractTransportTest {
         doReturn(connectionInputStream).when(connection).getInputStream();
         doReturn(connectionOutputStream).when(connection).getOutputStream();
         // transport declaration
-        transport = new AbstractTransport(connection) {
+        transport = new AbstractLinkTransport(connection) {
         };
         // user's permissions
         user = mock(AccessPermissionsUser.class);
@@ -128,7 +128,7 @@ public class AbstractTransportTest {
         doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, password);
         doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
-        AbstractTransport spiedTransport = spy(transport);
+        AbstractLinkTransport spiedTransport = spy(transport);
         spiedTransport.setOwner(link);
         assertThat(spiedTransport.canStartUnit()).isFalse();
 
@@ -152,7 +152,7 @@ public class AbstractTransportTest {
         doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, "password");
         doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
-        AbstractTransport spiedTransport = spy(transport);
+        AbstractLinkTransport spiedTransport = spy(transport);
         spiedTransport.setOwner(link);
         assertThat(spiedTransport.canStartUnit()).isFalse();
 
@@ -175,7 +175,7 @@ public class AbstractTransportTest {
         doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, password);
         doReturn(Optional.of(user)).when(securityFeature).findUser("userId");
         doReturn(securityFeature).when(factory).getSecurity();
-        AbstractTransport spiedTransport = spy(transport);
+        AbstractLinkTransport spiedTransport = spy(transport);
         spiedTransport.setOwner(link);
         assertThat(spiedTransport.canStartUnit()).isFalse();
 
@@ -198,7 +198,7 @@ public class AbstractTransportTest {
         doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, password);
         doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
-        AbstractTransport spiedTransport = spy(transport);
+        AbstractLinkTransport spiedTransport = spy(transport);
         spiedTransport.setOwner(link);
         assertThat(spiedTransport.authenticate(securityFeature)).isPresent();
 
@@ -212,7 +212,7 @@ public class AbstractTransportTest {
     @Test
     public void shouldDoNotCanStartUnit_NotAuthenticated() {
         // preparing test data
-        AbstractTransport spiedTransport = spy(transport);
+        AbstractLinkTransport spiedTransport = spy(transport);
 
         // acting
         boolean canStartUnit = spiedTransport.canStartUnit();
@@ -235,7 +235,7 @@ public class AbstractTransportTest {
         doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, password);
         doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
-        AbstractTransport spiedTransport = spy(new TestTransport(connection));
+        AbstractLinkTransport spiedTransport = spy(new TestTransport(connection));
         spiedTransport.setOwner(link);
         assertThat(spiedTransport.authenticate(securityFeature)).isPresent();
         assertThat(spiedTransport.isStarted()).isFalse();
@@ -267,7 +267,7 @@ public class AbstractTransportTest {
         doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, password);
         doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
-        AbstractTransport spiedTransport = spy(new TestTransport(connection));
+        AbstractLinkTransport spiedTransport = spy(new TestTransport(connection));
         spiedTransport.setOwner(link);
         spiedTransport.authenticate(securityFeature);
         spiedTransport.Start();
@@ -309,7 +309,7 @@ public class AbstractTransportTest {
         doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
         CountDownLatch latch = new CountDownLatch(1);
-        AbstractTransport spiedTransport = spy(new TestTransport(connection) {
+        AbstractLinkTransport spiedTransport = spy(new TestTransport(connection) {
             @Override
             protected void sendPacket(String eventPacket) {
                 latch.countDown();
@@ -343,7 +343,7 @@ public class AbstractTransportTest {
         doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, password);
         doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
-        AbstractTransport spiedTransport = spy(new TestTransport(connection));
+        AbstractLinkTransport spiedTransport = spy(new TestTransport(connection));
         spiedTransport.setOwner(link);
         spiedTransport.authenticate(securityFeature);
 
@@ -379,7 +379,7 @@ public class AbstractTransportTest {
         doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, password);
         doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
-        AbstractTransport spiedTransport = spy(new TestTransport(connection));
+        AbstractLinkTransport spiedTransport = spy(new TestTransport(connection));
         spiedTransport.setOwner(link);
         spiedTransport.authenticate(securityFeature);
         // starting the transport
@@ -414,7 +414,7 @@ public class AbstractTransportTest {
         doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, password);
         doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
-        AbstractTransport spiedTransport = spy(new TestTransport(connection));
+        AbstractLinkTransport spiedTransport = spy(new TestTransport(connection));
         spiedTransport.setOwner(link);
         spiedTransport.authenticate(securityFeature);
 
@@ -445,7 +445,7 @@ public class AbstractTransportTest {
     public void shouldGetName() throws IOException {
         // preparing test data
         String name = "testName";
-        AbstractTransport spiedTransport = spy(transport);
+        AbstractLinkTransport spiedTransport = spy(transport);
         spiedTransport.setOwner(link);
         doReturn(name).when(link).getName();
 
@@ -462,7 +462,7 @@ public class AbstractTransportTest {
     @Test
     public void shouldGetLink() throws IOException {
         // preparing test data
-        AbstractTransport spiedTransport = spy(transport);
+        AbstractLinkTransport spiedTransport = spy(transport);
         spiedTransport.setOwner(link);
 
         // acting
@@ -488,7 +488,7 @@ public class AbstractTransportTest {
         doReturn(Optional.of(userId)).when(securityFeature).loginUser(login, password);
         doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
-        AbstractTransport spiedTransport = spy(new TestTransport(connection));
+        AbstractLinkTransport spiedTransport = spy(new TestTransport(connection));
         spiedTransport.setOwner(link);
         spiedTransport.authenticate(securityFeature);
         spiedTransport.Start();
@@ -513,7 +513,7 @@ public class AbstractTransportTest {
         doReturn(securityFeature).when(factory).getSecurity();
         Executor executor = mock(Executor.class);
         doReturn(executor).when(factory).asynchronousTasks();
-        AbstractTransport spiedTransport = spy(transport);
+        AbstractLinkTransport spiedTransport = spy(transport);
         spiedTransport.authenticate(securityFeature);
         reset(spiedTransport);
 
@@ -541,7 +541,7 @@ public class AbstractTransportTest {
         doReturn(Optional.of(user)).when(securityFeature).findUser(userId);
         doReturn(securityFeature).when(factory).getSecurity();
         doReturn(securityFeature).when(factory).getSecurity();
-        AbstractTransport spiedTransport = spy(new TestTransport(connection));
+        AbstractLinkTransport spiedTransport = spy(new TestTransport(connection));
         spiedTransport.setOwner(link);
         spiedTransport.authenticate(securityFeature);
         assertThat(spiedTransport.canStartUnit()).isTrue();
@@ -561,7 +561,7 @@ public class AbstractTransportTest {
     }
 
     /// inner classes
-    static class TestTransport extends AbstractTransport {
+    static class TestTransport extends AbstractLinkTransport {
         final String commandConfigurationXml =
                 "<unit-action-message>\n" +
                         "  <base action=\"start\" type=\"command\" date=\"\" thread=\"\" unitPath=\"Unknown\" />\n" +
