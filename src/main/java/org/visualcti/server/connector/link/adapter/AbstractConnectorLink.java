@@ -64,8 +64,9 @@ import org.visualcti.server.unit.RunnableUnitAdapter;
  * @see Link
  */
 public class AbstractConnectorLink extends RunnableUnitAdapter implements Link {
+    // the unique ID of the link
     private final UUID id;
-    private String name;
+    // the user's permissions for messages going through the link
     private final AccessPermissionsUser userMessagesPermissions;
 
     protected AbstractConnectorLink(AccessPermissionsUser userMessagesPermissions) {
@@ -87,39 +88,6 @@ public class AbstractConnectorLink extends RunnableUnitAdapter implements Link {
         return id;
     }
 
-    /**
-     * <accessor>
-     * To get Name of the unit to show in UI
-     *
-     * @return the value
-     */
-    @Override
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    @Override
-    public boolean canStartUnit() {
-        return isAlive();
-    }
-
-    /**
-     * <checker>
-     * To check is it permitted to transmit the message through the link
-     *
-     * @param message the message to check
-     * @return true if permitted, false otherwise
-     */
-    protected boolean isTransmitPermitted(final UnitMessage message) {
-        return message != null && isStarted() && isAlive() && Optional.ofNullable(userMessagesPermissions)
-                .map(userPermissions -> userPermissions.isPermitted(message))
-                .orElse(false);
-    }
-
     @Override
     public ServerCommandRequest getCommandRequest() throws IOException {
         return Optional.ofNullable(getTransport().receive()).filter(this::isTransmitPermitted)
@@ -135,6 +103,22 @@ public class AbstractConnectorLink extends RunnableUnitAdapter implements Link {
         if (isTransmitPermitted(message)) {
             getTransport().send(message);
         }
+    }
+
+    /**
+     * <checker>
+     * To check is it permitted to transmit the message through the link
+     *
+     * @param message the message to check
+     * @return true if permitted, false otherwise
+     * @see UnitMessage
+     * @see #getCommandRequest()
+     * @see #dispatchResult(UnitMessage)
+     */
+    protected boolean isTransmitPermitted(final UnitMessage message) {
+        return message != null && isStarted() && isAlive() && Optional.ofNullable(userMessagesPermissions)
+                .map(userPermissions -> userPermissions.isPermitted(message))
+                .orElse(false);
     }
 
     @Override

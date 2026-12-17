@@ -69,7 +69,6 @@ import org.visualcti.server.core.ApplicationServer;
 import org.visualcti.server.core.system.SubSystem;
 import org.visualcti.server.core.unit.RunnableServerUnit;
 import org.visualcti.server.core.unit.ServerUnit;
-import org.visualcti.server.core.unit.message.UnitMessage;
 import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
 import org.visualcti.server.system.HardwareSubSystem;
 import org.visualcti.server.system.ServiceSubSystem;
@@ -101,6 +100,18 @@ public class ApplicationServerAdapter extends RunnableUnitAdapter implements App
     private Format dateTimeFormat = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT);
 
     /**
+     * <accessor>
+     * To get access to the server's date-time format
+     *
+     * @return the reference to server composite's owner or null if it isn't exists
+     * @see Format
+     */
+    @Override
+    public Format dateTimeFormat() {
+        return dateTimeFormat;
+    }
+
+    /**
      * <action>
      * Closing the server unit, releasing attached resources and restoring original unitPath
      *
@@ -128,20 +139,6 @@ public class ApplicationServerAdapter extends RunnableUnitAdapter implements App
      */
     public void setServerConfigFile(File serverConfigFile) {
         this.serverConfigFile = serverConfigFile;
-    }
-
-
-    /**
-     * <action>
-     * Processing message in this unit
-     *
-     * @param message the message to process
-     * @see UnitMessage
-     * @see #handleUnitMessage(UnitMessage)
-     */
-    @Override
-    public void processUnitMessage(UnitMessage message) {
-        Tools.print("\tProcessing message [" + message + "]\n\tThe message will be lost...");
     }
 
     /**

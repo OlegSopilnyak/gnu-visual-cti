@@ -41,6 +41,7 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.jdom.Attribute;
 import org.jdom.Element;
 import org.visualcti.core.feature.ConnectorSecurityFeature;
@@ -48,6 +49,7 @@ import org.visualcti.server.UnitRegistry;
 import org.visualcti.server.connector.link.Link;
 import org.visualcti.server.connector.link.Transport;
 import org.visualcti.server.core.unit.RunnableServerUnit;
+import org.visualcti.server.core.unit.ServerUnit;
 import org.visualcti.server.core.unit.exception.ServerUnitException;
 import org.visualcti.server.core.unit.message.access.group.AccessPermissionsUser;
 import org.visualcti.server.service.Service;
@@ -71,11 +73,32 @@ import org.visualcti.server.unit.RunnableUnitAdapter;
 @SuppressWarnings("unchecked")
 public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements Link.Factory {
     // the name of factory's xml-element attributes that should be ignored
-    private static final List<String> ignoredAttributeNames = Arrays.asList(UNIT_TYPE_PACKAGE, UNIT_TYPE_CLASS);
+    private static final List<String> IGNORED_ATTRIBUTE_NAMES =
+            Arrays.asList(UNIT_TYPE_PACKAGE, UNIT_TYPE_CLASS, UNIT_TYPE_EXTENDS_CLASS);
     // the name of the factory
     private String factoryName;
     // the description of the factory
     protected String description;
+
+    @Override
+    public String getRootElementName() {
+        return Link.Factory.XML_ROOT_NAME;
+    }
+
+    @Override
+    public Class<? extends ServerUnit> getUnitExtendsClass() {
+        return Link.Factory.class;
+    }
+
+    @Override
+    public void startUnitRunnable() throws IOException {
+        asynchronousTasks().execute(this::manageLinkConnections);
+    }
+
+    @Override
+    public void stopUnitRunnable() throws IOException {
+        cancelWaitConnection();
+    }
 
     /**
      * <acessor>
@@ -83,14 +106,22 @@ public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements
      *
      * @return the connectors security feature instance or null if not assigned
      * @see ConnectorSecurityFeature
-     * @see UnitRegistry#lookup(Class)
+     * @see #securityFeatureService()
      */
     @Override
     public ConnectorSecurityFeature getSecurity() {
-        if (!isStarted()) {
-            // the factory is not started yet
-            return null;
-        }
+        return isStarted() ? securityFeatureService() : null;
+    }
+
+    /**
+     * <acessor>
+     * To get the connectors security feature as service
+     *
+     * @return the connectors security feature instance or null if not assigned
+     * @see ConnectorSecurityFeature
+     * @see UnitRegistry#lookup(Class)
+     */
+    protected ConnectorSecurityFeature securityFeatureService() {
         //
         // getting the security feature instance from the unit registry
         try {
@@ -103,8 +134,27 @@ public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements
     }
 
     @Override
+    protected void prepareBaseUnitXML(Element rootElement) {
+        prepareBaseFactoryXML(rootElement);
+    }
+
+    /**
+     * <converter>
+     * To represent base parameters of the links factory as an XML element
+     *
+     * @param rootElement the factory configuration root xml-element
+     * @see Element
+     * @see #prepareBaseUnitXML(Element)
+     */
+    protected void prepareBaseFactoryXML(Element rootElement) {
+        rootElement.setAttribute(FACTORY_NAME_ATTRIBUTE, getFactoryName());
+        rootElement.addContent(getUnitDescription());
+    }
+
+    @Override
     protected void settingUpBasePart(final Element xml) {
-        // just analyzing element's attributes
+        // ignoring unit's building part
+        // just analyzing xml-element's attributes
         final List<Attribute> factoryAttributes = xml.getAttributes();
         factoryAttributes.stream()
                 .filter(attribute -> !ignoredAttribute(attribute))
@@ -122,7 +172,7 @@ public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements
      * @see #settingUpBasePart(Element)
      */
     protected boolean ignoredAttribute(final Attribute attribute) {
-        return attribute == null || ignoredAttributeNames.contains(attribute.getName());
+        return attribute == null || IGNORED_ATTRIBUTE_NAMES.contains(attribute.getName());
     }
 
     /**
@@ -139,7 +189,7 @@ public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements
     }
 
     /**
-     * <creator>
+     * <builder>
      * To create a new transport (passive) instance
      *
      * @return the new transport instance
@@ -151,7 +201,7 @@ public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements
     }
 
     /**
-     * <creator>
+     * <builder>
      * To create a new connector link (passive) instance depends on factory's implementation
      *
      * @param userMessagesPermissions the authenticated user's permissions
@@ -175,8 +225,21 @@ public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements
         // detaching connector link from the factory
         if (!remove(link)) {
             // could not remove the connector's link from the factory
-            dispatchError( "Couldn't removed from factory the link name: " + link.getName() + " ID: " + link.getId());
+            dispatchError("Couldn't remove from factory the link name: " + link.getName() + " ID: " + link.getId());
         }
+    }
+
+    /**
+     * <mutator>
+     * to add child as a connector's link<BR/>
+     *
+     * @param unit the unit to add
+     * @return true if it's succeeded
+     */
+    @Override
+    public boolean add(ServerUnit unit) {
+        return Optional.ofNullable(unit).filter(Link.class::isInstance).map(Link.class::cast)
+                .map(this::addLink).orElse(false);
     }
 
     /**
@@ -198,7 +261,7 @@ public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements
      */
     @Override
     public String getName() {
-        return getFactoryName() + "Connector";
+        return getFactoryName() + "Factory";
     }
 
     /**
@@ -209,6 +272,10 @@ public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements
      */
     protected String getFactoryName() {
         return factoryName;
+    }
+
+    protected void setFactoryName(String factoryName) {
+        this.factoryName = factoryName;
     }
 
     /**
@@ -222,4 +289,7 @@ public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements
         return description;
     }
 
+    protected void setUnitDescription(String description) {
+        this.description = description;
+    }
 }

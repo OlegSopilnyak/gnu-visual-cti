@@ -37,13 +37,16 @@ Fax number: 217-356-3356
 */
 package org.visualcti.server.core.infrastructure;
 
+import java.io.IOException;
+import java.util.Iterator;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.stream.Stream;
 import org.visualcti.server.UnitRegistry;
 import org.visualcti.server.connector.link.Link;
+import org.visualcti.server.core.unit.RunnableServerUnit;
 import org.visualcti.server.core.unit.ServerUnit;
+import org.visualcti.server.core.unit.message.UnitMessage;
 import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
 import org.visualcti.server.service.Service;
 
@@ -51,7 +54,7 @@ import org.visualcti.server.service.Service;
  * <connector>
  * <p>Title: Visual CTI Java Telephony Server</p>
  * <p>Description: VisualCTI Applications Server,<br>
- * Connector:Link: The service-container of connector's links factories and the unit's commands executor</p>
+ * Connector: The service-container of connector's links factories and the unit's commands executor</p>
  * <p>Copyright: Copyright (c) 2002 Prominic Technologies, Inc. & Prominic Ukraine Co.</p>
  * <p>Company: Prominic Ukraine Co.</p>
  *
@@ -76,23 +79,6 @@ public interface ServerConnector extends ServerCorePart, Service {
 
     /**
      * <mutator>
-     * to add child to the server unit composite units tree
-     *
-     * @param unit the unit to add
-     * @return true if it's succeeded
-     * @see ServerUnit#add(ServerUnit)
-     * @see Optional
-     * @see #addLinksFactory(Link.Factory)
-     */
-    @Override
-    default boolean add(final ServerUnit unit) {
-        return Optional.ofNullable(unit).filter(Link.Factory.class::isInstance)
-                .map(Link.Factory.class::cast).map(this::addLinksFactory)
-                .isPresent();
-    }
-
-    /**
-     * <mutator>
      * To remove links factory
      *
      * @param factory the links factory to remove
@@ -102,23 +88,6 @@ public interface ServerConnector extends ServerCorePart, Service {
      */
     default boolean removeLinksFactory(final Link.Factory factory) {
         return Service.super.remove(factory);
-    }
-
-    /**
-     * <mutator>
-     * to remove child from the server unit composite units tree
-     *
-     * @param unit the unit to remove
-     * @return true if it's succeeded
-     * @see ServerUnit#remove(ServerUnit)
-     * @see Optional
-     * @see #removeLinksFactory(Link.Factory)
-     */
-    @Override
-    default boolean remove(final ServerUnit unit) {
-        return Optional.ofNullable(unit).filter(Link.Factory.class::isInstance)
-                .map(Link.Factory.class::cast).map(this::removeLinksFactory)
-                .isPresent();
     }
 
     /**
@@ -132,6 +101,17 @@ public interface ServerConnector extends ServerCorePart, Service {
      */
     default Stream<Link.Factory> factories() {
         return children().filter(Link.Factory.class::isInstance).map(Link.Factory.class::cast);
+    }
+
+    /**
+     * <checker>
+     * To check is unit can start according the internal state
+     *
+     * @return true if unit can start
+     */
+    @Override
+    default boolean canStartUnit() {
+        return factories().findAny().isPresent();
     }
 
     /**
@@ -155,15 +135,31 @@ public interface ServerConnector extends ServerCorePart, Service {
     Executor asynchronousCommandExecutor();
 
     /**
+     * <deilvery>
+     * To delivery the event to the events consumer
+     *
+     * @param message the message to delivery
+     */
+    default void delivery(UnitMessage message) {
+        for(Iterator<Link.Factory> iterator = factories().iterator(); iterator.hasNext();) {
+            try {
+                iterator.next().dispatchResult(message);
+            } catch (IOException e) {
+                dispatchError(e, "Error while delivering message [" + message + "]: ");
+            }
+        }
+    }
+
+    /**
      * <action>
      * The main loop of the commands execution
      *
      * @see #factories()
      * @see Link.Factory#commands()
-     * @see #asynchronousCommandExecutor()
-     * @see #executeCommand(ServerCommandRequest)
+     * @see #launchExecutionFor(ServerCommandRequest)
+     * @see Service#waitFor(long, RunnableServerUnit)
      */
-    default void executingLinkCommands() {
+    default void executingUnitCommands() {
         if (Service.serviceIsReady(this)) {
             dispatchEvent("Connector's command execution starts.");
         } else {
@@ -185,8 +181,10 @@ public interface ServerConnector extends ServerCorePart, Service {
      * To launch execution of the command request in the separated thread
      *
      * @param command the command request to execute
+     * @see #executingUnitCommands()
      * @see #asynchronousCommandExecutor()
      * @see Executor#execute(Runnable)
+     * @see #executeCommand(ServerCommandRequest)
      */
     default void launchExecutionFor(final ServerCommandRequest command) {
         // launching command execution in the separated thread of the executor
@@ -198,6 +196,7 @@ public interface ServerConnector extends ServerCorePart, Service {
      * To execute the command request in the separated thread
      *
      * @param command the command request to execute
+     * @see #launchExecutionFor(ServerCommandRequest)
      */
     default void executeCommand(final ServerCommandRequest command) {
         final String unitPath = command.getUnitPath();

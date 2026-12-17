@@ -41,17 +41,21 @@ import static org.visualcti.server.core.system.SubSystem.SYSTEM_ROOT_ELEMENT_NAM
 
 import java.io.File;
 import java.io.IOException;
+import java.text.Format;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 import org.jdom.DataConversionException;
 import org.jdom.Element;
 import org.visualcti.server.Parameter;
+import org.visualcti.server.core.infrastructure.ServerConnector;
 import org.visualcti.server.core.infrastructure.ServerCorePart;
+import org.visualcti.server.core.infrastructure.ServerLogger;
 import org.visualcti.server.core.system.SubSystem;
 import org.visualcti.server.core.unit.RunnableServerUnit;
 import org.visualcti.server.core.unit.ServerUnit;
 import org.visualcti.server.core.unit.message.MessageFamilyType;
+import org.visualcti.server.core.unit.message.UnitMessage;
 import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
 import org.visualcti.server.core.unit.message.command.UnknownCommandException;
 import org.visualcti.util.Tools;
@@ -119,6 +123,31 @@ public interface ApplicationServer extends RunnableServerUnit {
 
     /**
      * <accessor>
+     * To get access to the server's date-time format
+     *
+     * @return the reference to server composite's owner or null if it isn't exists
+     * @see Format
+     */
+    Format dateTimeFormat();
+
+    /**
+     * <action>
+     * Processing message in this unit
+     *
+     * @param message the message to process
+     * @see UnitMessage
+     * @see RunnableServerUnit#processUnitMessage(UnitMessage)
+     */
+    @Override
+    default void processUnitMessage(UnitMessage message) {
+        // logging the message
+        getLogger().log(dateTimeFormat(), message);
+        // delivering the message to the connector
+        getConnector().delivery(message);
+    }
+
+    /**
+     * <accessor>
      * To get server's infrastructure's parts
      *
      * @return stream to registered in the server core parts
@@ -127,6 +156,34 @@ public interface ApplicationServer extends RunnableServerUnit {
      */
     default Stream<ServerCorePart> serverParts() {
         return children().filter(ServerCorePart.class::isInstance).map(ServerCorePart.class::cast);
+    }
+
+    /**
+     * <accessor>
+     * To get server's infrastructure's parts (server connector)
+     *
+     * @return the server connector instance or throws
+     * @see #serverParts()
+     * @see ServerConnector
+     * @see IllegalStateException
+     */
+    default ServerConnector getConnector() {
+        return (ServerConnector) serverParts().filter(ServerConnector.class::isInstance).findFirst()
+                .orElseThrow(() -> new IllegalStateException("Server connector not found"));
+    }
+
+    /**
+     * <accessor>
+     * To get server's infrastructure's parts (server connector)
+     *
+     * @return the server connector instance or throws
+     * @see #serverParts()
+     * @see ServerLogger
+     * @see IllegalStateException
+     */
+    default ServerLogger getLogger() {
+        return (ServerLogger) serverParts().filter(ServerLogger.class::isInstance).findFirst()
+                .orElseThrow(() -> new IllegalStateException("Server logger not found"));
     }
 
     /**
@@ -246,7 +303,7 @@ public interface ApplicationServer extends RunnableServerUnit {
      * <server-configuration-keeper>
      * To load server configuration from the external XML file
      *
-     * @throws IOException             if something went wrong
+     * @throws IOException if something went wrong
      */
     void loadServerXml() throws IOException, DataConversionException;
 
@@ -256,7 +313,7 @@ public interface ApplicationServer extends RunnableServerUnit {
      *
      * @param systemElement the server's system xml-configuration element
      * @return ready to use server sub-system instance
-     * @throws IOException if there is wrong xml-element structure
+     * @throws IOException             if there is wrong xml-element structure
      * @throws DataConversionException if there is xml-conversion problem
      * @see SubSystem
      * @see #getSubSystem(String)
@@ -267,7 +324,7 @@ public interface ApplicationServer extends RunnableServerUnit {
      * <accessor-builder>
      * To get or build server's sub-system instance by the name of one
      *
-     * @param subSystemName  server sub-system name
+     * @param subSystemName server sub-system name
      * @return got or built clean instance of the server's sub-system
      * @see #createSubSystem(String)
      * @see #buildSubSystem(Element)
@@ -288,7 +345,7 @@ public interface ApplicationServer extends RunnableServerUnit {
      * <server-configuration-keeper>
      * To save server configuration to the external XML file
      *
-     * @throws IOException             if something went wrong
+     * @throws IOException if something went wrong
      */
     void saveServerXml() throws IOException;
 

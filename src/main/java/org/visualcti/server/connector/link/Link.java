@@ -41,6 +41,7 @@ import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Iterator;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -96,6 +97,19 @@ public interface Link extends RunnableServerUnit {
 
     /**
      * <accessor>
+     * To get Name of the unit to show in UI
+     *
+     * @return the value
+     * @see #getFactory()
+     * @see Link.Factory#getName()
+     */
+    @Override
+    default String getName() {
+        return getFactory().getName() + "Link";
+    }
+
+    /**
+     * <accessor>
      * To get the link's factory
      *
      * @return the link's factory instance
@@ -142,6 +156,17 @@ public interface Link extends RunnableServerUnit {
     }
 
     /**
+     * <checker>
+     * To check is unit can start according the internal state
+     *
+     * @return true if unit can start
+     */
+    @Override
+    default boolean canStartUnit() {
+        return isAlive();
+    }
+
+    /**
      * <accessor>
      * To get the Server Command from external connected client to execute on server's site<BR/>
      * if there's no command in the link, the call will return null
@@ -168,6 +193,7 @@ public interface Link extends RunnableServerUnit {
     @Override
     default void close() throws IOException {
         Stop();
+        getFactory().closeLink(this);
     }
 
     /**
@@ -230,6 +256,29 @@ public interface Link extends RunnableServerUnit {
         // The name of root configuration xml-element
         String XML_ROOT_NAME = "factory";
         String FACTORY_NAME_ATTRIBUTE = "name";
+
+        /**
+         * <accessor>
+         * To get the server connector
+         *
+         * @return the reference to the server connector
+         * @see ServerConnector
+         */
+        default ServerConnector getConnector() {
+            return Optional.ofNullable(getOwner())
+                    .filter(ServerConnector.class::isInstance).map(ServerConnector.class::cast)
+                    .orElseThrow(() -> new IllegalStateException("Server Connector as the unit's owner, is not set"));
+        }
+
+        /**
+         * <accessor>
+         * To get the asynchronous tasks executor
+         *
+         * @return the asynchronous tasks executor
+         */
+        default Executor asynchronousTasks() {
+            return getConnector().asynchronousTasksExecutor();
+        }
 
         /**
          * <action>
@@ -295,8 +344,21 @@ public interface Link extends RunnableServerUnit {
          * It is a blocking operation.
          *
          * @return the connection established by the links factory
+         * @see #cancelWaitConnection()
          */
         Connection connectionEstablished();
+
+        /**
+         * <action>
+         * To cancel the waiting for connection
+         *
+         * @see #stopUnitRunnable()
+         * @see #connectionEstablished()
+         */
+        default void cancelWaitConnection() throws IOException {
+            // doing nothing here
+            // it depends on the implementation
+        }
 
         /**
          * <acessor>
@@ -305,40 +367,6 @@ public interface Link extends RunnableServerUnit {
          * @return the connectors security feature instance or null if not assigned
          */
         ConnectorSecurityFeature getSecurity();
-
-        /**
-         * <accessor>
-         * To get Type of unit as string (service, manager, subsystem, etc.)
-         *
-         * @return the value
-         */
-        @Override
-        default String getType() {
-            return "[connector-link-factory]";
-        }
-
-        /**
-         * <accessor>
-         * To get the server connector
-         *
-         * @return the reference to the server connector
-         * @see ServerConnector
-         */
-        default ServerConnector getConnector() {
-            return Optional.ofNullable(getOwner())
-                    .filter(ServerConnector.class::isInstance).map(ServerConnector.class::cast)
-                    .orElseThrow(() -> new IllegalStateException("Server Connector as the unit's owner, is not set"));
-        }
-
-        /**
-         * <accessor>
-         * To get the asynchronous tasks executor
-         *
-         * @return the asynchronous tasks executor
-         */
-        default Executor asynchronousTasks() {
-            return getConnector().asynchronousTasksExecutor();
-        }
 
         /**
          * <creator>
@@ -383,13 +411,28 @@ public interface Link extends RunnableServerUnit {
 
         /**
          * <accessor>
+         * To get access to the added connector-links
+         *
+         * @return the stream to the links list managed by factory
+         * @see Stream
+         * @see Link
+         * @see #children()
+         */
+        default Stream<Link> links() {
+            return children().filter(Link.class::isInstance).map(Link.class::cast);
+        }
+
+        /**
+         * <accessor>
          * To get the factory's active links
          *
          * @return the new stream of active links
          * @see Link
+         * @see #links()
+         * @see Link#isAlive()
          */
         default Stream<Link> activeLinks() {
-            return children().filter(Link.class::isInstance).map(Link.class::cast).filter(Link::isAlive);
+            return links().filter(Link::isAlive);
         }
 
         /**
@@ -401,6 +444,32 @@ public interface Link extends RunnableServerUnit {
          */
         default Stream<ServerCommandRequest> commands() {
             return activeLinks().map(Factory::commandRequestOf).filter(Objects::nonNull);
+        }
+
+        /**
+         * <dispatcher>
+         * To dispatch event, error, or command response through the link as the result of server's command execution
+         *
+         * @param message action's message to dispatch
+         * @throws IOException if transport is not ready for data exchange
+         * @see UnitMessage
+         * @see Transport#send(UnitMessage)
+         */
+        default void dispatchResult(UnitMessage message) throws IOException {
+            for (Iterator<Link> iterator = activeLinks().iterator(); iterator.hasNext(); ) {
+                iterator.next().dispatchResult(message);
+            }
+        }
+
+        /**
+         * <accessor>
+         * To get Type of unit as string (service, manager, subsystem, etc.)
+         *
+         * @return the value
+         */
+        @Override
+        default String getType() {
+            return "[connector-link-factory]";
         }
 
         /**
