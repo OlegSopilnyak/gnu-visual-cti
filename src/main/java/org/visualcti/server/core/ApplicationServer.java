@@ -141,9 +141,9 @@ public interface ApplicationServer extends RunnableServerUnit {
     @Override
     default void processUnitMessage(UnitMessage message) {
         // logging the message
-        getLogger().log(dateTimeFormat(), message);
+//        getLogger().log(dateTimeFormat(), message);
         // delivering the message to the connector
-        getConnector().delivery(message);
+//        getConnector().delivery(message);
     }
 
     /**
@@ -205,7 +205,8 @@ public interface ApplicationServer extends RunnableServerUnit {
      */
     @Override
     default boolean canStartUnit() {
-        return serverSystems().findAny().isPresent() && serverParts().findAny().isPresent();
+        return serverSystems().findAny().isPresent();
+//        return serverSystems().findAny().isPresent() && serverParts().findAny().isPresent();
     }
 
     /**
