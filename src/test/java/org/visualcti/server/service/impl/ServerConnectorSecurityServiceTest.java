@@ -35,13 +35,12 @@ Fax number: 217-356-3356
 ##############################################################################
 
 */
-package org.visualcti.server.service.security;
+package org.visualcti.server.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
@@ -51,6 +50,7 @@ import org.jdom.Element;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.Mockito;
 import org.visualcti.core.XmlAware;
 import org.visualcti.server.UnitRegistry;
 import org.visualcti.server.core.unit.EngineUnitBuilder;
@@ -62,19 +62,19 @@ import org.visualcti.server.service.Service;
 public class ServerConnectorSecurityServiceTest {
     String configurationXml = "<service>\n" +
             "  <!-- Server's connectors security manager service -->\n" +
-            "  <SecurityManager package=\"org.visualcti.server.service.security\" class=\"ServerConnectorSecurityService\" extends=\"org.visualcti.server.service.Service\">\n" +
-            "    <builder package=\"org.visualcti.server.service.security\" class=\"ServerConnectorSecurityService\" method=\"getInstance\" />\n" +
+            "  <SecurityManager package=\"org.visualcti.server.service.impl\" class=\"ServerSecretService\" extends=\"org.visualcti.server.service.Service\">\n" +
+            "    <builder package=\"org.visualcti.server.service.impl\" class=\"ServerSecretService\" method=\"getInstance\" />\n" +
             "    <parameter name=\"url\" type=\"string\" value=\"file:./conf/ServerSecurity.xml\" />\n" +
             "  </SecurityManager>\n" +
             "</service>\n\n";
     XmlAware xmlEngine;
-    ServerConnectorSecurityService securityService;
+    ServerSecretService securityService;
 
     @Before
     public void setUp() throws Exception {
         xmlEngine = new XmlAware() {
         };
-        securityService = ServerConnectorSecurityService.getInstance();
+        securityService = ServerSecretService.getInstance();
         securityService.resetUnitPath();
     }
 
@@ -89,7 +89,7 @@ public class ServerConnectorSecurityServiceTest {
         // preparing test data
 
         // acting
-        ServerConnectorSecurityService service = ServerConnectorSecurityService.getInstance();
+        ServerSecretService service = ServerSecretService.getInstance();
 
         // check results
         assertThat(service).isSameAs(securityService);
@@ -119,15 +119,15 @@ public class ServerConnectorSecurityServiceTest {
 
         // check results
         assertThat(service).isNotNull();
-        assertThat(service).isInstanceOf(Service.class).isInstanceOf(ServerConnectorSecurityService.class);
+        assertThat(service).isInstanceOf(Service.class).isInstanceOf(ServerSecretService.class);
         assertThat(service).isSameAs(securityService);
-        assertThat(UnitRegistry.lookup(ServerConnectorSecurityService.class)).isSameAs(securityService);
+        assertThat(UnitRegistry.lookup(ServerSecretService.class)).isSameAs(securityService);
     }
 
     @Test
     public void shouldGetXML() throws IOException {
         // preparing test data
-        ServerConnectorSecurityService service = spy(securityService);
+        ServerSecretService service = Mockito.spy(securityService);
         service.unitConfigurationChanged();
 
         // acting
@@ -144,7 +144,7 @@ public class ServerConnectorSecurityServiceTest {
     @Test
     public void shouldDoBeforeRegisterUnit() throws IOException {
         // preparing test data
-        ServerConnectorSecurityService spied = spy(securityService);
+        ServerSecretService spied = Mockito.spy(securityService);
         UnitRegistry.register(spied);
         spied.resetUnitPath();
 
@@ -173,7 +173,7 @@ public class ServerConnectorSecurityServiceTest {
     public void shouldStartService() throws IOException {
         // preparing test data
         UnitRegistry.unRegister(securityService);
-        ServerConnectorSecurityService service = spy(securityService);
+        ServerSecretService service = Mockito.spy(securityService);
         UnitRegistry.register(service);
 
         // acting
@@ -193,7 +193,7 @@ public class ServerConnectorSecurityServiceTest {
     public void shouldStopService() throws IOException {
         // preparing test data
         UnitRegistry.unRegister(securityService);
-        ServerConnectorSecurityService service = spy(securityService);
+        ServerSecretService service = Mockito.spy(securityService);
         UnitRegistry.register(service);
         service.Start();
         assertThat(service.isStarted()).isTrue();

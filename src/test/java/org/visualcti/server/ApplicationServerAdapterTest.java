@@ -58,7 +58,6 @@ import java.rmi.server.ExportException;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.jdom.DataConversionException;
 import org.jdom.Document;
@@ -78,7 +77,6 @@ import org.visualcti.server.core.unit.message.command.ServerCommandResponse;
 import org.visualcti.server.core.unit.message.command.UnknownCommandException;
 import org.visualcti.util.Tools;
 
-@SuppressWarnings("unchecked")
 public class ApplicationServerAdapterTest {
 
     ApplicationServerAdapter application = spy(new ApplicationServerAdapter());
@@ -510,8 +508,8 @@ public class ApplicationServerAdapterTest {
         ArgumentCaptor<Element>  xmlCaptor = ArgumentCaptor.forClass(Element.class);
         verify(application).updateSeverSystemXml(xmlCaptor.capture());
         verify(application).saveServerXml();
-        verify(application).successfulResponseTo(eq(updateSystemCommand), any(Consumer.class));
-        verify(application).respondTo(eq(updateSystemCommand), eq(true), any(Consumer.class));
+        verify(application).successfulResponseTo(updateSystemCommand);
+        verify(application).respondTo(eq(updateSystemCommand), eq(true), any());
         verify(application).getMessageFactory();
         ArgumentCaptor<UnitMessage>  messageCaptor = ArgumentCaptor.forClass(UnitMessage.class);
         verify(application).dispatch(messageCaptor.capture());
@@ -675,8 +673,8 @@ public class ApplicationServerAdapterTest {
         // check the behavior
         verify(application).stopAndExitServer();
         verify(application).Stop();
-        verify(application).successfulResponseTo(eq(shutdownSystemCommand), any(Consumer.class));
-        verify(application).respondTo(eq(shutdownSystemCommand), eq(true), any(Consumer.class));
+        verify(application).successfulResponseTo(eq(shutdownSystemCommand));
+        verify(application).respondTo(eq(shutdownSystemCommand), eq(true), any());
         verify(application).getMessageFactory();
         ArgumentCaptor<UnitMessage>  messageCaptor = ArgumentCaptor.forClass(UnitMessage.class);
         verify(application).dispatch(messageCaptor.capture());

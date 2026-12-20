@@ -205,10 +205,7 @@ public interface XmlAware extends Serializable {
         try (final ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
             store(xml, outputStream, compact);
             final String xmlHeader = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" + (compact ? "" : System.lineSeparator());
-            return outputStream.toString()
-//                    .replace("<?xml version=\"1.0\" encoding=\"UTF-8\"?>" + System.lineSeparator(), "")
-                    .replace(xmlHeader, "")
-                    .replace(System.lineSeparator(), "\n");
+            return outputStream.toString().replace(xmlHeader, "").replace(System.lineSeparator(), "\n");
         }
     }
 

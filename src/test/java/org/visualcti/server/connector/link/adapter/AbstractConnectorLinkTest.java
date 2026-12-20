@@ -267,7 +267,7 @@ public class AbstractConnectorLinkTest {
         doReturn(true).when(user).isPermitted(response);
 
         // acting
-        link.dispatchResult(response);
+        link.deliveryUnitMessage(response);
 
         // check the behavior
         verify(link, atLeastOnce()).getTransport();
@@ -287,7 +287,7 @@ public class AbstractConnectorLinkTest {
         doReturn(true).when(transport).isReady();
 
         // acting
-        link.dispatchResult(response);
+        link.deliveryUnitMessage(response);
 
         // check the behavior
         verify(link, atLeastOnce()).getTransport();

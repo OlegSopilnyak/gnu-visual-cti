@@ -99,7 +99,7 @@ public class AbstractConnectorLink extends RunnableUnitAdapter implements Link {
     }
 
     @Override
-    public void dispatchResult(final UnitMessage message) throws IOException {
+    public void deliveryUnitMessage(final UnitMessage message) throws IOException {
         if (isTransmitPermitted(message)) {
             getTransport().send(message);
         }
@@ -113,7 +113,7 @@ public class AbstractConnectorLink extends RunnableUnitAdapter implements Link {
      * @return true if permitted, false otherwise
      * @see UnitMessage
      * @see #getCommandRequest()
-     * @see #dispatchResult(UnitMessage)
+     * @see #deliveryUnitMessage(UnitMessage)
      */
     protected boolean isTransmitPermitted(final UnitMessage message) {
         return message != null && isStarted() && isAlive() && Optional.ofNullable(userMessagesPermissions)

@@ -145,7 +145,7 @@ public interface RunnableServerUnit extends ServerUnit, Engine, UnitMessage.List
     static void doStart(final ServerCommandRequest request, final RunnableServerUnit unit) throws IOException {
         try {
             unit.Start();
-            unit.successfulResponseTo(request, COMMAND_NOT_NEEDED_RESPONSE);
+            unit.successfulResponseTo(request);
         } catch (IOException e) {
             unit.failedResponseTo(request, "Cannot start the unit: " + unit.getName(), e);
         }
@@ -154,7 +154,7 @@ public interface RunnableServerUnit extends ServerUnit, Engine, UnitMessage.List
     static void doStop(final ServerCommandRequest request, final RunnableServerUnit unit) throws IOException {
         try {
             unit.Stop();
-            unit.successfulResponseTo(request, COMMAND_NOT_NEEDED_RESPONSE);
+            unit.successfulResponseTo(request);
         } catch (IOException e) {
             unit.failedResponseTo(request, "Cannot stop the unit: " + unit.getName(), e);
         }

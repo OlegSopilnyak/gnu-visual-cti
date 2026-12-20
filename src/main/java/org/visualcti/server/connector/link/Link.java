@@ -41,11 +41,13 @@ import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Collection;
 import java.util.Iterator;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Executor;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.visualcti.core.feature.ConnectorSecurityFeature;
 import org.visualcti.server.core.infrastructure.ServerConnector;
@@ -55,6 +57,7 @@ import org.visualcti.server.core.unit.message.UnitMessage;
 import org.visualcti.server.core.unit.message.access.group.AccessPermissionsUser;
 import org.visualcti.server.core.unit.message.command.ServerCommandExecutable;
 import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
+import org.visualcti.server.core.unit.message.command.ServerCommandResponse;
 import org.visualcti.server.service.Service;
 
 /**
@@ -188,7 +191,7 @@ public interface Link extends RunnableServerUnit {
      * @see UnitMessage
      * @see Transport#send(UnitMessage)
      */
-    void dispatchResult(UnitMessage message) throws IOException;
+    void deliveryUnitMessage(UnitMessage message) throws IOException;
 
     @Override
     default void close() throws IOException {
@@ -256,6 +259,22 @@ public interface Link extends RunnableServerUnit {
         // The name of root configuration xml-element
         String XML_ROOT_NAME = "factory";
         String FACTORY_NAME_ATTRIBUTE = "name";
+
+        /**
+         * <accessor>
+         * To get the description of the factory
+         *
+         * @return the description of the factory
+         */
+        String getDescription();
+
+        /**
+         * <mutator>
+         * To change the value of the factory's description
+         *
+         * @param description the new value of the factory's description
+         */
+        void setDescription(String description);
 
         /**
          * <accessor>
@@ -437,13 +456,13 @@ public interface Link extends RunnableServerUnit {
 
         /**
          * <accessor>
-         * To get the factory's stream of command requests to execute
+         * To get the factory's collection of commands requests to execute
          *
-         * @return the new stream server command request instance
+         * @return the new collection of server command requests instances
          * @see ServerCommandRequest
          */
-        default Stream<ServerCommandRequest> commands() {
-            return activeLinks().map(Factory::commandRequestOf).filter(Objects::nonNull);
+        default Collection<ServerCommandRequest> commands() {
+            return activeLinks().map(Factory::commandRequestOf).filter(Objects::nonNull).collect(Collectors.toList());
         }
 
         /**
@@ -456,8 +475,44 @@ public interface Link extends RunnableServerUnit {
          * @see Transport#send(UnitMessage)
          */
         default void dispatchResult(UnitMessage message) throws IOException {
-            for (Iterator<Link> iterator = activeLinks().iterator(); iterator.hasNext(); ) {
-                iterator.next().dispatchResult(message);
+            if (!isStarted()) {
+                dispatchError("Factory isn't started yet.");
+                return;
+            }
+            switch (message.getMessageType()) {
+                case RESPONSE:
+                    final ServerCommandResponse response = (ServerCommandResponse) message;
+                    final String connectorLinkId = response.getLinkId();
+                    try {
+                        final UUID linkId = UUID.fromString(connectorLinkId);
+                        final Optional<Link> targetLink = activeLinks()
+                                .filter(link -> Objects.equals(link.getId(), linkId)).findFirst();
+                        if (targetLink.isPresent()) {
+                            targetLink.get().deliveryUnitMessage(response);
+                        } else {
+                            dispatchError("No link found for response with id " + connectorLinkId);
+                            deliveryTo(activeLinks(), message);
+                        }
+                    } catch (IllegalArgumentException e) {
+                        dispatchError("Invalid link id in response: " + connectorLinkId);
+                        deliveryTo(activeLinks(), message);
+                        return;
+                    }
+                    break;
+                case EVENT:
+                case ERROR:
+                    deliveryTo(activeLinks(), message);
+                    break;
+                default:
+                    dispatchError("Unsupported message type: " + message.getMessageType() + " to delivery!");
+                    break;
+            }
+        }
+
+        // delivering the unit's message to each link from the links stream
+        static void deliveryTo(final Stream<Link> links, final UnitMessage message) throws IOException {
+            for (Iterator<Link> iterator = links.iterator(); iterator.hasNext(); ) {
+                iterator.next().deliveryUnitMessage(message);
             }
         }
 

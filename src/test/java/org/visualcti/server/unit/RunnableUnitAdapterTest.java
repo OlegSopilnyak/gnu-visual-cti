@@ -54,7 +54,6 @@ import static org.mockito.Mockito.verify;
 import java.io.IOException;
 import java.util.Collection;
 import java.util.List;
-import java.util.function.Consumer;
 import org.jdom.DataConversionException;
 import org.jdom.Element;
 import org.junit.Test;
@@ -71,7 +70,6 @@ import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
 import org.visualcti.server.core.unit.message.command.ServerCommandResponse;
 import org.visualcti.server.core.unit.message.command.UnknownCommandException;
 
-@SuppressWarnings("unchecked")
 public class RunnableUnitAdapterTest {
     RunnableUnitAdapter runnableUnitAdapter = spy(new RunnableUnitAdapterImpl());
 
@@ -622,7 +620,7 @@ public class RunnableUnitAdapterTest {
 
         // check the behavior
         verify(runnableUnitAdapter).Start();
-        verify(runnableUnitAdapter).successfulResponseTo(eq(request), any(Consumer.class));
+        verify(runnableUnitAdapter).successfulResponseTo(request);
         ArgumentCaptor<UnitMessage> captor = ArgumentCaptor.forClass(UnitMessage.class);
         verify(runnableUnitAdapter, atLeastOnce()).dispatch(captor.capture());
         assertThat(captor.getAllValues()).hasSize(1);
@@ -644,7 +642,7 @@ public class RunnableUnitAdapterTest {
 
         // check the behavior
         verify(runnableUnitAdapter).Start();
-        verify(runnableUnitAdapter).successfulResponseTo(eq(request), any(Consumer.class));
+        verify(runnableUnitAdapter).successfulResponseTo(request);
         ArgumentCaptor<UnitMessage> captor = ArgumentCaptor.forClass(UnitMessage.class);
         verify(runnableUnitAdapter, atLeastOnce()).dispatch(captor.capture());
         List<UnitMessage> unitMessages = captor.getAllValues();
@@ -688,7 +686,7 @@ public class RunnableUnitAdapterTest {
 
         // check the behavior
         verify(runnableUnitAdapter).Stop();
-        verify(runnableUnitAdapter).successfulResponseTo(eq(request), any(Consumer.class));
+        verify(runnableUnitAdapter).successfulResponseTo(request);
         ArgumentCaptor<UnitMessage> captor = ArgumentCaptor.forClass(UnitMessage.class);
         verify(runnableUnitAdapter, atLeastOnce()).dispatch(captor.capture());
         assertThat(captor.getAllValues()).hasSize(1);
@@ -710,7 +708,7 @@ public class RunnableUnitAdapterTest {
 
         // check the behavior
         verify(runnableUnitAdapter).Stop();
-        verify(runnableUnitAdapter).successfulResponseTo(eq(request), any(Consumer.class));
+        verify(runnableUnitAdapter).successfulResponseTo(request);
         ArgumentCaptor<UnitMessage> captor = ArgumentCaptor.forClass(UnitMessage.class);
         verify(runnableUnitAdapter, atLeastOnce()).dispatch(captor.capture());
         List<UnitMessage> unitMessages = captor.getAllValues();

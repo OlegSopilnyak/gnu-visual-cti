@@ -205,6 +205,8 @@ public interface ApplicationServer extends RunnableServerUnit {
      */
     @Override
     default boolean canStartUnit() {
+        final boolean isConnectorHere = serverParts().anyMatch(ServerConnector.class::isInstance);
+        final boolean isLoggerHere = serverParts().anyMatch(ServerLogger.class::isInstance);
         return serverSystems().findAny().isPresent();
 //        return serverSystems().findAny().isPresent() && serverParts().findAny().isPresent();
     }
@@ -263,7 +265,7 @@ public interface ApplicationServer extends RunnableServerUnit {
                     // updating the server system in configuration xml file
                     updateSeverSystemXml(systemXml);
                     // send successful response to the command
-                    successfulResponseTo(command, COMMAND_NOT_NEEDED_RESPONSE);
+                    successfulResponseTo(command);
                 } catch (IOException e) {
                     // detected the exception
                     final String reasonMessage = "Failed to update server configuration!";
@@ -274,7 +276,7 @@ public interface ApplicationServer extends RunnableServerUnit {
                 // stopping and leaving the server
                 stopAndExitServer();
                 // send successful response to the command
-                successfulResponseTo(command, COMMAND_NOT_NEEDED_RESPONSE);
+                successfulResponseTo(command);
                 break;
             default:
                 throw new UnknownCommandException("Invalid SET's command type [" + commandSetType + "]");

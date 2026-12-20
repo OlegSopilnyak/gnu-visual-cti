@@ -40,7 +40,9 @@ package org.visualcti.server.service;
 import org.visualcti.server.serverUnitMaker;
 /**
 Class for make services by XML Element
+ @deprecated
 */
+@Deprecated
 public class ServiceMaker
 {
     /**

@@ -39,7 +39,6 @@ package org.visualcti.server.task;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -53,7 +52,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Consumer;
 import java.util.function.Predicate;
 import org.jdom.DataConversionException;
 import org.jdom.Document;
@@ -595,7 +593,7 @@ public class TaskPoolsManagerAdapterTest {
 
         // check the behavior
         verify(manager).Start();
-        verify(manager).successfulResponseTo(eq(request), any(Consumer.class));
+        verify(manager).successfulResponseTo(request);
         verify(manager, atLeastOnce()).dispatch(any(UnitMessage.class));
         verify(poolUnit).Start();
         // check results
@@ -622,7 +620,7 @@ public class TaskPoolsManagerAdapterTest {
 
         // check the behavior
         verify(manager).Start();
-        verify(manager).successfulResponseTo(eq(request), any(Consumer.class));
+        verify(manager).successfulResponseTo(request);
         ArgumentCaptor<UnitMessage> responseArgumentCaptor = ArgumentCaptor.forClass(UnitMessage.class);
         verify(manager, atLeastOnce()).dispatch(responseArgumentCaptor.capture());
         verify(poolUnit).Start();
@@ -658,7 +656,7 @@ public class TaskPoolsManagerAdapterTest {
 
         // check the behavior
         verify(manager).Stop();
-        verify(manager).successfulResponseTo(eq(request), any(Consumer.class));
+        verify(manager).successfulResponseTo(request);
         verify(manager, atLeastOnce()).dispatch(any(UnitMessage.class));
         verify(poolUnit).Stop();
         // check results
@@ -686,7 +684,7 @@ public class TaskPoolsManagerAdapterTest {
 
         // check the behavior
         verify(manager).Stop();
-        verify(manager).successfulResponseTo(eq(request), any(Consumer.class));
+        verify(manager).successfulResponseTo(request);
         ArgumentCaptor<UnitMessage> responseArgumentCaptor = ArgumentCaptor.forClass(UnitMessage.class);
         verify(manager, atLeastOnce()).dispatch(responseArgumentCaptor.capture());
         verify(poolUnit).Stop();

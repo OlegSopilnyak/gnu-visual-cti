@@ -35,14 +35,27 @@ Fax number: 217-356-3356
 ##############################################################################
 
 */
-package org.visualcti.server.connector.link.adapter;
+package org.visualcti.server.connector.link.test;
 
 import static org.mockito.Mockito.mock;
 
+import org.jdom.Element;
 import org.visualcti.server.connector.link.Link;
+import org.visualcti.server.connector.link.adapter.AbstractLinkFactory;
 import org.visualcti.server.core.unit.ServerUnit;
 
 public class TestFactory extends AbstractLinkFactory {
+    public TestFactory() {
+        setFactoryName("Testing");
+        setDescription("Testing links factory for test purposes only");
+    }
+
+    @Override
+    protected void addFactoryBasicsAttributes(Element rootElement) {
+        super.addFactoryBasicsAttributes(rootElement);
+        rootElement.setAttribute("scope", "test");
+    }
+
     @Override
     public Class<? extends ServerUnit> getUnitClass() {
         return TestFactory.class;

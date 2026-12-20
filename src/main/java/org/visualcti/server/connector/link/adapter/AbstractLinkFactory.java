@@ -38,7 +38,9 @@ Fax number: 217-356-3356
 package org.visualcti.server.connector.link.adapter;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -134,6 +136,17 @@ public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements
     }
 
     @Override
+    protected Element buildUnitRootElement() {
+        // building the root element of the unit by default
+        final Element rootElement = super.buildUnitRootElement();
+        // removing comments from element's content
+        final Object[] children = rootElement.getContent().stream().filter(isComment.negate())
+                .map(contentItem -> ((Element) contentItem).clone()).toArray();
+        // putting content without comments
+        return rootElement.setContent(Arrays.asList(children));
+    }
+
+    @Override
     protected void prepareBaseUnitXML(Element rootElement) {
         prepareBaseFactoryXML(rootElement);
     }
@@ -145,10 +158,31 @@ public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements
      * @param rootElement the factory configuration root xml-element
      * @see Element
      * @see #prepareBaseUnitXML(Element)
+     * @see #addFactoryBasicsAttributes(Element)
      */
     protected void prepareBaseFactoryXML(Element rootElement) {
+        //
+        // getting the copy of the exist unit's attributes
+        final List<Attribute> factoryAttributes = new ArrayList<>(rootElement.getAttributes());
+        rootElement.setAttributes(Collections.emptyList());
+        //
+        // adding factory's attributes
+        addFactoryBasicsAttributes(rootElement);
+        //
+        // setting back basic unit xml-attributes
+        factoryAttributes.forEach(attribute -> rootElement.setAttribute(attribute.getName(), attribute.getValue()));
+    }
+
+    /**
+     * <converter>
+     * To add base attributes of the links factory as an XML element
+     *
+     * @param rootElement the factory configuration root xml-element
+     * @see Element
+     * @see #prepareBaseFactoryXML(Element)
+     */
+    protected void addFactoryBasicsAttributes(Element rootElement) {
         rootElement.setAttribute(FACTORY_NAME_ATTRIBUTE, getFactoryName());
-        rootElement.addContent(getUnitDescription());
     }
 
     @Override
@@ -160,7 +194,7 @@ public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements
                 .filter(attribute -> !ignoredAttribute(attribute))
                 .forEach(this::applyFor);
         // just applying the element's text as the description
-        this.description = xml.getText().trim();
+//        this.description = xml.getText().trim();
     }
 
     /**
@@ -283,13 +317,20 @@ public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements
      * To get description of the unit
      *
      * @see #buildUnitRootElement()
+     * @see #getDescription()
      */
     @Override
     protected String getUnitDescription() {
+        return getDescription();
+    }
+
+    @Override
+    public String getDescription() {
         return description;
     }
 
-    protected void setUnitDescription(String description) {
+    @Override
+    public void setDescription(String description) {
         this.description = description;
     }
 }

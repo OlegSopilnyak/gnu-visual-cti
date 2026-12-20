@@ -38,21 +38,30 @@ Fax number: 217-356-3356
 package org.visualcti.server.core.infrastructure.adapter;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
+import org.jdom.Comment;
+import org.jdom.Element;
 import org.visualcti.server.connector.link.Link;
 import org.visualcti.server.core.infrastructure.ServerConnector;
+import org.visualcti.server.core.unit.EngineUnitBuilder;
 import org.visualcti.server.core.unit.ServerUnit;
 import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
+import org.visualcti.server.service.adapter.AbstractService;
 import org.visualcti.server.unit.RunnableUnitAdapter;
 
 /**
  * <connector>
  * <p>Title: Visual CTI Java Telephony Server</p>
  * <p>Description: VisualCTI Applications Server,<br>
- * Connector:Implementation: The service-container of connector's links factories and the unit's commands executor</p>
+ * Connector:Implementation:Adapter: The service-container of connector's links factories and the unit's commands executor</p>
  * <p>Copyright: Copyright (c) 2002 Prominic Technologies, Inc. & Prominic Ukraine Co.</p>
  * <p>Company: Prominic Ukraine Co.</p>
  *
@@ -61,7 +70,8 @@ import org.visualcti.server.unit.RunnableUnitAdapter;
  * @see ServerConnector
  * @see RunnableUnitAdapter
  */
-public class AbstractServerConnector extends RunnableUnitAdapter implements ServerConnector {
+@SuppressWarnings("unchecked")
+public class AbstractServerConnector extends AbstractService implements ServerConnector {
     private String name;
     private ExecutorService asynchronousCommandExecutor;
     private ExecutorService asynchronousTasksExecutor;
@@ -126,8 +136,8 @@ public class AbstractServerConnector extends RunnableUnitAdapter implements Serv
     @Override
     public void stopUnitRunnable() throws IOException {
         Optional.ofNullable(asynchronousCommandExecutor).ifPresent(ExecutorService::shutdown);
-        asynchronousCommandExecutor = null;
         Optional.ofNullable(asynchronousTasksExecutor).ifPresent(ExecutorService::shutdown);
+        asynchronousCommandExecutor = null;
         asynchronousTasksExecutor = null;
     }
 
@@ -150,7 +160,7 @@ public class AbstractServerConnector extends RunnableUnitAdapter implements Serv
      */
     @Override
     public void registerCommand(ServerCommandRequest command) {
-
+        String correlationId = command.getCorrelationID();
     }
 
     /**
@@ -177,5 +187,61 @@ public class AbstractServerConnector extends RunnableUnitAdapter implements Serv
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    @Override
+    protected void prepareUnitParametersXML(final Element rootElement) {
+        factories().forEach(factory -> {
+            final String description = factory.getDescription();
+            if (isEmptyString.negate().test(description)) {
+                final Consumer<String> addComment =
+                        line ->rootElement.addContent(new Comment(" " + line.trim() + " "));
+                Stream.of(description.split("\\n")).forEach(addComment);
+            }
+            rootElement.addContent((Element) factory.getXML().clone());
+        });
+    }
+
+    @Override
+    protected void settingUpPropertiesPart(final Element xml) {
+        // setting up the factories
+        for (final Iterator<Object> itemsIterator = xml.getContent().iterator(); itemsIterator.hasNext(); ) {
+            buildingConnectorFactory(itemsIterator);
+        }
+    }
+
+    // building factory from the part of xml-content
+    private void buildingConnectorFactory(final Iterator<Object> itemsIterator) {
+        final List<String> descriptions = new ArrayList<>();
+        while (itemsIterator.hasNext()) {
+            final Object item = itemsIterator.next();
+            // doing according to the item type
+            if (item instanceof Element && Link.Factory.XML_ROOT_NAME.equals(((Element) item).getName())) {
+                // Connector's factory xml-element
+                // building the factory's instance from XML and add it to the connector's factories list
+                try {
+                    // building the factory's instance from XML
+                    final Link.Factory factory = EngineUnitBuilder.getInstance().build((Element) item);
+                    // assigning loaded description
+                    if (!descriptions.isEmpty()) {
+                        factory.setDescription(String.join("\n", descriptions));
+                    }
+                    // adding the factory to the connector
+                    add(factory);
+                } catch (IOException e) {
+                    dispatchError(e, "Cannot make the factory");
+                }
+                // the end of the building
+                return;
+            } else if (item instanceof Comment) {
+                // processing the xml-comment as a factory's description part
+                descriptions.add(((Comment) item).getText().trim());
+            }
+        }
+    }
+
+    @Override
+    protected void prepareBaseUnitXML(Element rootElement) {
+        // doing nothing here
     }
 }

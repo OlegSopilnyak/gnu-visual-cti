@@ -58,8 +58,8 @@ Fax number: 217-356-3356
         </service>
         <service>
           <!-- Server's connectors security manager service -->
-          <SecurityManager package="org.visualcti.server.service.security" class="ServerConnectorSecurityService" extends="org.visualcti.server.service.Service">
-            <builder package="org.visualcti.server.service.security" class="ServerConnectorSecurityService" method="getInstance" />
+          <SecurityManager package="org.visualcti.server.service.impl" class="ServerSecretService" extends="org.visualcti.server.service.Service">
+            <builder package="org.visualcti.server.service.impl" class="ServerSecretService" method="getInstance" />
             <parameter name="url" type="string" value="file:./conf/ServerSecurity.xml" />
           </SecurityManager>
         </service>

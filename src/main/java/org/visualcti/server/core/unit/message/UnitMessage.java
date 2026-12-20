@@ -260,13 +260,15 @@ public interface UnitMessage extends XmlAware, Cloneable {
     @Override
     default Element getXML() {
         final Element messageXml = new Element(ROOT_ELEMENT_NAME).addContent(baseMessageXML());
+        //
+        // uploading description and correlation-id parameters if any to the message's xml-element
         uploadParametersTo(messageXml);
-//        addMessageParameter(messageXml, BASE_MESSAGE_DESCRIPTION_PARAMETER_NAME, getDescription());
-//        addMessageParameter(messageXml, BASE_MESSAGE_CORRELATION_ID_PARAMETER_NAME, getCorrelationID());
+        //
         // adding other parameters' xml-elements of the message
         messageOtherParameters()
                 .filter(parameter -> !parameter.getName().startsWith("@"))
                 .forEach(parameter -> messageXml.addContent(parameter.getXML()));
+        //
         // returning prepared message's xml-element
         return messageXml;
     }
@@ -285,12 +287,6 @@ public interface UnitMessage extends XmlAware, Cloneable {
         // uploading correlation-id parameter if any
         findParameter(BASE_MESSAGE_CORRELATION_ID_PARAMETER_NAME).ifPresent(par -> xml.addContent(par.getXML()));
     }
-
-//    static void addMessageParameter(final Element xml, final String parameterName, final String parameterValue) {
-//        if (isEmptyString.negate().test(parameterValue)) {
-//            xml.addContent(Parameter.of(parameterName, parameterValue).input().getXML());
-//        }
-//    }
 
     /**
      * <builder>

@@ -43,6 +43,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.rmi.registry.Registry;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.BinaryOperator;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -91,9 +92,6 @@ public interface ServerUnit extends UnitMessageExchange, UnitsComposite, UnitBas
     String GET_UNIT_META_TARGET = "meta";
     // predicate to test is string empty
     Predicate<String> isEmptyString = string -> string == null || string.trim().isEmpty();
-    // the consumer for command's response before dispatch successful result in successfulResponseTo(...)
-    Consumer<ServerCommandResponse> COMMAND_NOT_NEEDED_RESPONSE = response -> {
-    };
 
     /**
      * <accessor>
@@ -161,7 +159,9 @@ public interface ServerUnit extends UnitMessageExchange, UnitsComposite, UnitBas
             // getting parameter with name "target" from the executing command
             if (GET_UNIT_META_TARGET.equals(targetValueOf(command))) {
                 // target is "meta" responding to it
-                successfulResponseTo(command, response -> UnitMetaData.of(this).transferTo(response));
+                successfulResponseTo(command, response ->
+                        UnitMetaData.of(this).transferTo(response)
+                );
             } else {
                 // command's target isn't "meta"
                 final String reason = command.getFamilyType() + " isn't supported! Wrong GET's request target parameter";
@@ -173,10 +173,10 @@ public interface ServerUnit extends UnitMessageExchange, UnitsComposite, UnitBas
     }
 
     /**
-     * <responser>
+     * <responder>
      * To do action before dispatching the command response
      *
-     * @param command        command which requires response
+     * @param request        command which requires response
      * @param beforeDispatch to do something before response dispatching
      * @throws IOException if something went wrong
      * @see ServerCommandRequest
@@ -184,12 +184,28 @@ public interface ServerUnit extends UnitMessageExchange, UnitsComposite, UnitBas
      * @see ServerCommandResponse
      * @see #respondTo(ServerCommandRequest, boolean, Consumer)
      */
-    default void successfulResponseTo(ServerCommandRequest command, Consumer<ServerCommandResponse> beforeDispatch) throws IOException {
-        respondTo(command, true, beforeDispatch);
+    default void successfulResponseTo(ServerCommandRequest request, Consumer<ServerCommandResponse> beforeDispatch) throws IOException {
+        respondTo(request, true, beforeDispatch);
     }
 
     /**
-     * <responser>
+     * <responder>
+     * Dispatching the command response only
+     *
+     * @param request        command which requires response
+     * @throws IOException if something went wrong
+     * @see ServerCommandRequest
+     * @see Consumer
+     * @see ServerCommandResponse
+     * @see #respondTo(ServerCommandRequest, boolean, Consumer)
+     * @see #successfulResponseTo(ServerCommandRequest, Consumer)
+     */
+    default void successfulResponseTo(ServerCommandRequest request) throws IOException {
+        successfulResponseTo(request, null);
+    }
+
+    /**
+     * <responder>
      * Prepare and send failed response to the command request with thrown exception
      *
      * @param command   the response for
@@ -204,19 +220,19 @@ public interface ServerUnit extends UnitMessageExchange, UnitsComposite, UnitBas
     default void failedResponseTo(ServerCommandRequest command, String reason, Exception exception) throws IOException {
         // dispatch detected exception message
         dispatchError(exception, reason);
-        // prepare command response consumer
-        final Consumer<ServerCommandResponse> failedResponseConsumer = response ->
-                response.setParameter(Parameter.of(COMMAND_FAILED_REASON, reason).output());
         // send failed response to the command
-        respondTo(command, false, failedResponseConsumer);
+        respondTo(command, false,  response ->
+                // prepare command response consumer
+                response.setParameter(Parameter.of(COMMAND_FAILED_REASON, reason).output())
+        );
     }
 
     /**
-     * <responser>
+     * <responder>
      * To do action before dispatching the command response
      *
-     * @param command        command which requires response
-     * @param commandSuccess command execution result
+     * @param request        command which requires response
+     * @param isSucceed      command execution result
      * @param beforeDispatch to do something before response dispatching
      * @throws IOException if something went wrong
      * @see ServerCommandRequest
@@ -226,47 +242,41 @@ public interface ServerUnit extends UnitMessageExchange, UnitsComposite, UnitBas
      * @see UnitMessageFactory#responseTo(ServerCommandRequest)
      * @see #dispatch(UnitMessage)
      */
-    default void respondTo(ServerCommandRequest command,
-                           boolean commandSuccess,
-                           Consumer<ServerCommandResponse> beforeDispatch
+    default void respondTo(
+            ServerCommandRequest request, boolean isSucceed, Consumer<ServerCommandResponse> beforeDispatch
     ) throws IOException {
-        if (command.isNeedResponse()) {
+        if (request.isNeedResponse()) {
             // creating the response to the command
-            final ServerCommandResponse response = getMessageFactory().responseTo(command);
-            // to do action before response dispatch
-            beforeDispatch.accept(response);
+            final ServerCommandResponse response = getMessageFactory().responseTo(request);
+            // to do action before response dispatch if it exists
+            Optional.ofNullable(beforeDispatch).ifPresent(action -> action.accept(response));
             // dispatching the response to the command request
-            dispatch(response.setCommandSuccess(commandSuccess));
+            dispatch(response.setCommandSuccess(isSucceed));
         }
     }
 
     /**
-     * <action>
+     * <dispatch>
      * To create and dispatch the event-type message from the unit
      *
-     * @param eventType   type of the event
+     * @param eventType   the type of the event
      * @param description the description of the event
      * @see UnitActionEvent
      * @see #getMessageFactory()
-     * @see UnitMessageFactory#buildFor(ServerUnit, MessageType, MessageFamilyType, String)
+     * @see UnitMessageFactory#buildFor(String, MessageType, MessageFamilyType, String)
      * @see #dispatch(UnitMessage)
      */
-    default void dispatchEvent(MessageFamilyType eventType, String description) {
+    default void dispatchEvent(final MessageFamilyType eventType, final String description) {
         try {
-            final UnitActionEvent event =
-                    getMessageFactory().buildFor(
-                            this,
-                            MessageType.EVENT,
-                            eventType == null ? MessageFamilyType.STATE : eventType,
-                            description);
-            dispatch(event);
+            final MessageFamilyType familyType = eventType == null ? MessageFamilyType.STATE : eventType;
+            dispatch(getMessageFactory().buildFor(getPath(), MessageType.EVENT, familyType, description));
         } catch (IOException ex) {
-            // doing nothing, server unit is already in broken state
+            // here doing nothing, server unit is in broken state already
         }
     }
 
     /**
-     * <action>
+     * <dispatch>
      * To create and dispatch the event-type (state) message from the unit
      *
      * @param description the description of the event
@@ -278,7 +288,7 @@ public interface ServerUnit extends UnitMessageExchange, UnitsComposite, UnitBas
     }
 
     /**
-     * <action>
+     * <dispatch>
      * To create and dispatch the error-type message from the unit
      *
      * @param exception   the cause of the error
@@ -286,24 +296,28 @@ public interface ServerUnit extends UnitMessageExchange, UnitsComposite, UnitBas
      * @see UnitActionError
      * @see UnitActionError#setNestedException(Throwable)
      * @see #getMessageFactory()
-     * @see UnitMessageFactory#buildFor(ServerUnit, MessageType, MessageFamilyType, String)
+     * @see UnitMessageFactory#buildFor(String, MessageType, MessageFamilyType, String)
      * @see #dispatch(UnitMessage)
      */
     default void dispatchError(Throwable exception, String description) {
         try {
-            final UnitActionError error = getMessageFactory()
-                    .buildFor(this, MessageType.ERROR, MessageFamilyType.ERROR, description);
+            final UnitActionError error = getMessageFactory().buildFor(
+                    this, MessageType.ERROR, MessageFamilyType.ERROR, description
+            );
+            // analyzing the exception's value
             if (exception != null) {
+                // configuring the nested exception
                 error.setNestedException(exception);
             }
+            // dispatching the configured error message
             dispatch(error);
         } catch (IOException ex) {
-            // doing nothing, server unit is already in broken state
+            // here doing nothing, server unit is in broken state already
         }
     }
 
     /**
-     * <action>
+     * <dispatch>
      * To create and dispatch the error-type message from the unit
      *
      * @param description the description of the error
@@ -546,8 +560,8 @@ public interface ServerUnit extends UnitMessageExchange, UnitsComposite, UnitBas
          * To build the instance of the server unit from XML Element
          *
          * @param xml XML configuration of the server unit
+         * @param <U> the type of the server unit to build
          * @return built server unit instance
-         * @param <U>                  the type of the server unit to build
          * @throws IOException if something wrong in the XML-document
          * @see #build(Element, Consumer)
          */
@@ -566,8 +580,8 @@ public interface ServerUnit extends UnitMessageExchange, UnitsComposite, UnitBas
          *
          * @param unitConfigurationXml XML configuration of the server unit
          * @param afterCreate          action to do after unit's building
-         * @return built server unit instance
          * @param <U>                  the type of the server unit to build
+         * @return built server unit instance
          * @throws IOException if something wrong in the XML-document
          */
         @SuppressWarnings("unchecked")
@@ -618,8 +632,8 @@ public interface ServerUnit extends UnitMessageExchange, UnitsComposite, UnitBas
          *
          * @param unitBuilderXML builder XML-element
          * @param inhertitsClass the unit-class should be extended
+         * @param <U>            the type of the server unit to build
          * @return built server instance
-         * @param <U>                  the type of the server unit to build
          * @throws ClassNotFoundException    if something went wrong
          * @throws IllegalAccessException    if something went wrong
          * @throws InstantiationException    if something went wrong

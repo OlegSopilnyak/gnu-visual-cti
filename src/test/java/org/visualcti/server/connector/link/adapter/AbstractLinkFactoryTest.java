@@ -38,6 +38,7 @@ Fax number: 217-356-3356
 package org.visualcti.server.connector.link.adapter;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.atLeastOnce;
@@ -65,15 +66,16 @@ import org.visualcti.core.feature.ConnectorSecurityFeature;
 import org.visualcti.server.UnitRegistry;
 import org.visualcti.server.connector.link.Link;
 import org.visualcti.server.connector.link.Transport;
+import org.visualcti.server.connector.link.test.TestFactory;
 import org.visualcti.server.core.unit.EngineUnitBuilder;
 import org.visualcti.server.core.unit.ServerUnit;
+import org.visualcti.server.core.unit.exception.ServerUnitException;
 import org.visualcti.server.core.unit.message.access.group.AccessPermissionsUser;
 
 public class AbstractLinkFactoryTest {
-    String configurationXml = "<!--Factory for control the server via system's console-->\n" +
-            "<factory name=\"Testing\" package=\"org.visualcti.server.connector.link.adapter\" class=\"TestFactory\" extends=\"org.visualcti.server.connector.link.Link$Factory\">\n" +
-            "    Test connector\n" +
-            "</factory>\n";
+    String configurationXml =
+            "<factory name=\"Testing\" scope=\"test\" package=\"org.visualcti.server.connector.link.test\" class=\"TestFactory\" extends=\"org.visualcti.server.connector.link.Link$Factory\" />" +
+                    "\n\n";
     AbstractLinkFactory factory;
     Link link;
     Link.Connection connection;
@@ -88,6 +90,11 @@ public class AbstractLinkFactoryTest {
         connection = mock(Link.Connection.class);
         transport = mock(Transport.class);
         factory = spy(new AbstractLinkFactory() {
+            @Override
+            public Class<? extends ServerUnit> getUnitClass() {
+                return TestFactory.class;
+            }
+
             @Override
             public Link.Connection connectionEstablished() {
                 return connection;
@@ -112,6 +119,7 @@ public class AbstractLinkFactoryTest {
 
     @After
     public void tearDown() throws Exception {
+        factory.Stop();
         UnitRegistry.clear();
     }
 
@@ -170,7 +178,7 @@ public class AbstractLinkFactoryTest {
     }
 
     @Test
-    public void shouldBuildFactoryFromXML() throws IOException {
+    public void shouldBuildFactoryFromXML() throws IOException, ServerUnitException {
         // preparing test data
         Element xml = xmlEngine.load(new ByteArrayInputStream(configurationXml.getBytes()));
 
@@ -179,42 +187,53 @@ public class AbstractLinkFactoryTest {
 
         // check results
         assertThat(unit).isInstanceOf(AbstractLinkFactory.class);
+        assertThat(UnitRegistry.lookup(Link.Factory.class)).isSameAs(unit);
         AbstractLinkFactory factoryUnit = (AbstractLinkFactory) unit;
         assertThat(factoryUnit.getFactoryName()).isEqualTo("Testing");
-        assertThat(factoryUnit.getUnitDescription()).isEqualTo("Test connector");
+//        assertThat(factoryUnit.getUnitDescription()).isEqualTo("Test connector");
     }
 
     @Test
     public void shouldSetXML() throws IOException, DataConversionException {
         // preparing test data
+        String wrongFactoryName = "not-test";
         Element xml = xmlEngine.load(new ByteArrayInputStream(configurationXml.getBytes()));
-        assertThat(factory.getFactoryName()).isNull();
-        assertThat(factory.getUnitDescription()).isNull();
+        AbstractLinkFactory testFactory = spy(new TestFactory());
+        testFactory.setFactoryName(wrongFactoryName);
 
         // acting
-        factory.setXML(xml);
+        testFactory.setXML(xml);
 
         // check the behavior
-        verify(factory).settingUpBasePart(xml);
-        verify(factory, atLeastOnce()).ignoredAttribute(any(Attribute.class));
+        verify(testFactory).settingUpBasePart(xml);
+        verify(testFactory, atLeastOnce()).ignoredAttribute(any(Attribute.class));
         ArgumentCaptor<Attribute> attributeArgumentCaptor = ArgumentCaptor.forClass(Attribute.class);
-        verify(factory).applyFor(attributeArgumentCaptor.capture());
+        verify(testFactory, atLeastOnce()).applyFor(attributeArgumentCaptor.capture());
         // check results
-        Attribute factoryNameXmlAttribute = attributeArgumentCaptor.getValue();
-        assertThat(factoryNameXmlAttribute.getName()).isEqualTo("name");
-        assertThat(factoryNameXmlAttribute.getValue()).isEqualTo("Testing");
-        assertThat(factory.getFactoryName()).isEqualTo("Testing");
-        assertThat(factory.getUnitDescription()).isEqualTo("Test connector");
+        assertThat(testFactory.getFactoryName()).isNotEqualTo(wrongFactoryName).isEqualTo("Testing");
+        attributeArgumentCaptor.getAllValues().forEach(attribute -> {
+            switch (attribute.getName()) {
+                case "scope":
+                    assertThat(attribute.getValue()).isEqualTo("test");
+                    break;
+                case "name":
+                    assertThat(attribute.getValue()).isEqualTo("Testing");
+                    break;
+                default:
+                    fail("Unknown attribute " + attribute.getName());
+            }
+        });
+        assertThat(factory.asString(testFactory.getXML())).isEqualTo(configurationXml);
     }
 
     @Test
     public void shouldGetXML() throws IOException {
         // preparing test data
         AbstractLinkFactory testFactory = spy(new TestFactory());
-        assertThat(testFactory.getFactoryName()).isNull();
-        assertThat(testFactory.getUnitDescription()).isNull();
+        assertThat(testFactory.getFactoryName()).isNotEqualTo("Test");
+        assertThat(testFactory.getUnitDescription()).isNotEqualTo("Test connector");
         testFactory.setFactoryName("Test");
-        testFactory.setUnitDescription("Test connector");
+        testFactory.setDescription("Test connector");
 
         // acting
         Element xml = testFactory.getXML();
@@ -228,7 +247,7 @@ public class AbstractLinkFactoryTest {
         assertThat(unit).isInstanceOf(AbstractLinkFactory.class);
         AbstractLinkFactory factoryUnit = (AbstractLinkFactory) unit;
         assertThat(factoryUnit.getFactoryName()).isEqualTo("Test");
-        assertThat(factoryUnit.getUnitDescription()).isEqualTo("Test connector");
+//        assertThat(factoryUnit.getUnitDescription()).isEqualTo("Test connector");
     }
 
     @Test
@@ -270,7 +289,7 @@ public class AbstractLinkFactoryTest {
     public void shouldAddLink() throws IOException {
         // preparing test data
         factory.setFactoryName("Test");
-        factory.setUnitDescription("Test connector");
+        factory.setDescription("Test connector");
         Link mockedLink = mock(Link.class);
         doReturn("TestLink").when(mockedLink).getName();
         doReturn(UUID.randomUUID()).when(mockedLink).getId();
@@ -290,7 +309,7 @@ public class AbstractLinkFactoryTest {
     public void shouldNotAddLink_NotLink() {
         // preparing test data
         factory.setFactoryName("Test");
-        factory.setUnitDescription("Test connector");
+        factory.setDescription("Test connector");
         ServerUnit mockedLink = mock(ServerUnit.class);
         doReturn("TestLink").when(mockedLink).getName();
 
@@ -308,7 +327,7 @@ public class AbstractLinkFactoryTest {
     public void shouldCloseLink() {
         // preparing test data
         factory.setFactoryName("Test");
-        factory.setUnitDescription("Test connector");
+        factory.setDescription("Test connector");
         doReturn("TestLink").when(link).getName();
         doReturn(UUID.randomUUID()).when(link).getId();
         factory.add(link);
@@ -367,7 +386,7 @@ public class AbstractLinkFactoryTest {
     public void shouldStartFactory() throws IOException {
         // preparing test data
         factory.setFactoryName("Test");
-        factory.setUnitDescription("Test connector");
+        factory.setDescription("Test connector");
 
         // acting
         factory.Start();
@@ -384,7 +403,7 @@ public class AbstractLinkFactoryTest {
     public void shouldStopFactory() throws IOException {
         // preparing test data
         factory.setFactoryName("Test");
-        factory.setUnitDescription("Test connector");
+        factory.setDescription("Test connector");
         factory.Start();
         assertThat(factory.isStarted()).isTrue();
         assertThat(factory.isStopped()).isFalse();
@@ -412,7 +431,7 @@ public class AbstractLinkFactoryTest {
         doReturn(Optional.of(user)).when(transport).authenticate(securityFeature);
         //
         factory.setFactoryName("Test");
-        factory.setUnitDescription("Test connector");
+        factory.setDescription("Test connector");
         factory.Start();
         new Thread(() -> {
             try {

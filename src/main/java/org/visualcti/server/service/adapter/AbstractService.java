@@ -38,8 +38,6 @@ Fax number: 217-356-3356
 package org.visualcti.server.service.adapter;
 
 import java.io.IOException;
-import java.util.Arrays;
-import java.util.function.Predicate;
 import org.jdom.Comment;
 import org.jdom.DataConversionException;
 import org.jdom.Element;
@@ -63,7 +61,6 @@ import org.visualcti.server.unit.ServerUnitAdapter;
  * @see RunnableUnitAdapter
  * @see Service
  */
-@SuppressWarnings("unchecked")
 public abstract class AbstractService extends RunnableUnitAdapter implements Service {
     /**
      * <accessor>
@@ -129,13 +126,7 @@ public abstract class AbstractService extends RunnableUnitAdapter implements Ser
      */
     @Override
     protected Element buildUnitRootElement() {
-        // building the root element of the unit by default
-        final Element rootElement = super.buildUnitRootElement();
-        final Predicate<Object> isComment = Comment.class::isInstance;
-        // removing comments from element's content
-        final Object[] children = rootElement.getContent().stream().filter(isComment.negate()).toArray();
-        // putting content without comments
-        return super.buildUnitRootElement().setContent(Arrays.asList(children));
+        return withoutComments(super.buildUnitRootElement());
     }
 
     /**
@@ -187,7 +178,7 @@ public abstract class AbstractService extends RunnableUnitAdapter implements Ser
 
     /**
      * <converter>
-     * To prepare properties of the unit using XML Element
+     * To prepare unit's parts using XML Element
      *
      * @param xml the root XML Element of the unit
      * @see Element
@@ -195,7 +186,8 @@ public abstract class AbstractService extends RunnableUnitAdapter implements Ser
      */
     @Override
     protected void settingUpPropertiesPart(Element xml) {
-        super.settingUpPropertiesPart(xml);
+        // doing nothing because abstract service already created
+        // logic will be implemented in the concrete service
     }
 
     /**

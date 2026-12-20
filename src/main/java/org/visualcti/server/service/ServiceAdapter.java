@@ -49,7 +49,9 @@ import org.visualcti.server.unitCommand;
 
 /**
 class-adapter for Service
+ @deprecated
 */
+@Deprecated
 public abstract class ServiceAdapter
                 extends serverUnitAdapter
                 implements ExService

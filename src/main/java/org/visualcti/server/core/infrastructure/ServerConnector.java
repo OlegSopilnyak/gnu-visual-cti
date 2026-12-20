@@ -41,6 +41,7 @@ import java.io.IOException;
 import java.util.Iterator;
 import java.util.Objects;
 import java.util.concurrent.Executor;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.visualcti.server.UnitRegistry;
 import org.visualcti.server.connector.link.Link;
@@ -100,7 +101,8 @@ public interface ServerConnector extends ServerCorePart, Service {
      * @see Service#children()
      */
     default Stream<Link.Factory> factories() {
-        return children().filter(Link.Factory.class::isInstance).map(Link.Factory.class::cast);
+        return children().filter(Link.Factory.class::isInstance).map(Link.Factory.class::cast)
+                .collect(Collectors.toList()).stream();
     }
 
     /**
@@ -152,7 +154,8 @@ public interface ServerConnector extends ServerCorePart, Service {
 
     /**
      * <action>
-     * The main loop of the commands execution
+     * The main loop of the units commands execution.<BR/>
+     * The commands are getting from connector's links and executing asynchronously.
      *
      * @see #factories()
      * @see Link.Factory#commands()
@@ -170,11 +173,33 @@ public interface ServerConnector extends ServerCorePart, Service {
         // scanning factories in order to launch commands execution asynchronously
         while (isStarted()) {
             // getting the command requests and launching execution for each of them in the separated threads
-            factories().flatMap(Link.Factory::commands).filter(Objects::nonNull).forEach(this::launchExecutionFor);
+//            factories().flatMap(Link.Factory::commands).filter(Objects::nonNull).forEach(this::launchExecutionFor);
+            factories().flatMap( factory-> factory.commands().stream()).filter(Objects::nonNull).forEach(this::launchExecutionFor);
+//            Link.Factory[] factories = factories().toArray(Link.Factory[]::new);
+//            ServerCommandRequest[] requests = Stream.of(factories)
+//                    .flatMap(factory -> {
+////                        ServerCommandRequest[] commands = factory.commands().toArray(ServerCommandRequest[]::new);
+//                        ServerCommandRequest[] commands = grabCommands(factory);
+//                        return Stream.of(commands);
+//                    })
+//                    .filter(request -> {
+//                        return request != null;
+//                            })
+//                    .toArray(ServerCommandRequest[]::new);
+//
+//            Stream.of(requests)
+//                    .forEach( request -> {
+//                        launchExecutionFor(request);
+//                    })
+//            ;
             // waiting for the 100 milliseconds
             Service.waitFor(100, this);
         }
     }
+
+//    static ServerCommandRequest[] grabCommands(Link.Factory factory) {
+//        return factory.commands().toArray(new ServerCommandRequest[0]);
+//    }
 
     /**
      * <action>
@@ -207,9 +232,10 @@ public interface ServerConnector extends ServerCorePart, Service {
         try {
             // executing command for the unit from units registry
             ((ServerUnit) UnitRegistry.lookup(unitPath, ServerUnit.class)).execute(command);
-            dispatchEvent("Executed command [" + command.getFamilyType() + "] for the ServerUnit with path: " + unitPath);
+            dispatchEvent("Executed command type [" + command.getFamilyType() + "] for the ServerUnit with path: " + unitPath);
         } catch (Exception e) {
             dispatchError(e, "Cannot execute command for the ServerUnit with path: " + unitPath);
+        } finally {
             // unregistering command in order to avoid memory leaks
             unRegisterCommand(command.getCorrelationID());
         }

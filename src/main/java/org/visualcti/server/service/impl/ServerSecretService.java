@@ -35,7 +35,7 @@ Fax number: 217-356-3356
 ##############################################################################
 
 */
-package org.visualcti.server.service.security;
+package org.visualcti.server.service.impl;
 
 import java.util.Objects;
 import java.util.function.Predicate;
@@ -43,6 +43,7 @@ import org.jdom.Comment;
 import org.jdom.Element;
 import org.visualcti.core.XmlAware;
 import org.visualcti.core.feature.adapter.AbstractConnectorSecurityFeature;
+import org.visualcti.server.core.infrastructure.ServerCorePart;
 import org.visualcti.server.core.unit.ServerUnit;
 import org.visualcti.server.service.Service;
 import org.visualcti.server.system.manager.ServerServicesManager;
@@ -60,14 +61,15 @@ import org.visualcti.server.unit.ServerUnitAdapter;
  * @version 3.2
  * @see AbstractConnectorSecurityFeature
  * @see Service
+ * @see ServerCorePart
  */
-public class ServerConnectorSecurityService extends AbstractConnectorSecurityFeature implements Service {
+public class ServerSecretService extends AbstractConnectorSecurityFeature implements Service, ServerCorePart {
     private static final String XML_ROOT_NAME = "SecurityManager";
     // is unit's path is same as current unit's name
     private static final Predicate<String> isCurrentUnitName = unitPath ->
             Objects.equals(unitPath, SERVER_CONSOLE_SECURITY_NAME);
     // service's instance (only one for the server's classloader)
-    private static ServerConnectorSecurityService instance;
+    private static ServerSecretService instance;
 
     /**
      * <builder>
@@ -75,11 +77,11 @@ public class ServerConnectorSecurityService extends AbstractConnectorSecurityFea
      *
      * @return the singleton of the manager
      */
-    public static ServerConnectorSecurityService getInstance() {
+    public static ServerSecretService getInstance() {
         if (instance == null) {
             synchronized (ServerServicesManager.class) {
                 if (instance == null) {
-                    instance = new ServerConnectorSecurityService();
+                    instance = new ServerSecretService();
                     instance.unitPath = instance.getName();
                 }
             }
@@ -117,7 +119,7 @@ public class ServerConnectorSecurityService extends AbstractConnectorSecurityFea
 
     @Override
     public Class<? extends ServerUnit> getUnitClass() {
-        return ServerConnectorSecurityService.class;
+        return ServerSecretService.class;
     }
 
     @Override
@@ -202,6 +204,6 @@ public class ServerConnectorSecurityService extends AbstractConnectorSecurityFea
     }
 
     /// private methods
-    private ServerConnectorSecurityService() {
+    private ServerSecretService() {
     }
 }
