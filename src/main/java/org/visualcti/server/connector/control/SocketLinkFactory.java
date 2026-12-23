@@ -53,8 +53,9 @@ import java.io.*;
  * <p>Company: Prominic Ukraine Co.</p>
  * @author Sopilnyak Oleg
  * @version 3.01
+ * @deprecated
  */
-
+@Deprecated
 public class SocketLinkFactory extends LinkFactory
 {
 protected ServerSocket makeServerSocket(int port) throws IOException

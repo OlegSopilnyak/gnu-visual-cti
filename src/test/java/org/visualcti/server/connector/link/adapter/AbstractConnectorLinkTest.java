@@ -68,7 +68,8 @@ public class AbstractConnectorLinkTest {
     public void setUp() throws Exception {
         user = mock(AccessPermissionsUser.class);
         transport = mock(AbstractLinkTransport.class);
-        connectorLink = new AbstractConnectorLink(user);
+        connectorLink = new AbstractConnectorLink(user) {
+        };
         connectorLink.addTransport(transport);
         doReturn(connectorLink).when(transport).getOwner();
     }
@@ -278,6 +279,7 @@ public class AbstractConnectorLinkTest {
         // check results
         assertThat(responseCaptor.getValue()).isSameAs(response);
     }
+
     @Test
     public void shouldNotDispatchResult_ResultNotPermitted() throws IOException {
         // preparing test data
@@ -301,7 +303,8 @@ public class AbstractConnectorLinkTest {
     public void shouldAddTransport() {
         // preparing test data
         Transport transportToAdd = mock(Transport.class);
-        AbstractConnectorLink link = spy(new AbstractConnectorLink(user));
+        AbstractConnectorLink link = spy(new AbstractConnectorLink(user) {
+        });
         assertThat(link.children().findFirst()).isEmpty();
 
         // acting
@@ -318,7 +321,8 @@ public class AbstractConnectorLinkTest {
     public void shouldNotAddTransport_WrongTransportType() {
         // preparing test data
         RunnableServerUnit transportToAdd = mock(RunnableServerUnit.class);
-        AbstractConnectorLink link = spy(new AbstractConnectorLink(user));
+        AbstractConnectorLink link = spy(new AbstractConnectorLink(user) {
+        });
         assertThat(link.children().findFirst()).isEmpty();
 
         // acting

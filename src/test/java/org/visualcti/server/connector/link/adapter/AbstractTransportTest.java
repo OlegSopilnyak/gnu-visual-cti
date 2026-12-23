@@ -311,7 +311,7 @@ public class AbstractTransportTest {
         CountDownLatch latch = new CountDownLatch(1);
         AbstractLinkTransport spiedTransport = spy(new TestTransport(connection) {
             @Override
-            protected void sendPacket(String eventPacket) {
+            protected void sendPacket(String messagePacket) {
                 latch.countDown();
             }
         });
@@ -578,7 +578,7 @@ public class AbstractTransportTest {
         }
 
         @Override
-        protected void sendPacket(String eventPacket) {
+        protected void sendPacket(String messagePacket) {
         }
 
         @Override

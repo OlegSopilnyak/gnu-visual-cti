@@ -72,7 +72,7 @@ import org.visualcti.server.unit.RunnableUnitAdapter;
  * @see Transport
  * @see RunnableServerUnit
  */
-@SuppressWarnings("unchecked")
+@SuppressWarnings({"unchecked", "rawtypes"})
 public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements Link.Factory {
     // the name of factory's xml-element attributes that should be ignored
     private static final List<String> IGNORED_ATTRIBUTE_NAMES =
@@ -193,8 +193,6 @@ public abstract class AbstractLinkFactory extends RunnableUnitAdapter implements
         factoryAttributes.stream()
                 .filter(attribute -> !ignoredAttribute(attribute))
                 .forEach(this::applyFor);
-        // just applying the element's text as the description
-//        this.description = xml.getText().trim();
     }
 
     /**

@@ -37,7 +37,6 @@ Fax number: 217-356-3356
 */
 package org.visualcti.server.connector.link.adapter;
 
-
 import java.io.IOException;
 import java.util.Optional;
 import java.util.UUID;
@@ -63,7 +62,7 @@ import org.visualcti.server.unit.RunnableUnitAdapter;
  * @see RunnableUnitAdapter
  * @see Link
  */
-public class AbstractConnectorLink extends RunnableUnitAdapter implements Link {
+public abstract class AbstractConnectorLink extends RunnableUnitAdapter implements Link {
     // the unique ID of the link
     private final UUID id;
     // the user's permissions for messages going through the link

@@ -313,8 +313,8 @@ abstract class AbstractUnitMessage implements UnitMessage {
         return "{" +
                 "date=" + getDate() +
                 ", thread=" + getThread() +
-                ", type=" + getMessageType().name() +
-                ", subType=" + getFamilyType().name() +
+                ", type=" + type(getMessageType()) +
+                ", subType=" + type(getFamilyType()) +
                 ", description='" + getDescription() + '\'' +
                 ", unitPath='" + getUnitPath() + '\'' +
                 '}';
@@ -403,6 +403,14 @@ abstract class AbstractUnitMessage implements UnitMessage {
     }
 
     /// private methods
+    private static String type(MessageType type) {
+        return type == null ? null : type.name();
+    }
+
+    private static String type(MessageFamilyType type) {
+        return type == null ? null : type.name();
+    }
+
     /**
      * Calling during Java serialization
      *

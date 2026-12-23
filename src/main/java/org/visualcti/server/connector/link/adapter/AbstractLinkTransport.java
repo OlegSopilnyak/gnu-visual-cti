@@ -37,19 +37,17 @@ Fax number: 217-356-3356
 */
 package org.visualcti.server.connector.link.adapter;
 
-import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.EOFException;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.Executor;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import org.jdom.Element;
 import org.visualcti.core.feature.ConnectorSecurityFeature;
 import org.visualcti.server.connector.link.Link;
 import org.visualcti.server.connector.link.Transport;
@@ -81,17 +79,18 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
     private volatile boolean authenticated = false;
     // outgoing packets queue
     private final AtomicBoolean sendingOnline = new AtomicBoolean(false);
-    private final BlockingQueue<String> sentEventPackets = new LinkedBlockingQueue<>();
+    protected final BlockingQueue<String> sentEventPackets = new LinkedBlockingQueue<>();
     // incoming packets queue
     private final AtomicBoolean receivingOnline = new AtomicBoolean(false);
-    private final BlockingQueue<String> receivedCommandPackets = new LinkedBlockingQueue<>();
-    // I/O streams to provide login sequence
-    private final BufferedReader loginIn;
-    private final PrintWriter loginOut;
+    protected final BlockingQueue<String> receivedCommandPackets = new LinkedBlockingQueue<>();
+    protected final AtomicBoolean pauseReceiving = new AtomicBoolean(false);
+    // I/O streams to provide data exchange
+    protected final InputStream connectedIn;
+    protected final OutputStream connectedOut;
 
     protected AbstractLinkTransport(Link.Connection connection) throws IOException {
-        loginIn = new BufferedReader(new InputStreamReader(connection.getInputStream()));
-        loginOut = new PrintWriter(connection.getOutputStream());
+        connectedIn = connection.getInputStream();
+        connectedOut = connection.getOutputStream();
     }
 
     /**
@@ -116,8 +115,8 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
         //
         // doing login attempts
         for (int i = 0; i < MAX_ATTEMPTS; i++) {
-            // remote client login attempt
-            final Optional<String> userId = loginRemoteClient(security);
+            // the connected client's authorization attempt
+            final Optional<String> userId = authorizationAttempt(security);
             // checking login result
             if (userId.isPresent()) {
                 // remote client is authenticated
@@ -130,9 +129,42 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
                 }
             }
         }
-        // try login count is exceed
+        // login attempts count is exceed
+        sendPlainText("Rejected");
         return Optional.empty();
     }
+
+    /**
+     * <action>
+     * Try to authorize connected client
+     *
+     * @param security security feature
+     * @return authenticated user-id or empty if the attempt is failed
+     * @throws IOException if something went wrong
+     * @see #authenticate(ConnectorSecurityFeature)
+     * @see Optional
+     * @see ConnectorSecurityFeature
+     */
+    protected Optional<String> authorizationAttempt(ConnectorSecurityFeature security) throws IOException {
+        //
+        // getting connected client's username
+        final String username = connectedValueOf("Login: ");
+        //
+        // checking the username's value
+        if (isEmptyString.test(username)) {
+            throw new EOFException();
+        }
+        //
+        // getting connected client's password
+        final String password = connectedValueOf("Password: ");
+        //
+        // trying to log in the connected client as authorized user
+        final Optional<String> permittedUserId = security.loginUser(username, password);
+        // sending the result of authorization attempt
+        sendPlainText(permittedUserId.isPresent() ? "Accepted" : "Rejected");
+        return permittedUserId;
+    }
+
 
     @Override
     public boolean canStartUnit() {
@@ -150,7 +182,7 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
 
     @Override
     public void stopUnitRunnable() {
-        if (!sentEventPackets.offer(LAST_PACKET) || !receivedCommandPackets.offer(LAST_PACKET)) {
+        if (cannotStopWorking(sentEventPackets) || cannotStopWorking(receivedCommandPackets)) {
             dispatchError("Unable to stop the transport");
         }
     }
@@ -208,11 +240,24 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
      * <low-level>
      * To send the event or response to the connected client in the low-level manner
      *
-     * @param eventPacket event's packet as string to send
+     * @param messagePacket event's packet as string to send
      * @throws IOException if something went wrong
      * @see #send(UnitMessage)
      */
-    protected void sendPacket(String eventPacket) throws IOException {
+    protected void sendPacket(String messagePacket) throws IOException {
+        throw new UnsupportedOperationException("Not implemented");
+    }
+
+
+    /**
+     * <low-level>
+     * To send the plain text to the connected client in the low-level manner
+     *
+     * @param plainText plain text to send
+     * @throws IOException if something went wrong
+     * @see #authorizationAttempt(ConnectorSecurityFeature)
+     */
+    protected void sendPlainText(String plainText) throws IOException {
         throw new UnsupportedOperationException("Not implemented");
     }
 
@@ -239,15 +284,15 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
                 }
                 //
                 // converting received packet's xml-text to the message's xml-element
-                final Element commandXml = load(new ByteArrayInputStream(packet.getBytes()));
                 return Optional.ofNullable(
                         // building command request from message's xml-element
-                        UnitMessages.factorySingleton().build(commandXml, ServerCommandRequest.class)
-                ).map(req -> {
+                        UnitMessages.factorySingleton()
+                                .build(load(new ByteArrayInputStream(packet.getBytes())), ServerCommandRequest.class)
+                ).map(commandRequest -> {
                     // assigning link-id for received command request
-                    req.setLinkId(getLink().getId().toString());
+                    commandRequest.setLinkId(getLink().getId().toString());
                     // returning restored command request
-                    return req;
+                    return commandRequest;
                 }).orElse(null);
             } catch (InterruptedException | IOException e) {
                 // stopping the internal runnable parts of the unit
@@ -270,6 +315,18 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
      * @see #receive()
      */
     protected String receivePacket() throws IOException {
+        throw new UnsupportedOperationException("Not implemented");
+    }
+
+    /**
+     * <low-level>
+     * To receive the plain text from connected client in the low-level manner<BR/>
+     *
+     * @return received plain text
+     * @throws IOException if something went wrong
+     * @see #authorizationAttempt(ConnectorSecurityFeature)
+     */
+    protected String receivePlainText() throws IOException {
         throw new UnsupportedOperationException("Not implemented");
     }
 
@@ -302,6 +359,16 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
     }
 
     /// private methods
+    // to get the connected client's value using prompt
+    private String connectedValueOf(final String prompt) throws IOException {
+        sendPlainText(prompt);
+        return receivePlainText();
+    }
+
+    private static boolean cannotStopWorking(final BlockingQueue<String> queue) {
+        return !queue.offer(LAST_PACKET);
+    }
+
     // to wait for the working threads states changed
     private void waitForWorkingThreads(boolean online) {
         while (sendingOnline.get() != online || receivingOnline.get() != online) {
@@ -312,25 +379,6 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
                 return;
             }
         }
-    }
-
-    // to make connection with remote client
-    private Optional<String> loginRemoteClient(final ConnectorSecurityFeature security) throws IOException {
-        //
-        // getting user's login
-        loginOut.print("Login: ");
-        loginOut.flush();
-        final String username = loginIn.readLine();
-        if (isEmptyString.test(username)) {
-            throw new EOFException();
-        }
-        //
-        // getting user's password
-        loginOut.print("Password: ");
-        loginOut.flush();
-        //
-        // trying to log in the user
-        return security.loginUser(username, loginIn.readLine());
     }
 
     // waiting for transport's readiness during 1 second maximum
@@ -403,14 +451,24 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
                     // last packet is sent stopping packets queue processing leaving the main loop
                     break;
                 }
+                // to check pause receiving flag value
+                if (pauseReceiving.get()) {
+                    // for testing purposes only
+                    sleepFor(50);
+                    continue;
+                }
+                // getting sent packet if any
                 final String packet = receivePacket();
                 if (isEmptyString.negate().test(packet)) {
                     if (receivedCommandPackets.offer(packet)) {
-                        //
+                        // the packet is received and put to the queue
                         dispatchEvent("Received command-packet: " + packet);
                     } else {
                         dispatchError("Cannot put the received command-packet to the queue. Packet: " + packet);
                     }
+                } else {
+                    // there is no data to receive waiting for the next packet in 50 millis
+                    sleepFor(50);
                 }
             } catch (IOException e) {
                 // something went wrong therefore leaving the main loop
@@ -426,5 +484,14 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
         receivingOnline.getAndSet(false);
         // cleaning the received-command packets queue
         receivedCommandPackets.clear();
+    }
+
+    private void sleepFor(long millis) {
+        try {
+            TimeUnit.MILLISECONDS.sleep(millis);
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }
