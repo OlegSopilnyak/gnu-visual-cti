@@ -350,7 +350,7 @@ public interface RunnableServerUnit extends ServerUnit, Engine, UnitMessage.List
 
     /**
      * <accessor>
-     * To check is Engine is working (in service)
+     * To check is Engine working (in service)
      *
      * @return true if runnable unit is started
      * @see #currentUnitState()

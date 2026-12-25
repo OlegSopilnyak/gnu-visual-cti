@@ -39,11 +39,10 @@ package org.visualcti.server.connector.link;
 
 import java.io.IOException;
 import java.util.Optional;
-import org.visualcti.core.feature.ConnectorSecurityFeature;
+import org.visualcti.server.connector.link.transport.Authenticator;
 import org.visualcti.server.core.unit.RunnableServerUnit;
 import org.visualcti.server.core.unit.ServerUnit;
 import org.visualcti.server.core.unit.message.UnitMessage;
-import org.visualcti.server.core.unit.message.access.group.AccessPermissionsUser;
 import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
 
 /**
@@ -60,24 +59,36 @@ import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
  * @see Link
  * @see RunnableServerUnit
  */
-public interface Transport extends RunnableServerUnit {
+public interface Transport extends Authenticator, RunnableServerUnit {
     @Override
     default boolean isNeedRegistration() {
         return false;
     }
 
     /**
-     * <action>
-     * To authenticate connected user for the messages transport using security feature
+     * <checker>
+     * To check is unit can start according the internal state
      *
-     * @param security security feature
-     * @return authenticated user or optional empty
-     * @throws IOException if transport is not ready for data exchange
-     * @see ConnectorSecurityFeature
-     * @see Optional
-     * @see AccessPermissionsUser
+     * @return true if unit can start
+     * @see Authenticator#authenticated()
      */
-    Optional<AccessPermissionsUser> authenticate(ConnectorSecurityFeature security) throws IOException;
+    @Override
+    default boolean canStartUnit() {
+        return authenticated();
+    }
+
+    /**
+     * <accessor>
+     * To check is the Transport working (in service) at the moment
+     *
+     * @return true if runnable unit is started
+     * @see RunnableServerUnit#isStarted()
+     * @see Authenticator#isStarted()
+     */
+    @Override
+    default boolean isStarted() {
+        return RunnableServerUnit.super.isStarted();
+    }
 
     /**
      * <accessor>

@@ -45,7 +45,6 @@ import java.io.IOException;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 import org.visualcti.core.XmlAware;
-import org.visualcti.core.feature.ConnectorSecurityFeature;
 import org.visualcti.server.connector.link.Link;
 import org.visualcti.server.connector.link.Transport;
 import org.visualcti.server.connector.link.adapter.AbstractLinkTransport;
@@ -100,17 +99,28 @@ class SocketLinkTransport extends AbstractLinkTransport implements Transport {
     }
 
     /**
-     * <low-level>
-     * To send the plain text to the connected client in the low-level manner
+     * <action>
+     * Sending the string message to the connected client
      *
-     * @param plainText plain text to send
-     * @throws IOException if something went wrong
-     * @see #authorizationAttempt(ConnectorSecurityFeature)
+     * @param message string message to send
+     * @throws IOException if something went wrong with the connected client's connection
      */
     @Override
-    protected void sendPlainText(String plainText) throws IOException {
-        outputStream.writeUTF(plainText);
+    public void toConnectedClient(String message) throws IOException {
+        outputStream.writeUTF(message);
         outputStream.flush();
+    }
+
+    /**
+     * <action>
+     * Receiving the answer as text from the connected client
+     *
+     * @return the answer as text received from the connected client
+     * @throws IOException if something went wrong with the connected client's connection
+     */
+    @Override
+    public String fromConnectedClient() throws IOException {
+        return inputStream.readUTF();
     }
 
     /**
@@ -120,7 +130,7 @@ class SocketLinkTransport extends AbstractLinkTransport implements Transport {
      * @param flagValue flag's value
      */
     protected void pauseReceiving(boolean flagValue) {
-        pauseReceiving.getAndSet(flagValue);
+        needReceivingPause.getAndSet(flagValue);
     }
 
 
@@ -160,19 +170,6 @@ class SocketLinkTransport extends AbstractLinkTransport implements Transport {
             dispatchEvent("Received : " + messagePacket);
             return messagePacket;
         }
-    }
-
-    /**
-     * <low-level>
-     * To receive the plain text from connected client in the low-level manner<BR/>
-     *
-     * @return received plain text
-     * @throws IOException if something went wrong
-     * @see #authorizationAttempt(ConnectorSecurityFeature)
-     */
-    @Override
-    protected String receivePlainText() throws IOException {
-        return inputStream.readUTF();
     }
 
     /// private methods
