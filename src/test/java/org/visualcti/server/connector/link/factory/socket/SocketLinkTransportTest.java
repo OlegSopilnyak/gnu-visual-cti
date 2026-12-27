@@ -251,10 +251,10 @@ public class SocketLinkTransportTest {
         assertThat(validUser.get()).isTrue();
         // check the behavior
         verify(spiedTransport).isStarted();
-        verify(spiedTransport).sendPlainText("Login: ");
-        verify(spiedTransport).sendPlainText("Password: ");
-        verify(spiedTransport).sendPlainText("Accepted");
-        verify(spiedTransport, times(2)).receivePlainText();
+        verify(spiedTransport).toConnectedClient("Login: ");
+        verify(spiedTransport).toConnectedClient("Password: ");
+        verify(spiedTransport).toConnectedClient("Accepted");
+        verify(spiedTransport, times(2)).fromConnectedClient();
         verify(security).loginUser(login, password);
         verify(security).findUser(userId);
         // check results
@@ -283,11 +283,11 @@ public class SocketLinkTransportTest {
         assertThat(validUser.get()).isFalse();
         // check the behavior
         verify(spiedTransport).isStarted();
-        verify(spiedTransport, times(tryCount)).sendPlainText("Login: ");
-        verify(spiedTransport, times(tryCount)).sendPlainText("Password: ");
-        verify(spiedTransport, never()).sendPlainText("Accepted");
-        verify(spiedTransport, times(tryCount + 1)).sendPlainText("Rejected");
-        verify(spiedTransport, times(2 * tryCount)).receivePlainText();
+        verify(spiedTransport, times(tryCount)).toConnectedClient("Login: ");
+        verify(spiedTransport, times(tryCount)).toConnectedClient("Password: ");
+        verify(spiedTransport, never()).toConnectedClient("Accepted");
+        verify(spiedTransport, times(tryCount + 1)).toConnectedClient("Rejected");
+        verify(spiedTransport, times(2 * tryCount)).fromConnectedClient();
         verify(security, times(tryCount)).loginUser(anyString(), anyString());
         verify(security, never()).findUser(anyString());
         // check results
@@ -411,7 +411,7 @@ public class SocketLinkTransportTest {
         }
     }
 
-    private void authenticateTransport() throws IOException {
+    private void authenticateTransport() {
         AccessPermissionsUser permittedUser = mock(AccessPermissionsUser.class);
         ConnectorSecurityFeature security = mock(ConnectorSecurityFeature.class);
         AtomicBoolean authenticated = new AtomicBoolean(false);

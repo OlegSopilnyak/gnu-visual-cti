@@ -38,8 +38,11 @@ Fax number: 217-356-3356
 package org.visualcti.server.connector.link.transport;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -146,7 +149,7 @@ public class AuthenticatorTest {
     public void shouldAuthenticateConnectedClient() throws IOException {
         // preparing test data
         String userId = "user-id";
-        doReturn(Optional.of(userId)).when(authenticator).userAuthorizationAttempt(feature);
+        doReturn(Optional.of(userId)).when(authenticator).userAuthenticationAttempt(feature);
         doReturn(Optional.of(access)).when(feature).findUser(userId);
 
         // acting
@@ -156,7 +159,7 @@ public class AuthenticatorTest {
         verify(authenticator).isStarted();
         verify(authenticator).authenticated(false);
         verify(authenticator).maxAuthenticationAttempts();
-        verify(authenticator).userAuthorizationAttempt(feature);
+        verify(authenticator).userAuthenticationAttempt(feature);
         verify(feature).findUser(userId);
         verify(authenticator).authenticated(true);
         // check results
@@ -164,12 +167,9 @@ public class AuthenticatorTest {
     }
 
     @Test
-    public void shouldDoNotAuthenticateConnectedClient_TransportIsStarted() throws IOException {
+    public void shouldDoNotAuthenticateConnectedClient_TransportIsStarted() {
         // preparing test data
         doReturn(true).when(authenticator).isStarted();
-//        String userId = "user-id";
-//        doReturn(Optional.of(userId)).when(authenticator).userAuthorizationAttempt(feature);
-//        doReturn(Optional.of(access)).when(feature).findUser(userId);
 
         // acting
         Optional<AccessPermissionsUser> result = authenticator.authenticate(feature);
@@ -177,10 +177,6 @@ public class AuthenticatorTest {
         // check the behavior
         verify(authenticator).isStarted();
         verify(authenticator, never()).authenticated(anyBoolean());
-//        verify(authenticator).maxAuthenticationAttempts();
-//        verify(authenticator).userAuthorizationAttempt(feature);
-//        verify(feature).findUser(userId);
-//        verify(authenticator).authenticated(true);
         // check results
         assertThat(result).isEmpty();
     }
@@ -200,11 +196,33 @@ public class AuthenticatorTest {
         verify(authenticator).isStarted();
         verify(authenticator).authenticated(false);
         verify(authenticator).maxAuthenticationAttempts();
-        verify(authenticator, times(maxAttempts)).userAuthorizationAttempt(feature);
+        verify(authenticator, times(maxAttempts)).userAuthenticationAttempt(feature);
         verify(authenticator, times(maxAttempts)).receivingClientAnswerTo("Login: ");
         verify(authenticator, times(maxAttempts)).receivingClientAnswerTo("Password: ");
         verify(feature, times(maxAttempts)).loginUser(credentialsValue, credentialsValue);
         verify(authenticator, times(maxAttempts)).toConnectedClient("Rejected");
+        verify(authenticator, never()).authenticated(true);
+        // check results
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    public void shouldDoNotAuthenticateConnectedClient_BrokenConnection() throws IOException {
+        // preparing test data
+        int maxAttempts = 10;
+        doReturn(maxAttempts).when(authenticator).maxAuthenticationAttempts();
+        doThrow(IOException.class).when(authenticator).userAuthenticationAttempt(feature);
+
+        // acting
+        Optional<AccessPermissionsUser> result = authenticator.authenticate(feature);
+
+        // check the behavior
+        verify(authenticator).isStarted();
+        verify(authenticator).authenticated(false);
+        verify(authenticator).maxAuthenticationAttempts();
+        verify(authenticator).userAuthenticationAttempt(feature);
+        verify(authenticator, never()).receivingClientAnswerTo(anyString());
+        verify(authenticator).connectionIsBroken();
         verify(authenticator, never()).authenticated(true);
         // check results
         assertThat(result).isEmpty();
@@ -220,7 +238,7 @@ public class AuthenticatorTest {
         doReturn(Optional.of(userId)).when(feature).loginUser(username, password);
 
         // acting
-        Optional<String> result = authenticator.userAuthorizationAttempt(feature);
+        Optional<String> result = authenticator.userAuthenticationAttempt(feature);
 
         // check the behavior
         verify(authenticator).receivingClientAnswerTo("Login: ");
@@ -242,7 +260,7 @@ public class AuthenticatorTest {
         when(authenticator.fromConnectedClient()).thenReturn(username).thenReturn(password);
 
         // acting
-        Optional<String> result = authenticator.userAuthorizationAttempt(feature);
+        Optional<String> result = authenticator.userAuthenticationAttempt(feature);
 
         // check the behavior
         verify(authenticator).receivingClientAnswerTo("Login: ");
@@ -254,6 +272,24 @@ public class AuthenticatorTest {
         verify(authenticator).toConnectedClient("Rejected");
         // check results
         assertThat(result).isEmpty();
+    }
+
+    @Test
+    public void shouldDoNotUserAuthorizationAttempt_BrokenConnection() throws IOException {
+        // preparing test data
+        doThrow(IOException.class).when(authenticator).toConnectedClient(anyString());
+
+        // acting
+        Exception error = assertThrows(Exception.class, () -> authenticator.userAuthenticationAttempt(feature));
+
+        // check the behavior
+        verify(authenticator).receivingClientAnswerTo("Login: ");
+        verify(authenticator).toConnectedClient("Login: ");
+        verify(authenticator, never()).fromConnectedClient();
+        verify(authenticator, never()).receivingClientAnswerTo("Password: ");
+        verify(feature, never()).loginUser(anyString(), anyString());
+        // check results
+        assertThat(error).isInstanceOf(IOException.class);
     }
 
     @Test
@@ -273,6 +309,22 @@ public class AuthenticatorTest {
         assertThat(result).isEqualTo(answer);
     }
 
+    @Test
+    public void shouldNotReceiveClientAnswerTo_BrokenConnection() throws IOException {
+        // preparing test data
+        String prompt = " = prompt = ";
+        doThrow(IOException.class).when(authenticator).toConnectedClient(anyString());
+
+        // acting
+        Exception error = assertThrows(Exception.class, () -> authenticator.receivingClientAnswerTo(prompt));
+
+        // check the behavior
+        verify(authenticator).toConnectedClient(prompt);
+        verify(authenticator, never()).fromConnectedClient();
+        // check results
+        assertThat(error).isInstanceOf(IOException.class);
+    }
+
     private static class TestAuthenticator implements Authenticator {
         @Override
         public boolean authenticated() {
@@ -281,11 +333,6 @@ public class AuthenticatorTest {
 
         @Override
         public void authenticated(boolean flag) {
-        }
-
-        @Override
-        public boolean isStarted() {
-            return false;
         }
 
         @Override

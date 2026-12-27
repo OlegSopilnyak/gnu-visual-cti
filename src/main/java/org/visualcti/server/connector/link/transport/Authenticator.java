@@ -43,25 +43,22 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.util.Optional;
 import org.visualcti.core.feature.ConnectorSecurityFeature;
-import org.visualcti.server.connector.link.Transport;
-import org.visualcti.server.core.unit.RunnableServerUnit;
 import org.visualcti.server.core.unit.message.access.group.AccessPermissionsUser;
 
 /**
- * <transport>
+ * <transport-part>
  * <p>Title: Visual CTI Java Telephony Server</p>
  * <p>Description: VisualCTI Applications Server,<br>
- * Connector:Transport:Authenticator: The authenticator transport's of connected client
+ * Connector:TransportPart:Authenticator: The authenticator transport's of connected client
  * connector's  unit messages exchange features</p>
  * <p>Copyright: Copyright (c) 2002 Prominic Technologies, Inc. & Prominic Ukraine Co.</p>
  * <p>Company: Prominic Ukraine Co.</p>
  *
  * @author Sopilnyak Oleg
  * @version 3.2
- * @see Transport
- * @see RunnableServerUnit
+ * @see TransportPart
  */
-public interface Authenticator {
+public interface Authenticator extends TransportPart {
     // requesting login 3 times before reject
     int MAX_ATTEMPTS = 3;
     // login's prompts
@@ -101,31 +98,21 @@ public interface Authenticator {
     }
 
     /**
-     * <accessor>
-     * To check is the Transport working (in service) at the moment
-     *
-     * @return true if the Transport is started
-     * @see Transport#isStarted()
-     * @see #authenticate(ConnectorSecurityFeature)
-     */
-    boolean isStarted();
-
-    /**
      * <action>
      * To authenticate connected user for the messages transport using security feature
      *
      * @param feature connector security feature instance
      * @return authenticated user's permissions or empty
-     * @throws IOException if something went wrong during authorization attempt
      * @see ConnectorSecurityFeature
      * @see Optional
      * @see AccessPermissionsUser
+     * @see TransportPart#isStarted()
      * @see #authenticated(boolean)
      * @see #maxAuthenticationAttempts()
-     * @see #userAuthorizationAttempt(ConnectorSecurityFeature)
+     * @see #userAuthenticationAttempt(ConnectorSecurityFeature)
      * @see ConnectorSecurityFeature#findUser(String)
      */
-    default Optional<AccessPermissionsUser> authenticate(ConnectorSecurityFeature feature) throws IOException {
+    default Optional<AccessPermissionsUser> authenticate(ConnectorSecurityFeature feature) {
         if (isStarted()) {
             // the transport (authenticator's owner) is started already
             return Optional.empty();
@@ -136,20 +123,29 @@ public interface Authenticator {
         // doing login attempts
         final int maxAttempts = maxAuthenticationAttempts();
         for (int attempt = 0; attempt < maxAttempts; attempt++) {
-            // the connected client's authentication attempt
-            final Optional<String> userId = userAuthorizationAttempt(feature);
-            // checking the authentication attempt's result
-            if (userId.isPresent()) {
-                // remote client is authenticated well
-                // getting the authenticated user access permissions of messages by user-id
-                final Optional<AccessPermissionsUser> user = feature.findUser(userId.get());
-                // analyzing taken user's access permissions of messages
-                if (user.isPresent()) {
-                    // setting up the user is authenticated flag (transport can start now)
-                    authenticated(true);
-                    // client is authenticated successfully
-                    return user;
+            try {
+                // the connected client's authentication attempt
+                final Optional<String> userId = userAuthenticationAttempt(feature);
+                // checking the authentication attempt's result
+                if (userId.isPresent()) {
+                    // remote client is authenticated well
+                    // getting the authenticated user access permissions of messages by user-id
+                    final Optional<AccessPermissionsUser> user = feature.findUser(userId.get());
+                    // analyzing taken user's access permissions of messages
+                    if (user.isPresent()) {
+                        // setting up the user is authenticated flag (transport can start now)
+                        authenticated(true);
+                        // client is authenticated successfully
+                        return user;
+                    }
                 }
+            } catch (EOFException e) {
+                // Empty username provided by the client.
+                return Optional.empty();
+            } catch (IOException e) {
+                // Something went wrong with connection stuff.
+                connectionIsBroken();
+                return Optional.empty();
             }
         }
         // nothing to give back
@@ -170,14 +166,14 @@ public interface Authenticator {
      * @see ConnectorSecurityFeature#loginUser(String, String)
      * @see #toConnectedClient(String)
      */
-    default Optional<String> userAuthorizationAttempt(ConnectorSecurityFeature security) throws IOException {
+    default Optional<String> userAuthenticationAttempt(ConnectorSecurityFeature security) throws IOException {
         //
         // getting connected client's username
         final String username = receivingClientAnswerTo(LOGIN_PROMPT);
         //
         // checking the username's value
         if (isEmptyString.test(username)) {
-            throw new EOFException("Empty username provided by the client.");
+            throw new EOFException();
         }
         //
         // getting connected client's password

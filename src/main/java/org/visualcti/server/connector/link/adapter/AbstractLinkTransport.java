@@ -307,12 +307,7 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
     }
 
     /// private methods
-//    // to get the connected client's value using prompt
-//    private String connectedValueOf(final String prompt) throws IOException {
-//        sendPlainText(prompt);
-//        return receivePlainText();
-//    }
-
+    // stopping the tread which is working with queue putting special packet to it
     private static boolean cannotStopWorking(final BlockingQueue<String> queue) {
         return !queue.offer(LAST_PACKET);
     }

@@ -40,6 +40,7 @@ package org.visualcti.server.connector.link;
 import java.io.IOException;
 import java.util.Optional;
 import org.visualcti.server.connector.link.transport.Authenticator;
+import org.visualcti.server.connector.link.transport.TransportPart;
 import org.visualcti.server.core.unit.RunnableServerUnit;
 import org.visualcti.server.core.unit.ServerUnit;
 import org.visualcti.server.core.unit.message.UnitMessage;
@@ -49,7 +50,7 @@ import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
  * <connector>
  * <p>Title: Visual CTI Java Telephony Server</p>
  * <p>Description: VisualCTI Applications Server,<br>
- * Connector:Transport: The transport between connected server and client in order to implement
+ * Connector:Transport: The transport of messages between connected server and client in order to implement
  * connector's  unit messages exchange features</p>
  * <p>Copyright: Copyright (c) 2002 Prominic Technologies, Inc. & Prominic Ukraine Co.</p>
  * <p>Company: Prominic Ukraine Co.</p>
@@ -65,13 +66,6 @@ public interface Transport extends Authenticator, RunnableServerUnit {
         return false;
     }
 
-    /**
-     * <checker>
-     * To check is unit can start according the internal state
-     *
-     * @return true if unit can start
-     * @see Authenticator#authenticated()
-     */
     @Override
     default boolean canStartUnit() {
         return authenticated();
@@ -83,11 +77,49 @@ public interface Transport extends Authenticator, RunnableServerUnit {
      *
      * @return true if runnable unit is started
      * @see RunnableServerUnit#isStarted()
-     * @see Authenticator#isStarted()
+     * @see TransportPart#isStarted()
      */
     @Override
     default boolean isStarted() {
         return RunnableServerUnit.super.isStarted();
+    }
+
+    @Override
+    default void connectionIsBroken() {
+        currentUnitState(UnitState.BROKEN);
+    }
+
+    /**
+     * <accessor>
+     * To check is Transport online (authenticated messages exchange is working to the both directions)
+     *
+     * @return true if Transport is online
+     * @see RunnableServerUnit#isStarted()
+     */
+    default boolean isOnline() {
+        return isStarted();
+    }
+
+    /**
+     * <accessor>
+     * To check is Transport offline (messages exchange isn't working to any direction)
+     *
+     * @return true if Transport is offline
+     * @see RunnableServerUnit#isStopped()
+     */
+    default boolean isOffline() {
+        return isStopped();
+    }
+
+    /**
+     * <accessor>
+     * To check is transport ready for data exchange with associated connected client
+     *
+     * @return true if transport is ready for data exchange
+     * @see #isOnline()
+     */
+    default boolean isReady() {
+        return isOnline();
     }
 
     /**
@@ -96,22 +128,11 @@ public interface Transport extends Authenticator, RunnableServerUnit {
      *
      * @return associated with transport link
      * @see ServerUnit#getOwner()
-     * @see Link#getName()
      */
     default Link getLink() {
         return Optional.ofNullable(getOwner())
                 .filter(Link.class::isInstance).map(Link.class::cast)
                 .orElseThrow(() -> new IllegalStateException("Transport is not associated with link"));
-    }
-
-    /**
-     * <accessor>
-     * To check is transport ready for data exchange with associated connected client
-     *
-     * @return true if transport is ready for data exchange
-     */
-    default boolean isReady() {
-        return isStarted();
     }
 
     /**
