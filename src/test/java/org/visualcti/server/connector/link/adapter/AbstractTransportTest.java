@@ -267,7 +267,7 @@ public class AbstractTransportTest {
         verify(link).asynchronousTasks();
         verify(executor, times(2)).execute(any(Runnable.class));
         // check results
-        assertThat(transport.isReady()).isTrue();
+        assertThat(transport.isEngineOnline()).isTrue();
         assertThat(transport.isStarted()).isTrue();
     }
 
@@ -290,7 +290,7 @@ public class AbstractTransportTest {
         transport.authenticate(securityFeature);
         transport.Start();
         reset(transport);
-        assertThat(transport.isReady()).isTrue();
+        assertThat(transport.isEngineOnline()).isTrue();
 
         // acting
         transport.Stop();
@@ -299,7 +299,7 @@ public class AbstractTransportTest {
         verify(transport, never()).canStartUnit();
         verify(transport).stopUnitRunnable();
         // check results
-        assertThat(transport.isReady()).isFalse();
+        assertThat(transport.isEngineOnline()).isFalse();
         assertThat(transport.isStopped()).isTrue();
     }
 
@@ -339,14 +339,14 @@ public class AbstractTransportTest {
         // starting the transport
         transport.Start();
         // waiting for the transport's readiness
-        await().until(transport::isReady);
+        await().until(transport::isEngineOnline);
 
         // acting
         transport.send(message);
 
         // check the behavior
         latch.await();
-        verify(transport, atLeastOnce()).isReady();
+        verify(transport, atLeastOnce()).isEngineOnline();
         ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
         verify(transport).sendPacket(captor.capture());
         // check results
@@ -393,14 +393,14 @@ public class AbstractTransportTest {
         // starting the transport
         transport.Start();
         // waiting for the transport's readiness
-        await().until(transport::isReady);
+        await().until(transport::isEngineOnline);
 
         // acting
         transport.send(message);
 
         // check the behavior
         await().until(transport::isBroken);
-        verify(transport, atLeastOnce()).isReady();
+        verify(transport, atLeastOnce()).isEngineOnline();
         ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
         verify(transport).sendPacket(captor.capture());
         // check results
@@ -425,7 +425,7 @@ public class AbstractTransportTest {
         Exception error = assertThrows(Exception.class, () -> spiedTransport.send(mock(UnitActionEvent.class)));
 
         // check the behavior
-        verify(spiedTransport, atLeastOnce()).isReady();
+        verify(spiedTransport, atLeastOnce()).isEngineOnline();
         verify(spiedTransport, never()).sendPacket(anyString());
         // check results
         assertThat(error).isInstanceOf(IOException.class);
@@ -466,7 +466,7 @@ public class AbstractTransportTest {
 
         // check the behavior
         await().untilAsserted(spiedTransport::receivePacket);
-        verify(spiedTransport, atLeastOnce()).isReady();
+        verify(spiedTransport, atLeastOnce()).isEngineOnline();
         verify(spiedTransport).load(any(InputStream.class));
         verify(spiedTransport, atLeastOnce()).receivePacket();
         // check results
@@ -496,7 +496,7 @@ public class AbstractTransportTest {
         Exception error = assertThrows(Exception.class, spiedTransport::receive);
 
         // check the behavior
-        verify(spiedTransport, atLeastOnce()).isReady();
+        verify(spiedTransport, atLeastOnce()).isEngineOnline();
         verify(spiedTransport, never()).load(any(InputStream.class));
         verify(spiedTransport, never()).receivePacket();
         // check results
@@ -569,7 +569,7 @@ public class AbstractTransportTest {
         reset(spiedTransport);
 
         // acting
-        boolean ready = spiedTransport.isReady();
+        boolean ready = spiedTransport.isEngineOnline();
 
         // check the behavior
         verify(spiedTransport).isTransportOnline();
@@ -592,7 +592,7 @@ public class AbstractTransportTest {
         reset(spiedTransport);
 
         // acting
-        boolean ready = spiedTransport.isReady();
+        boolean ready = spiedTransport.isEngineOnline();
 
         // check the behavior
         verify(spiedTransport).isTransportOnline();
@@ -620,7 +620,7 @@ public class AbstractTransportTest {
         spiedTransport.authenticate(securityFeature);
         assertThat(spiedTransport.canStartUnit()).isTrue();
         spiedTransport.Start();
-        assertThat(spiedTransport.isReady()).isTrue();
+        assertThat(spiedTransport.isEngineOnline()).isTrue();
         reset(spiedTransport, executor);
 
         // acting

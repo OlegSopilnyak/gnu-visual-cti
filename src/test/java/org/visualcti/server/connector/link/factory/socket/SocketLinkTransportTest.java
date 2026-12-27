@@ -312,7 +312,7 @@ public class SocketLinkTransportTest {
         spiedTransport.send(event);
 
         // check the behavior
-        verify(spiedTransport, atLeastOnce()).isReady();
+        verify(spiedTransport, atLeastOnce()).isEngineOnline();
         verify(event).getXML();
         verify(event).asString(any(Element.class), eq(true));
         ArgumentCaptor<String> packetCaptor = ArgumentCaptor.forClass(String.class);

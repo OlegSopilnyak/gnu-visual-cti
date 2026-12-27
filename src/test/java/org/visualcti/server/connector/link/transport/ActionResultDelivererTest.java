@@ -42,6 +42,7 @@ import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -65,12 +66,14 @@ import org.visualcti.server.core.unit.message.UnitMessage;
 
 public class ActionResultDelivererTest {
     ActionResultDeliverer deliverer;
-    AtomicBoolean online;
 
     @Before
     public void setUp() throws Exception {
-        online = new AtomicBoolean(true);
         deliverer = spy(new ActionResultDeliverer() {
+            @Override
+            public void deliveryPacket(byte[] binaryEventPacket) {
+                // doing nothing here
+            }
         });
     }
 
@@ -85,12 +88,12 @@ public class ActionResultDelivererTest {
 
         // check the behavior
         verify(deliverer).isOnline();
-        verify(deliverer).prepareEventDelivering(event);
+        verify(deliverer).preparingEventDelivery(event);
         // check results
     }
 
     @Test
-    public void shouldDoNotSendEventToConnected_TransportIsNotOnline() {
+    public void shouldDoNotSendEventToConnected_TransportIsNotOnline() throws IOException {
         // preparing test data
         UnitMessage event = mock(UnitMessage.class);
 
@@ -99,7 +102,7 @@ public class ActionResultDelivererTest {
 
         // check the behavior
         verify(deliverer).isOnline();
-        verify(deliverer, never()).prepareEventDelivering(any(UnitMessage.class));
+        verify(deliverer, never()).preparingEventDelivery(any(UnitMessage.class));
         // check results
         assertThat(error).isInstanceOf(IOException.class);
     }
@@ -108,13 +111,18 @@ public class ActionResultDelivererTest {
     public void shouldDoingDeliveryLoop_DeliveryPacket() throws IOException {
         // preparing test data
         byte[] outputPacket = new byte[10];
-        when(deliverer.isOnline()).thenReturn(true).thenReturn(true).thenReturn(true).thenReturn(false);
+        when(deliverer.isOnline())
+                .thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(false);
         when(deliverer.takeOutputPacket()).thenReturn(outputPacket).thenReturn(null);
 
         // acting
         deliverer.deliveringTo();
 
         // check the behavior
+        verify(deliverer).transportIsOnline();
         verify(deliverer, atLeast(2)).isOnline();
         verify(deliverer).dispatchEvent(anyString());
         verify(deliverer).startedDeliveryTo();
@@ -130,8 +138,14 @@ public class ActionResultDelivererTest {
     public void shouldDoingDeliveryLoop_DeliveryPackets_MultiThreads() throws IOException, ExecutionException, InterruptedException {
         // preparing test data
         ScheduledExecutorService executorService = Executors.newScheduledThreadPool(2);
+        AtomicBoolean online = new AtomicBoolean(true);
         byte[] outputPacket = new byte[10];
         deliverer = spy(new ActionResultDeliverer() {
+            @Override
+            public void deliveryPacket(byte[] binaryEventPacket) {
+                // doing nothing here
+            }
+
             @Override
             public boolean isOnline() {
                 return online.get();
@@ -155,18 +169,23 @@ public class ActionResultDelivererTest {
         // check results
         assertThat(future.isDone()).isTrue();
         assertThat(future.get()).isTrue();
-        executorService.shutdownNow();
+        executorService.shutdown();
     }
 
     @Test
     public void shouldDoingDeliveryLoop_NothingToDelivery() throws IOException {
         // preparing test data
-        when(deliverer.isOnline()).thenReturn(true).thenReturn(true).thenReturn(true).thenReturn(false);
+        when(deliverer.isOnline())
+                .thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(false);
 
         // acting
         deliverer.deliveringTo();
 
         // check the behavior
+        verify(deliverer).transportIsOnline();
         verify(deliverer, atLeast(2)).isOnline();
         verify(deliverer).dispatchEvent(anyString());
         verify(deliverer).startedDeliveryTo();
@@ -186,7 +205,8 @@ public class ActionResultDelivererTest {
         deliverer.deliveringTo();
 
         // check the behavior
-        verify(deliverer).isOnline();
+        verify(deliverer).transportIsOnline();
+        verify(deliverer, atLeastOnce()).isOnline();
         verify(deliverer).dispatchError(anyString());
         verify(deliverer, never()).startedDeliveryTo();
         // check results
@@ -196,7 +216,10 @@ public class ActionResultDelivererTest {
     public void shouldNotDoingDeliveryLoop_DeliveryPacketThrows() throws IOException {
         // preparing test data
         byte[] outputPacket = new byte[10];
-        when(deliverer.isOnline()).thenReturn(true).thenReturn(true).thenReturn(true).thenReturn(false);
+        when(deliverer.isOnline()).thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(false);
         when(deliverer.takeOutputPacket()).thenReturn(outputPacket).thenReturn(null);
         doThrow(new IOException("Test")).when(deliverer).deliveryPacket(outputPacket);
 

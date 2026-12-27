@@ -151,11 +151,11 @@ public interface Link extends RunnableServerUnit {
      * Check is this Link is alive
      *
      * @return true if link is alive, false otherwise
-     * @see Transport#isReady()
+     * @see Transport#isEngineOnline()
      * @see ServerUnit#children()
      */
     default boolean isAlive() {
-        return children().findAny().isPresent() && getTransport().isReady();
+        return children().findAny().isPresent() && getTransport().isEngineOnline();
     }
 
     /**

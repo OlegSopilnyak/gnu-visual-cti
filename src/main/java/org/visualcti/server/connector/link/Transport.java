@@ -39,8 +39,11 @@ package org.visualcti.server.connector.link;
 
 import java.io.IOException;
 import java.util.Optional;
+import org.visualcti.server.connector.link.transport.ActionRequestDeliverer;
+import org.visualcti.server.connector.link.transport.ActionResultDeliverer;
 import org.visualcti.server.connector.link.transport.Authenticator;
 import org.visualcti.server.connector.link.transport.TransportPart;
+import org.visualcti.server.connector.link.transport.UnitMessageDeliverer;
 import org.visualcti.server.core.unit.RunnableServerUnit;
 import org.visualcti.server.core.unit.ServerUnit;
 import org.visualcti.server.core.unit.message.UnitMessage;
@@ -59,13 +62,24 @@ import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
  * @version 3.2
  * @see Link
  * @see RunnableServerUnit
+ * @see Authenticator
+ * @see ActionResultDeliverer
+ * @see ActionRequestDeliverer
  */
-public interface Transport extends Authenticator, RunnableServerUnit {
+public interface Transport extends Authenticator, ActionResultDeliverer, ActionRequestDeliverer, RunnableServerUnit {
     @Override
     default boolean isNeedRegistration() {
         return false;
     }
 
+    /**
+     * <checker>
+     * To check is unit can start according the internal state (transport is authenticated)
+     *
+     * @return true if unit can start
+     * @see RunnableServerUnit#canStartUnit()
+     * @see Authenticator#authenticated()
+     */
     @Override
     default boolean canStartUnit() {
         return authenticated();
@@ -95,9 +109,11 @@ public interface Transport extends Authenticator, RunnableServerUnit {
      *
      * @return true if Transport is online
      * @see RunnableServerUnit#isStarted()
+     * @see UnitMessageDeliverer#isOnline()
      */
+    @Override
     default boolean isOnline() {
-        return isStarted();
+        return isActiveDeliveryTo() && isActiveDeliveryFrom();
     }
 
     /**
@@ -108,7 +124,7 @@ public interface Transport extends Authenticator, RunnableServerUnit {
      * @see RunnableServerUnit#isStopped()
      */
     default boolean isOffline() {
-        return isStopped();
+        return !isActiveDeliveryTo() && !isActiveDeliveryFrom();
     }
 
     /**
@@ -118,7 +134,7 @@ public interface Transport extends Authenticator, RunnableServerUnit {
      * @return true if transport is ready for data exchange
      * @see #isOnline()
      */
-    default boolean isReady() {
+    default boolean isEngineOnline() {
         return isOnline();
     }
 
@@ -128,7 +144,9 @@ public interface Transport extends Authenticator, RunnableServerUnit {
      *
      * @return associated with transport link
      * @see ServerUnit#getOwner()
+     * @see ActionRequestDeliverer#getLink()
      */
+    @Override
     default Link getLink() {
         return Optional.ofNullable(getOwner())
                 .filter(Link.class::isInstance).map(Link.class::cast)
@@ -145,7 +163,7 @@ public interface Transport extends Authenticator, RunnableServerUnit {
      * @see UnitMessage
      * @see Link#dispatch(UnitMessage)
      */
-    void send(UnitMessage event) throws IOException;
+//    void send(UnitMessage event) throws IOException;
 
     /**
      * <low-level>
@@ -157,10 +175,50 @@ public interface Transport extends Authenticator, RunnableServerUnit {
      * @see ServerCommandRequest
      * @see Link#getCommandRequest()
      */
-    ServerCommandRequest receive() throws IOException;
+//    ServerCommandRequest receive() throws IOException;
 
     @Override
     default void close() throws IOException {
         Stop();
+    }
+
+    /**
+     * <dispatch>
+     * To create and dispatch the error
+     *
+     * @param description the description of the error
+     * @see UnitMessageDeliverer#dispatchError(String)
+     * @see RunnableServerUnit#dispatchError(String)
+     */
+    @Override
+    default void dispatchError(String description) {
+        RunnableServerUnit.super.dispatchError(description);
+    }
+
+    /**
+     * <dispatch>
+     * To create and dispatch the error
+     *
+     * @param cause       the cause of the error
+     * @param description the description of the event
+     * @see UnitMessageDeliverer#dispatchError(Throwable, String)
+     * @see RunnableServerUnit#dispatchError(Throwable, String)
+     */
+    @Override
+    default void dispatchError(Throwable cause, String description) {
+        RunnableServerUnit.super.dispatchError(cause, description);
+    }
+
+    /**
+     * <dispatch>
+     * To create and dispatch the event
+     *
+     * @param description the description of the event
+     * @see UnitMessageDeliverer#dispatchEvent(String)
+     * @see RunnableServerUnit#dispatchEvent(String)
+     */
+    @Override
+    default void dispatchEvent(String description) {
+        RunnableServerUnit.super.dispatchEvent(description);
     }
 }

@@ -37,6 +37,8 @@ Fax number: 217-356-3356
 */
 package org.visualcti.server.connector.link.transport;
 
+import java.util.concurrent.TimeUnit;
+
 /**
  * <transport-part-deliverer>
  * <p>Title: Visual CTI Java Telephony Server</p>
@@ -51,6 +53,32 @@ package org.visualcti.server.connector.link.transport;
  */
 public interface UnitMessageDeliverer {
     /**
+     * <action>
+     * Waiting for transport's readiness during 1 second maximum
+     *
+     * @return true if transport is online
+     */
+    default boolean transportIsOnline() {
+        if (isOnline()) {
+            // transport is online
+            return true;
+        }
+        for (int i = 0; i < 10; i++) {
+            try {
+                TimeUnit.MILLISECONDS.sleep(100);
+                if (isOnline()) {
+                    // transport is online
+                    return true;
+                }
+            } catch (InterruptedException e) {
+                // doing nothing here
+            }
+        }
+        // transport isn't online
+        return false;
+    }
+
+    /**
      * <accessor>
      * To check is the Deliverer online (messages exchange is working to the both directions)
      *
@@ -63,17 +91,21 @@ public interface UnitMessageDeliverer {
     /**
      * <action>
      * To request the stopping of the delivery the events to the client
+     *
+     * @return true if attempt to launch stopping of the packets' sender was successful
      */
-    default void shouldStopDeliveringTo() {
-        // doing nothing here
+    default boolean shouldStopDeliveringTo() {
+        return false;
     }
 
     /**
      * <action>
      * To request the stopping of the delivery the events from the client
+     *
+     * @return true if attempt to launch stopping of the receiver was successful
      */
-    default void shouldStopDeliveringFrom() {
-        // doing nothing here
+    default boolean shouldStopDeliveringFrom() {
+        return false;
     }
 
     /**

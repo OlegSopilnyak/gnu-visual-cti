@@ -70,7 +70,7 @@ public interface ActionResultDeliverer extends UnitMessageDeliverer, TransportPa
         if (isOnline()) {
             // preparing event for delivering to the connected client
             // putting it in the output queue in case of remote connection
-            prepareEventDelivering(event);
+            preparingEventDelivery(event);
         } else {
             throw new IOException("Transport is not ready for data exchange");
         }
@@ -82,11 +82,12 @@ public interface ActionResultDeliverer extends UnitMessageDeliverer, TransportPa
      * Usually putting it to the output queue in order to deliver to the connected client in the low-level manner
      *
      * @param event event's instance to delivery to the connected client
+     * @throws IOException if the packet cannot be prepared for the data exchange
      * @see UnitMessage
      * @see #deliveryPacket(byte[])
      * @see #send(UnitMessage)
      */
-    default void prepareEventDelivering(UnitMessage event) {
+    default void preparingEventDelivery(UnitMessage event) throws IOException {
         // do nothing
     }
 
@@ -97,10 +98,10 @@ public interface ActionResultDeliverer extends UnitMessageDeliverer, TransportPa
      * @param binaryEventPacket packet of the event-message as binary to deliver to the connected client
      * @throws IOException if something went wrong
      * @see UnitMessage
-     * @see #prepareEventDelivering(UnitMessage)
+     * @see #preparingEventDelivery(UnitMessage)
      */
     default void deliveryPacket(byte[] binaryEventPacket) throws IOException {
-        // do nothing
+        throw new UnsupportedOperationException("Not supported yet.");
     }
 
     /**
@@ -150,11 +151,15 @@ public interface ActionResultDeliverer extends UnitMessageDeliverer, TransportPa
      * <action>
      * The main loop of delivering the events to the connected client
      *
+     * @see UnitMessageDeliverer#transportIsOnline()
      * @see UnitMessageDeliverer#isOnline()
      * @see UnitMessageDeliverer#dispatchEvent(String)
      * @see UnitMessageDeliverer#dispatchError(String)
+     * @see UnitMessageDeliverer#dispatchError(Throwable, String)
      * @see UnitMessageDeliverer#shouldStopDeliveringFrom()
      * @see TransportPart#connectionIsBroken()
+     * @see #startedDeliveryTo()
+     * @see #stoppedDeliveryTo()
      * @see #takeOutputPacket()
      * @see #isStoppingDeliveryTo()
      * @see #deliveryPacket(byte[])
@@ -162,7 +167,7 @@ public interface ActionResultDeliverer extends UnitMessageDeliverer, TransportPa
      * @see #stoppedDeliveryTo()
      */
     default void deliveringTo() {
-        if (isOnline()) {
+        if (transportIsOnline()) {
             dispatchEvent("Delivery packets to connected client starts.");
         } else {
             dispatchError("Transport is not ready for delivery.");
@@ -174,15 +179,15 @@ public interface ActionResultDeliverer extends UnitMessageDeliverer, TransportPa
         // scanning the queue to send events
         while (isOnline()) {
             // getting the packet from the sent-packets queue
-            final byte[] eventPacket = takeOutputPacket();
+            final byte[] packet = takeOutputPacket();
             // checking is the delivery stopping
             if (isStoppingDeliveryTo()) {
                 // detected delivery stopping packet in the sent-packets queue leaving the main loop
                 break;
             }
-            if (eventPacket != null) {
+            if (packet != null && packet.length > 0) {
                 try {
-                    deliveryPacket(eventPacket);
+                    deliveryPacket(packet);
                 } catch (IOException e) {
                     // something went wrong therefore leaving the main loop
                     dispatchError(e, "Cannot delivery the event to the client.");

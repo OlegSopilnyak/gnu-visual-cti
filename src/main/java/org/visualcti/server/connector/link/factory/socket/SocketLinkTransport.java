@@ -130,7 +130,7 @@ class SocketLinkTransport extends AbstractLinkTransport implements Transport {
      * @param flagValue flag's value
      */
     protected void pauseReceiving(boolean flagValue) {
-        needReceivingPause.getAndSet(flagValue);
+        skipPacketsReceiving.getAndSet(flagValue);
     }
 
 
@@ -185,7 +185,7 @@ class SocketLinkTransport extends AbstractLinkTransport implements Transport {
 
     // to check readiness of the transport
     private void checkReadiness() throws IOException {
-        if (!isReady()) {
+        if (!isEngineOnline()) {
             throw new IOException("SocketLink Transport isn't ready");
         }
     }
