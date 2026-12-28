@@ -105,14 +105,24 @@ public interface ActionResultDeliverer extends UnitMessageDeliverer, TransportPa
     }
 
     /**
+     * <notify>
+     * To notify that the delivery the events to the client is starting
+     *
+     * @see #deliveringTo()
+     * @see UnitMessageDeliverer#isStartingDeliveryTo()
+     */
+    default void startingDeliveryTo() {
+        // doing nothing
+    }
+
+    /**
      * <accessor>
      * To check if the process of delivery event-messages to the client is active
      *
      * @return true if the process of delivery is active
      * @see #startedDeliveryTo()
-     * @see #stoppedDeliveryTo()
      */
-    default boolean isActiveDeliveryTo() {
+    default boolean isOnlineDeliveryTo() {
         return false;
     }
 
@@ -151,7 +161,7 @@ public interface ActionResultDeliverer extends UnitMessageDeliverer, TransportPa
      * <action>
      * The main loop of delivering the events to the connected client
      *
-     * @see UnitMessageDeliverer#transportIsOnline()
+     * @see UnitMessageDeliverer#transportIsStarting()
      * @see UnitMessageDeliverer#isOnline()
      * @see UnitMessageDeliverer#dispatchEvent(String)
      * @see UnitMessageDeliverer#dispatchError(String)
@@ -167,13 +177,19 @@ public interface ActionResultDeliverer extends UnitMessageDeliverer, TransportPa
      * @see #stoppedDeliveryTo()
      */
     default void deliveringTo() {
-        if (transportIsOnline()) {
+        // notifying that the delivery of packets to the connected client is active but not yet working
+        startingDeliveryTo();
+        //
+        // waiting for all transport's threads starts
+        if (transportIsStarting()) {
             dispatchEvent("Delivery packets to connected client starts.");
         } else {
             dispatchError("Transport is not ready for delivery.");
+            // last activity of the deliverer of packets to the connected client
+            stoppedDeliveryTo();
             return;
         }
-        // setting up the delivery is working flag
+        // notifying that the deliverer of packets to the connected client is working now
         startedDeliveryTo();
         //
         // scanning the queue to send events
@@ -200,7 +216,7 @@ public interface ActionResultDeliverer extends UnitMessageDeliverer, TransportPa
         }
         // stopping of the packets receiving process as well
         shouldStopDeliveringFrom();
-        // finalizing the delivery to client process
+        // last activity of the deliverer of packets to the connected client
         stoppedDeliveryTo();
     }
 

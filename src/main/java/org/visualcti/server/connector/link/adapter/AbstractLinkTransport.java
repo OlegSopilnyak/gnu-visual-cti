@@ -48,7 +48,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.visualcti.server.connector.link.Link;
 import org.visualcti.server.connector.link.Transport;
 import org.visualcti.server.core.unit.message.UnitMessage;
-import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
 import org.visualcti.server.unit.RunnableUnitAdapter;
 
 /**
@@ -71,11 +70,15 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
     private final static String LAST_PACKET = "LAST_MESSAGE_PACKET";
     // the flag to indicate that transport is authenticated
     private volatile boolean authenticated = false;
-    // outgoing packets queue
-    private final AtomicBoolean sendingOnline = new AtomicBoolean(false);
+    // outgoing packets stuff
+    private volatile DelivererState sendingState = DelivererState.OFFLINE;
+//    private final AtomicBoolean sendingActive = new AtomicBoolean(false);
+//    private final AtomicBoolean sendingOnline = new AtomicBoolean(false);
     protected final BlockingQueue<String> sentEventPackets = new LinkedBlockingQueue<>();
-    // incoming packets queue
-    private final AtomicBoolean receivingOnline = new AtomicBoolean(false);
+    // incoming packets stuff
+    private volatile DelivererState receivingState = DelivererState.OFFLINE;
+//    private final AtomicBoolean receivingActive = new AtomicBoolean(false);
+//    private final AtomicBoolean receivingOnline = new AtomicBoolean(false);
     protected final BlockingQueue<String> receivedCommandPackets = new LinkedBlockingQueue<>();
     protected final AtomicBoolean skipPacketsReceiving = new AtomicBoolean(false);
     // I/O streams to provide data exchange
@@ -88,42 +91,53 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
     }
 
     @Override
-    public boolean isActiveDeliveryTo() {
-        return sendingOnline.get();
+    public boolean isStartingDeliveryTo() {
+        return sendingState == DelivererState.STARTING;
     }
 
-    /**
-     * <accessor>
-     * To check are all transport's threads online (started well)
-     *
-     * @return true if transport is ready for data exchange
-     */
-//    public boolean isTransportOnline() {
-//        return sendingOnline.get() && receivingOnline.get();
-//    }
+    @Override
+    public void startingDeliveryTo() {
+        sendingState = DelivererState.STARTING;
+    }
+
+    @Override
+    public boolean isOnlineDeliveryTo() {
+        return sendingState == DelivererState.ONLINE;
+    }
+
     @Override
     public void startedDeliveryTo() {
-        sendingOnline.getAndSet(true);
+        sendingState = DelivererState.ONLINE;
     }
 
     @Override
     public void stoppedDeliveryTo() {
-        sendingOnline.getAndSet(false);
+        sendingState = DelivererState.OFFLINE;
     }
 
     @Override
-    public boolean isActiveDeliveryFrom() {
-        return receivingOnline.get();
+    public boolean isStartingDeliveryFrom() {
+        return receivingState == DelivererState.STARTING;
+    }
+
+    @Override
+    public void startingDeliveryFrom() {
+        receivingState = DelivererState.STARTING;
+    }
+
+    @Override
+    public boolean isOnlineDeliveryFrom() {
+        return receivingState == DelivererState.ONLINE;
     }
 
     @Override
     public void startedDeliveryFrom() {
-        receivingOnline.getAndSet(true);
+        receivingState = DelivererState.ONLINE;
     }
 
     @Override
     public void stoppedDeliveryFrom() {
-        receivingOnline.getAndSet(false);
+        receivingState = DelivererState.OFFLINE;
     }
 
     /**
@@ -166,10 +180,12 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
         executor.execute(this::deliveringTo);
         // launching receiving packets process
         executor.execute(this::deliveringFrom);
+        // to wait for the threads' starting during half of second
+        waitForWorkingThreads(true, 500);
     }
 
     @Override
-    public void stopUnitRunnable() {
+    public void stopUnitRunnable() throws IOException {
         if (isOffline()) {
             // all queues' threads are not working at the moment
             return;
@@ -180,7 +196,7 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
             return;
         }
         // to wait for the threads' stopping
-        waitForWorkingThreads(false);
+        waitForWorkingThreads(false, 400);
     }
 
     @Override
@@ -202,8 +218,8 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
             case ACTIVE:
                 log("Unit state changed to ACTIVE");
                 //
-                // to wait for the threads' starting
-                waitForWorkingThreads(true);
+//                // to wait for the threads' starting
+//                waitForWorkingThreads(true);
                 break;
             case PASSIVE:
                 log("Unit state changed to PASSIVE");
@@ -226,97 +242,6 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
     void log(String message) {
         System.out.println(Thread.currentThread().getName() + ":== " + message + ". Online: " + isOnline());
     }
-
-    /**
-     * <low-level>
-     * To send the event or response to the connected client in the low-level manner asynchronously<BR/>
-     * Usually get it from the events queue for {@link Link#dispatch(UnitMessage)}
-     *
-     * @param event event to send
-     * @throws IOException if it impossible to do
-     * @see UnitMessage
-     * @see Link#dispatch(UnitMessage)
-     */
-//    @Override
-//    public void send(final UnitMessage event) throws IOException {
-//        if (isEngineOnline()) {
-//            // the transport is ready for sending putting the event to the appropriate queue
-//            if (event == null || !sentEventPackets.offer(event.asString(event.getXML(), true))) {
-//                throw new IOException("Cannot put the event for sending.");
-//            }
-//        } else {
-//            throw new IOException("Transport is not ready.");
-//        }
-//    }
-
-    /**
-     * <low-level>
-     * To send the event or response to the connected client in the low-level manner
-     *
-     * @param messagePacket event's packet as string to send
-     * @throws IOException if something went wrong
-     * @see #send(UnitMessage)
-     */
-//    protected void sendPacket(String messagePacket) throws IOException {
-//        throw new UnsupportedOperationException("Not implemented");
-//    }
-
-    /**
-     * <low-level>
-     * To receive the server command request from connected client in the low-level manner asynchronously<BR/>
-     * Usually put it to the command queue for {@link Link#getCommandRequest()}
-     *
-     * @return server command request
-     * @throws IOException if it impossible to do
-     * @see ServerCommandRequest
-     * @see Link#getCommandRequest()
-     */
-//    @Override
-//    public ServerCommandRequest receive() throws IOException {
-//        if (isEngineOnline()) {
-//            // the transport is ready for packets receiving
-//            try {
-//                // getting the command request from the appropriate queue
-//                final String packet = receivedCommandPackets.poll(100L, TimeUnit.MILLISECONDS);
-//                if (packet == null || LAST_PACKET.equals(packet)) {
-//                    // no message's packet received or transport is stopped
-//                    return null;
-//                }
-//                //
-//                // converting received packet's xml-text to the message's xml-element
-//                return Optional.ofNullable(
-//                        // building command request from message's xml-element
-//                        UnitMessages.factorySingleton()
-//                                .build(load(new ByteArrayInputStream(packet.getBytes())), ServerCommandRequest.class)
-//                ).map(commandRequest -> {
-//                    // assigning link-id for received command request
-//                    commandRequest.setLinkId(getLink().getId().toString());
-//                    // returning restored command request
-//                    return commandRequest;
-//                }).orElse(null);
-//            } catch (InterruptedException | IOException e) {
-//                // stopping the internal runnable parts of the unit
-//                stopUnitRunnable();
-//                // marking the transport as broken
-//                currentUnitState(UnitState.BROKEN);
-//            }
-//            return null;
-//        } else {
-//            throw new IOException("Transport is not ready.");
-//        }
-//    }
-
-    /**
-     * <low-level>
-     * To receive the server command request from connected client in the low-level manner<BR/>
-     *
-     * @return server command request
-     * @throws IOException if something went wrong
-     * @see #receive()
-     */
-//    protected String receivePacket() throws IOException {
-//        throw new UnsupportedOperationException("Not implemented");
-//    }
 
     /**
      * <action>
@@ -372,10 +297,9 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
      * Taking the delivered packet
      *
      * @return packet of the request as binary delivered from the connected client or null if there is no any received packet
-     * @throws IOException if the packet cannot be prepared for the data exchange
      */
     @Override
-    public byte[] takeReceivedPacket() throws IOException {
+    public byte[] takeReceivedPacket() {
         try {
             final String packet = receivedCommandPackets.poll(100L, TimeUnit.MILLISECONDS);
             // transforming to the binary (bytes array)
@@ -438,15 +362,27 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
     }
 
     // to wait for the working threads states changed
-    private void waitForWorkingThreads(boolean online) {
-        while (sendingOnline.get() != online || receivingOnline.get() != online) {
+    private void waitForWorkingThreads(boolean online, long howLongMilliseconds) throws IOException {
+        long stepRange = 50;
+        // waiting for transport's readiness during input parameter milliseconds maximum
+        for(long step = 0; step < howLongMilliseconds; step += stepRange) {
+            if (isOnlineDeliveryTo() == online && isOnlineDeliveryFrom() == online)
+                // working threads states became as expected
+                return;
             try {
-                TimeUnit.MILLISECONDS.sleep(50);
+                TimeUnit.MILLISECONDS.sleep(stepRange);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                return;
+                final String failedMessage = "Transport: Can't sleep during " + stepRange + " milliseconds";
+                dispatchError(e, failedMessage);
+                throw new IOException(failedMessage, e);
             }
         }
+        // working threads states didn't become as expected
+        final String failedMessage = "Transport: Working Thread-States didn't become as expected: " +
+                (online ? "Online":"Offline") +" in " + howLongMilliseconds + " milliseconds";
+        dispatchError(failedMessage);
+        throw new IOException(failedMessage);
     }
 
     // waiting for transport's readiness during 1 second maximum

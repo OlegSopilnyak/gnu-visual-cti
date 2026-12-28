@@ -53,28 +53,55 @@ import java.util.concurrent.TimeUnit;
  */
 public interface UnitMessageDeliverer {
     /**
-     * <action>
-     * Waiting for transport's readiness during 1 second maximum
+     * The state of the transport deliverer's thread
      *
-     * @return true if transport is online
+     * @see ActionRequestDeliverer
+     * @see ActionResultDeliverer
      */
-    default boolean transportIsOnline() {
-        if (isOnline()) {
-            // transport is online
-            return true;
-        }
+    enum DelivererState {
+        OFFLINE,
+        STARTING,
+        ONLINE
+    }
+    /**
+     * <action>
+     * Waiting for the sender's and receiver's threads of transport are starting during 1 second maximum
+     *
+     * @return true if transport is starting well
+     */
+    default boolean transportIsStarting() {
         for (int i = 0; i < 10; i++) {
             try {
-                TimeUnit.MILLISECONDS.sleep(100);
-                if (isOnline()) {
-                    // transport is online
+                if (isStartingDeliveryTo() && isStartingDeliveryFrom()) {
+                    // transport's threads are starting
                     return true;
                 }
+                TimeUnit.MILLISECONDS.sleep(100);
             } catch (InterruptedException e) {
                 // doing nothing here
             }
         }
-        // transport isn't online
+        // transport isn't starting yet
+        return false;
+    }
+
+    /**
+     * <accessor>
+     * To check the state of the sender's thread
+     *
+     * @return true if the sender's thread of transport is starting
+     */
+    default boolean isStartingDeliveryTo() {
+        return false;
+    }
+
+    /**
+     * <accessor>
+     * To check the state of the receiver's thread
+     *
+     * @return true if the receiver's thread of transport is starting
+     */
+    default boolean isStartingDeliveryFrom() {
         return false;
     }
 

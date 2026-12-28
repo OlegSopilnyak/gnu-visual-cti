@@ -110,7 +110,6 @@ public interface Authenticator extends TransportPart {
      * @see #authenticated(boolean)
      * @see #maxAuthenticationAttempts()
      * @see #userAuthenticationAttempt(ConnectorSecurityFeature)
-     * @see ConnectorSecurityFeature#findUser(String)
      */
     default Optional<AccessPermissionsUser> authenticate(ConnectorSecurityFeature feature) {
         if (isStarted()) {
@@ -120,35 +119,31 @@ public interface Authenticator extends TransportPart {
         // clearing the user is authenticated flag (transport cannot start)
         authenticated(false);
         //
-        // doing login attempts
         final int maxAttempts = maxAuthenticationAttempts();
+        // trying login client attempts
         for (int attempt = 0; attempt < maxAttempts; attempt++) {
             try {
                 // the connected client's authentication attempt
-                final Optional<String> userId = userAuthenticationAttempt(feature);
-                // checking the authentication attempt's result
-                if (userId.isPresent()) {
-                    // remote client is authenticated well
-                    // getting the authenticated user access permissions of messages by user-id
-                    final Optional<AccessPermissionsUser> user = feature.findUser(userId.get());
-                    // analyzing taken user's access permissions of messages
-                    if (user.isPresent()) {
-                        // setting up the user is authenticated flag (transport can start now)
-                        authenticated(true);
-                        // client is authenticated successfully
-                        return user;
-                    }
+                final Optional<AccessPermissionsUser> authenticatedUser = userAuthenticationAttempt(feature);
+                //
+                // verifying the authentication attempt's result
+                if (authenticatedUser.isPresent()) {
+                    // setting up the user is authenticated flag
+                    authenticated(true);
+                    // client is authenticated successfully stop attempting (transport can start now)
+                    // giving back the authenticated user access permissions of messages
+                    return authenticatedUser;
                 }
             } catch (EOFException e) {
-                // Empty username provided by the client.
+                // Empty username provided by the client (transport can't start yet).
                 return Optional.empty();
             } catch (IOException e) {
-                // Something went wrong with connection stuff.
+                // Something went wrong with connection stuff (transport can't start yet).
                 connectionIsBroken();
                 return Optional.empty();
             }
         }
-        // nothing to give back
+        // Attempts count is exceed there is nothing to give back (transport can't start yet)
         return Optional.empty();
     }
 
@@ -165,8 +160,9 @@ public interface Authenticator extends TransportPart {
      * @see #receivingClientAnswerTo(String)
      * @see ConnectorSecurityFeature#loginUser(String, String)
      * @see #toConnectedClient(String)
+     * @see ConnectorSecurityFeature#findUser(String)
      */
-    default Optional<String> userAuthenticationAttempt(ConnectorSecurityFeature security) throws IOException {
+    default Optional<AccessPermissionsUser> userAuthenticationAttempt(ConnectorSecurityFeature security) throws IOException {
         //
         // getting connected client's username
         final String username = receivingClientAnswerTo(LOGIN_PROMPT);
@@ -181,10 +177,10 @@ public interface Authenticator extends TransportPart {
         //
         // trying to log in the connected client as authorized user
         final Optional<String> permittedUserId = security.loginUser(username, password);
-        // sending the result of authorization attempt
+        // sending the result of the authorization attempt
         toConnectedClient(permittedUserId.isPresent() ? CREDENTIALS_ACCEPTED : CREDENTIALS_REJECTED);
-        // provides security client's authorization result
-        return permittedUserId;
+        // provides security client's authorization result (access messages permissions)
+        return permittedUserId.flatMap(security::findUser);
     }
 
     /**

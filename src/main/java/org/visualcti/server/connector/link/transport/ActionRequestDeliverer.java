@@ -133,7 +133,7 @@ public interface ActionRequestDeliverer extends UnitMessageDeliverer, TransportP
      * <action>
      * The main loop of delivering the events from the connected client
      *
-     * @see UnitMessageDeliverer#transportIsOnline()
+     * @see UnitMessageDeliverer#transportIsStarting()
      * @see UnitMessageDeliverer#isOnline()
      * @see UnitMessageDeliverer#shouldStopDeliveringTo()
      * @see UnitMessageDeliverer#dispatchEvent(String)
@@ -148,13 +148,17 @@ public interface ActionRequestDeliverer extends UnitMessageDeliverer, TransportP
      * @see TransportPart#connectionIsBroken()
      */
     default void deliveringFrom() {
-        if (transportIsOnline()) {
+        // notifying that the delivery of packets from the connected client is active but not yet working
+        startingDeliveryFrom();
+        //
+        // waiting for all transport's threads starts
+        if (transportIsStarting()) {
             dispatchEvent("Delivery packets from connected client starts.");
         } else {
             dispatchError("Transport is not ready for delivery.");
             return;
         }
-        // setting up the delivery is working flag
+        // notifying that the deliverer of packets from the connected client is working now
         startedDeliveryFrom();
         //
         // receiving packets
@@ -199,7 +203,7 @@ public interface ActionRequestDeliverer extends UnitMessageDeliverer, TransportP
         }
         // stopping of the packets sending process as well
         shouldStopDeliveringTo();
-        // finalizing the delivery from the connected client process
+        // last activity of the deliverer of packets from the connected client
         stoppedDeliveryFrom();
     }
 
@@ -230,14 +234,24 @@ public interface ActionRequestDeliverer extends UnitMessageDeliverer, TransportP
     }
 
     /**
+     * <notify>
+     * To notify that the delivery the events to the client is starting
+     *
+     * @see #deliveringFrom()
+     * @see UnitMessageDeliverer#isStartingDeliveryFrom()
+     */
+    default void startingDeliveryFrom() {
+        // doing nothing
+    }
+
+    /**
      * <accessor>
      * To check if the process of delivery event-messages to the client is active
      *
      * @return true if the process of delivery is active
      * @see #startedDeliveryFrom()
-     * @see #stoppedDeliveryFrom()
      */
-    default boolean isActiveDeliveryFrom() {
+    default boolean isOnlineDeliveryFrom() {
         return false;
     }
 

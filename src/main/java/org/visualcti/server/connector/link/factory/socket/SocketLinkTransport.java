@@ -85,7 +85,7 @@ class SocketLinkTransport extends AbstractLinkTransport implements Transport {
      * @throws IOException if something went wrong
      * @see #send(UnitMessage)
      */
-    @Override
+//    @Override
     protected void sendPacket(final String messagePacket) throws IOException {
         checkReadiness();
         // getting the raw packet data
@@ -152,8 +152,8 @@ class SocketLinkTransport extends AbstractLinkTransport implements Transport {
      * @throws IOException if something went wrong
      * @see #receive()
      */
-    @Override
-    protected String receivePacket() throws IOException {
+//    @Override
+    protected String receiveRawPacket() throws IOException {
         checkReadiness();
         if (inputStream.available() == 0) {
             // the connected client input buffer is empty

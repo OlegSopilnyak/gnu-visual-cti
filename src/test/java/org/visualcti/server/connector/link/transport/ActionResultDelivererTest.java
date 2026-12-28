@@ -114,16 +114,19 @@ public class ActionResultDelivererTest {
         when(deliverer.isOnline())
                 .thenReturn(true)
                 .thenReturn(true)
-                .thenReturn(true)
                 .thenReturn(false);
+        doReturn(true).when(deliverer).isStartingDeliveryTo();
+        doReturn(true).when(deliverer).isStartingDeliveryFrom();
         when(deliverer.takeOutputPacket()).thenReturn(outputPacket).thenReturn(null);
 
         // acting
         deliverer.deliveringTo();
 
         // check the behavior
-        verify(deliverer).transportIsOnline();
-        verify(deliverer, atLeast(2)).isOnline();
+        verify(deliverer).startingDeliveryTo();
+        verify(deliverer).transportIsStarting();
+        verify(deliverer).isStartingDeliveryTo();
+        verify(deliverer).isStartingDeliveryFrom();
         verify(deliverer).dispatchEvent(anyString());
         verify(deliverer).startedDeliveryTo();
         verify(deliverer, times(2)).takeOutputPacket();
@@ -152,13 +155,18 @@ public class ActionResultDelivererTest {
             }
         });
         ScheduledFuture<Boolean> future = executorService.schedule(() -> online.getAndSet(false), 100, TimeUnit.MILLISECONDS);
+        doReturn(true).when(deliverer).isStartingDeliveryTo();
+        doReturn(true).when(deliverer).isStartingDeliveryFrom();
         when(deliverer.takeOutputPacket()).thenReturn(outputPacket).thenReturn(outputPacket).thenReturn(null);
 
         // acting
         executorService.submit(() -> deliverer.deliveringTo()).get();
 
         // check the behavior
-        verify(deliverer, atLeast(2)).isOnline();
+        verify(deliverer).startingDeliveryTo();
+        verify(deliverer).transportIsStarting();
+        verify(deliverer).isStartingDeliveryTo();
+        verify(deliverer).isStartingDeliveryFrom();
         verify(deliverer).dispatchEvent(anyString());
         verify(deliverer).startedDeliveryTo();
         verify(deliverer, atLeast(2)).takeOutputPacket();
@@ -178,14 +186,18 @@ public class ActionResultDelivererTest {
         when(deliverer.isOnline())
                 .thenReturn(true)
                 .thenReturn(true)
-                .thenReturn(true)
                 .thenReturn(false);
+        doReturn(true).when(deliverer).isStartingDeliveryTo();
+        doReturn(true).when(deliverer).isStartingDeliveryFrom();
 
         // acting
         deliverer.deliveringTo();
 
         // check the behavior
-        verify(deliverer).transportIsOnline();
+        verify(deliverer).startingDeliveryTo();
+        verify(deliverer).transportIsStarting();
+        verify(deliverer).isStartingDeliveryTo();
+        verify(deliverer).isStartingDeliveryFrom();
         verify(deliverer, atLeast(2)).isOnline();
         verify(deliverer).dispatchEvent(anyString());
         verify(deliverer).startedDeliveryTo();
@@ -205,8 +217,10 @@ public class ActionResultDelivererTest {
         deliverer.deliveringTo();
 
         // check the behavior
-        verify(deliverer).transportIsOnline();
-        verify(deliverer, atLeastOnce()).isOnline();
+        verify(deliverer).startingDeliveryTo();
+        verify(deliverer).transportIsStarting();
+        verify(deliverer, atLeastOnce()).isStartingDeliveryTo();
+        verify(deliverer, never()).isStartingDeliveryFrom();
         verify(deliverer).dispatchError(anyString());
         verify(deliverer, never()).startedDeliveryTo();
         // check results
@@ -216,10 +230,12 @@ public class ActionResultDelivererTest {
     public void shouldNotDoingDeliveryLoop_DeliveryPacketThrows() throws IOException {
         // preparing test data
         byte[] outputPacket = new byte[10];
-        when(deliverer.isOnline()).thenReturn(true)
+        when(deliverer.isOnline())
                 .thenReturn(true)
                 .thenReturn(true)
                 .thenReturn(false);
+        doReturn(true).when(deliverer).isStartingDeliveryTo();
+        doReturn(true).when(deliverer).isStartingDeliveryFrom();
         when(deliverer.takeOutputPacket()).thenReturn(outputPacket).thenReturn(null);
         doThrow(new IOException("Test")).when(deliverer).deliveryPacket(outputPacket);
 
@@ -227,7 +243,10 @@ public class ActionResultDelivererTest {
         deliverer.deliveringTo();
 
         // check the behavior
-        verify(deliverer, atLeast(2)).isOnline();
+        verify(deliverer).startingDeliveryTo();
+        verify(deliverer).transportIsStarting();
+        verify(deliverer).isStartingDeliveryTo();
+        verify(deliverer).isStartingDeliveryFrom();
         verify(deliverer).dispatchEvent(anyString());
         verify(deliverer).startedDeliveryTo();
         verify(deliverer).takeOutputPacket();

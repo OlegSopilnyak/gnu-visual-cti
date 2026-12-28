@@ -46,8 +46,6 @@ import org.visualcti.server.connector.link.transport.TransportPart;
 import org.visualcti.server.connector.link.transport.UnitMessageDeliverer;
 import org.visualcti.server.core.unit.RunnableServerUnit;
 import org.visualcti.server.core.unit.ServerUnit;
-import org.visualcti.server.core.unit.message.UnitMessage;
-import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
 
 /**
  * <connector>
@@ -113,7 +111,7 @@ public interface Transport extends Authenticator, ActionResultDeliverer, ActionR
      */
     @Override
     default boolean isOnline() {
-        return isActiveDeliveryTo() && isActiveDeliveryFrom();
+        return isOnlineDeliveryTo() && isOnlineDeliveryFrom();
     }
 
     /**
@@ -124,7 +122,7 @@ public interface Transport extends Authenticator, ActionResultDeliverer, ActionR
      * @see RunnableServerUnit#isStopped()
      */
     default boolean isOffline() {
-        return !isActiveDeliveryTo() && !isActiveDeliveryFrom();
+        return !isOnlineDeliveryTo() && !isOnlineDeliveryFrom();
     }
 
     /**
@@ -152,30 +150,6 @@ public interface Transport extends Authenticator, ActionResultDeliverer, ActionR
                 .filter(Link.class::isInstance).map(Link.class::cast)
                 .orElseThrow(() -> new IllegalStateException("Transport is not associated with link"));
     }
-
-    /**
-     * <low-level>
-     * To send the event to the connected client in the low-level manner asynchronously<BR/>
-     * Usually get it from the events queue for {@link Link#dispatch(UnitMessage)}
-     *
-     * @param event event to send
-     * @throws IOException if transport is not ready for data exchange
-     * @see UnitMessage
-     * @see Link#dispatch(UnitMessage)
-     */
-//    void send(UnitMessage event) throws IOException;
-
-    /**
-     * <low-level>
-     * To receive the server command request from connected client in the low-level manner asynchronously<BR/>
-     * Usually put it to the command queue for {@link Link#getCommandRequest()}
-     *
-     * @return server command request
-     * @throws IOException if transport is not ready for data exchange
-     * @see ServerCommandRequest
-     * @see Link#getCommandRequest()
-     */
-//    ServerCommandRequest receive() throws IOException;
 
     @Override
     default void close() throws IOException {

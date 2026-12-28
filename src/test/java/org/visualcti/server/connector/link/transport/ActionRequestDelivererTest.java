@@ -158,16 +158,19 @@ public class ActionRequestDelivererTest {
         when(deliverer.isOnline())
                 .thenReturn(true)
                 .thenReturn(true)
-                .thenReturn(true)
                 .thenReturn(false);
+        doReturn(true).when(deliverer).isStartingDeliveryTo();
+        doReturn(true).when(deliverer).isStartingDeliveryFrom();
 
         // acting
         deliverer.deliveringFrom();
 
         ArgumentCaptor<byte[]> packetCaptor = ArgumentCaptor.forClass(byte[].class);
         // check the behavior
-        verify(deliverer).transportIsOnline();
-        verify(deliverer, atLeastOnce()).isOnline();
+        verify(deliverer).startingDeliveryFrom();
+        verify(deliverer).transportIsStarting();
+        verify(deliverer).isStartingDeliveryTo();
+        verify(deliverer).isStartingDeliveryFrom();
         verify(deliverer).startedDeliveryFrom();
         verify(deliverer, times(inLoopIterationsCount)).isStoppingDeliveryFrom();
         verify(deliverer, times(iterationsCount)).isSkipReceivePacket();
@@ -187,15 +190,18 @@ public class ActionRequestDelivererTest {
         when(deliverer.isOnline())
                 .thenReturn(true)
                 .thenReturn(true)
-                .thenReturn(true)
                 .thenReturn(false);
+        doReturn(true).when(deliverer).isStartingDeliveryTo();
+        doReturn(true).when(deliverer).isStartingDeliveryFrom();
 
         // acting
         deliverer.deliveringFrom();
 
         // check the behavior
-        verify(deliverer).transportIsOnline();
-        verify(deliverer, atLeastOnce()).isOnline();
+        verify(deliverer).startingDeliveryFrom();
+        verify(deliverer).transportIsStarting();
+        verify(deliverer).isStartingDeliveryTo();
+        verify(deliverer).isStartingDeliveryFrom();
         verify(deliverer).startedDeliveryFrom();
         verify(deliverer, times(iterationsCount)).isSkipReceivePacket();
         verify(deliverer, times(iterationsCount)).receivePacket();
@@ -214,8 +220,10 @@ public class ActionRequestDelivererTest {
         deliverer.deliveringFrom();
 
         // check the behavior
-        verify(deliverer).transportIsOnline();
-        verify(deliverer, atLeastOnce()).isOnline();
+        verify(deliverer).startingDeliveryFrom();
+        verify(deliverer).transportIsStarting();
+        verify(deliverer, atLeastOnce()).isStartingDeliveryTo();
+        verify(deliverer, never()).isStartingDeliveryFrom();
         verify(deliverer, never()).startedDeliveryFrom();
         verify(deliverer, never()).shouldStopDeliveringTo();
         // check results
@@ -226,21 +234,22 @@ public class ActionRequestDelivererTest {
         // preparing test data
         final String xmlAsText = commandRequestXmlTemplate.replaceAll("linkId", linkId.toString());
         doThrow(IOException.class).when(deliverer).receivePacket();
-        int iterationsCount = 2;
-        int inLoopIterationsCount = iterationsCount * 2;
         when(deliverer.isOnline())
                 .thenReturn(true)
                 .thenReturn(true)
-                .thenReturn(true)
                 .thenReturn(false);
+        doReturn(true).when(deliverer).isStartingDeliveryTo();
+        doReturn(true).when(deliverer).isStartingDeliveryFrom();
 
         // acting
         deliverer.deliveringFrom();
 
         ArgumentCaptor<byte[]> packetCaptor = ArgumentCaptor.forClass(byte[].class);
         // check the behavior
-        verify(deliverer).transportIsOnline();
-        verify(deliverer, atLeastOnce()).isOnline();
+        verify(deliverer).startingDeliveryFrom();
+        verify(deliverer).transportIsStarting();
+        verify(deliverer).isStartingDeliveryTo();
+        verify(deliverer).isStartingDeliveryFrom();
         verify(deliverer).startedDeliveryFrom();
         verify(deliverer).isStoppingDeliveryFrom();
         verify(deliverer).isSkipReceivePacket();
@@ -271,6 +280,8 @@ public class ActionRequestDelivererTest {
                 return online.get();
             }
         });
+        doReturn(true).when(deliverer).isStartingDeliveryTo();
+        doReturn(true).when(deliverer).isStartingDeliveryFrom();
         ScheduledFuture<Boolean> future = executorService.schedule(() -> online.getAndSet(false), 100, TimeUnit.MILLISECONDS);
 
         // acting
@@ -280,8 +291,10 @@ public class ActionRequestDelivererTest {
         int inLoopIterationsCount = iterationsCount * 2;
         ArgumentCaptor<byte[]> packetCaptor = ArgumentCaptor.forClass(byte[].class);
         // check the behavior
-        verify(deliverer).transportIsOnline();
-        verify(deliverer, atLeastOnce()).isOnline();
+        verify(deliverer).startingDeliveryFrom();
+        verify(deliverer).transportIsStarting();
+        verify(deliverer).isStartingDeliveryTo();
+        verify(deliverer).isStartingDeliveryFrom();
         verify(deliverer).startedDeliveryFrom();
         verify(deliverer, times(iterationsCount)).isSkipReceivePacket();
         verify(deliverer, times(iterationsCount)).receivePacket();
@@ -303,7 +316,7 @@ public class ActionRequestDelivererTest {
         }
 
         @Override
-        public byte[] receivePacket() throws IOException {
+        public byte[] receivePacket() {
             return null;
         }
     }

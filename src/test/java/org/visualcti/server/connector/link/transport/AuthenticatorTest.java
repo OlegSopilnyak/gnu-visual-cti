@@ -148,8 +148,11 @@ public class AuthenticatorTest {
     @Test
     public void shouldAuthenticateConnectedClient() throws IOException {
         // preparing test data
+        String username = "user-name";
+        String password = "password";
         String userId = "user-id";
-        doReturn(Optional.of(userId)).when(authenticator).userAuthenticationAttempt(feature);
+        when(authenticator.fromConnectedClient()).thenReturn(username).thenReturn(password);
+        doReturn(Optional.of(userId)).when(feature).loginUser(username, password);
         doReturn(Optional.of(access)).when(feature).findUser(userId);
 
         // acting
@@ -160,6 +163,7 @@ public class AuthenticatorTest {
         verify(authenticator).authenticated(false);
         verify(authenticator).maxAuthenticationAttempts();
         verify(authenticator).userAuthenticationAttempt(feature);
+        verify(feature).loginUser(username, password);
         verify(feature).findUser(userId);
         verify(authenticator).authenticated(true);
         // check results
@@ -236,9 +240,10 @@ public class AuthenticatorTest {
         String userId = "user-id";
         when(authenticator.fromConnectedClient()).thenReturn(username).thenReturn(password);
         doReturn(Optional.of(userId)).when(feature).loginUser(username, password);
+        doReturn(Optional.of(access)).when(feature).findUser(userId);
 
         // acting
-        Optional<String> result = authenticator.userAuthenticationAttempt(feature);
+        Optional<AccessPermissionsUser> result = authenticator.userAuthenticationAttempt(feature);
 
         // check the behavior
         verify(authenticator).receivingClientAnswerTo("Login: ");
@@ -247,9 +252,10 @@ public class AuthenticatorTest {
         verify(authenticator).toConnectedClient("Password: ");
         verify(authenticator, times(2)).fromConnectedClient();
         verify(feature).loginUser(username, password);
+        verify(feature).findUser(userId);
         verify(authenticator).toConnectedClient("Accepted");
         // check results
-        assertThat(result).isPresent().contains(userId);
+        assertThat(result).isPresent().contains(access);
     }
 
     @Test
@@ -260,7 +266,7 @@ public class AuthenticatorTest {
         when(authenticator.fromConnectedClient()).thenReturn(username).thenReturn(password);
 
         // acting
-        Optional<String> result = authenticator.userAuthenticationAttempt(feature);
+        Optional<AccessPermissionsUser> result = authenticator.userAuthenticationAttempt(feature);
 
         // check the behavior
         verify(authenticator).receivingClientAnswerTo("Login: ");
