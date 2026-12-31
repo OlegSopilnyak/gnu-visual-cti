@@ -117,6 +117,16 @@ public class AbstractTransportTest {
                     usernameAttempted.getAndSet(!usernameGetAttempt);
                 }
             }
+
+            @Override
+            public byte[] receivePacket() throws IOException {
+                return null;
+            }
+
+            @Override
+            public void deliveryPacketData(byte[] packetData) throws IOException {
+                // doing nothing here
+            }
         };
         // user's permissions
         user = mock(AccessPermissionsUser.class);
@@ -248,6 +258,7 @@ public class AbstractTransportTest {
         Executor executor = prepareAsynchronousTasksExecutor();
         authenticateUser();
         assertThat(transport.isStarted()).isFalse();
+        transport = spy(transport);
 
         // acting
         transport.Start();
@@ -258,7 +269,7 @@ public class AbstractTransportTest {
         verify(link).asynchronousTasks();
         verify(executor, times(2)).execute(any(Runnable.class));
         // check results
-        assertThat(transport.isEngineOnline()).isTrue();
+        assertThat(transport.isOnline()).isTrue();
         assertThat(transport.isStarted()).isTrue();
     }
 
@@ -281,7 +292,7 @@ public class AbstractTransportTest {
         transport.authenticate(securityFeature);
         transport.Start();
         reset(transport);
-        assertThat(transport.isEngineOnline()).isTrue();
+        assertThat(transport.isOnline()).isTrue();
 
         // acting
         transport.Stop();
@@ -290,7 +301,7 @@ public class AbstractTransportTest {
         verify(transport, never()).canStartUnit();
         verify(transport).stopUnitRunnable();
         // check results
-        assertThat(transport.isEngineOnline()).isFalse();
+        assertThat(transport.isOnline()).isFalse();
         assertThat(transport.isStopped()).isTrue();
     }
 
@@ -329,14 +340,14 @@ public class AbstractTransportTest {
         // starting the transport
         transport.Start();
         // waiting for the transport's readiness
-        await().until(transport::isEngineOnline);
+        await().until(transport::isOnline);
 
         // acting
         transport.send(message);
 
         // check the behavior
         latch.await();
-        verify(transport, atLeastOnce()).isEngineOnline();
+        verify(transport, atLeastOnce()).isOnline();
         ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
 //        verify(transport).sendPacket(captor.capture());
         // check results
@@ -382,14 +393,14 @@ public class AbstractTransportTest {
         // starting the transport
         transport.Start();
         // waiting for the transport's readiness
-        await().until(transport::isEngineOnline);
+        await().until(transport::isOnline);
 
         // acting
         transport.send(message);
 
         // check the behavior
         await().until(transport::isBroken);
-        verify(transport, atLeastOnce()).isEngineOnline();
+        verify(transport, atLeastOnce()).isOnline();
         ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
 //        verify(transport).sendPacket(captor.capture());
         // check results
@@ -414,7 +425,7 @@ public class AbstractTransportTest {
         Exception error = assertThrows(Exception.class, () -> spiedTransport.send(mock(UnitActionEvent.class)));
 
         // check the behavior
-        verify(spiedTransport, atLeastOnce()).isEngineOnline();
+        verify(spiedTransport, atLeastOnce()).isOnline();
 //        verify(spiedTransport, never()).sendPacket(anyString());
         // check results
         assertThat(error).isInstanceOf(IOException.class);
@@ -455,7 +466,7 @@ public class AbstractTransportTest {
 
         // check the behavior
         await().untilAsserted(spiedTransport::receivePacket);
-        verify(spiedTransport, atLeastOnce()).isEngineOnline();
+        verify(spiedTransport, atLeastOnce()).isOnline();
         verify(spiedTransport).load(any(InputStream.class));
         verify(spiedTransport, atLeastOnce()).receivePacket();
         // check results
@@ -485,7 +496,7 @@ public class AbstractTransportTest {
         Exception error = assertThrows(Exception.class, spiedTransport::receive);
 
         // check the behavior
-        verify(spiedTransport, atLeastOnce()).isEngineOnline();
+        verify(spiedTransport, atLeastOnce()).isOnline();
         verify(spiedTransport, never()).load(any(InputStream.class));
         verify(spiedTransport, never()).receivePacket();
         // check results
@@ -558,7 +569,7 @@ public class AbstractTransportTest {
         reset(spiedTransport);
 
         // acting
-        boolean ready = spiedTransport.isEngineOnline();
+        boolean ready = spiedTransport.isOnline();
 
         // check the behavior
         verify(spiedTransport).isOnline();
@@ -581,7 +592,7 @@ public class AbstractTransportTest {
         reset(spiedTransport);
 
         // acting
-        boolean ready = spiedTransport.isEngineOnline();
+        boolean ready = spiedTransport.isOnline();
 
         // check the behavior
         verify(spiedTransport).isOnline();
@@ -609,7 +620,7 @@ public class AbstractTransportTest {
         spiedTransport.authenticate(securityFeature);
         assertThat(spiedTransport.canStartUnit()).isTrue();
         spiedTransport.Start();
-        assertThat(spiedTransport.isEngineOnline()).isTrue();
+        assertThat(spiedTransport.isOnline()).isTrue();
         reset(spiedTransport, executor);
 
         // acting
@@ -694,6 +705,16 @@ public class AbstractTransportTest {
             } finally {
                 usernameAttempted.getAndSet(!usernameGetAttempt);
             }
+        }
+
+        @Override
+        public byte[] receivePacket() throws IOException {
+            return null;
+        }
+
+        @Override
+        public void deliveryPacketData(byte[] packetData) throws IOException {
+            // doing nothing here
         }
     }
 }

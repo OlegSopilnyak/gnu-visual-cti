@@ -89,7 +89,7 @@ public class AbstractConnectorLinkTest {
     public void shouldCanStartUnit() {
         // preparing test data
         Link link = spy(connectorLink);
-        doReturn(true).when(transport).isEngineOnline();
+        doReturn(true).when(transport).isOnline();
 
 
         // acting
@@ -99,7 +99,7 @@ public class AbstractConnectorLinkTest {
         verify(link).isAlive();
         verify(link, atLeastOnce()).children();
         verify(link).getTransport();
-        verify(transport).isEngineOnline();
+        verify(transport).isOnline();
         // check results
         assertThat(canStartUnit).isTrue();
     }
@@ -135,7 +135,7 @@ public class AbstractConnectorLinkTest {
         verify(link).isAlive();
         verify(link, atLeastOnce()).children();
         verify(link).getTransport();
-        verify(transport).isEngineOnline();
+        verify(transport).isOnline();
         // check results
         assertThat(canStartUnit).isFalse();
     }
@@ -146,7 +146,7 @@ public class AbstractConnectorLinkTest {
         UnitMessage unitMessage = mock(UnitMessage.class);
         AbstractConnectorLink link = spy(connectorLink);
         doReturn(true).when(link).isStarted();
-        doReturn(true).when(transport).isEngineOnline();
+        doReturn(true).when(transport).isOnline();
         doReturn(true).when(user).isPermitted(unitMessage);
 
         // acting
@@ -166,7 +166,7 @@ public class AbstractConnectorLinkTest {
         UnitMessage unitMessage = mock(UnitMessage.class);
         AbstractConnectorLink link = spy(connectorLink);
         doReturn(true).when(link).isStarted();
-        doReturn(true).when(transport).isEngineOnline();
+        doReturn(true).when(transport).isOnline();
 
         // acting
         boolean isTransmitPermitted = link.isTransmitPermitted(unitMessage);
@@ -201,7 +201,7 @@ public class AbstractConnectorLinkTest {
         ServerCommandRequest request = mock(ServerCommandRequest.class);
         AbstractConnectorLink link = spy(connectorLink);
         doReturn(true).when(link).isStarted();
-        doReturn(true).when(transport).isEngineOnline();
+        doReturn(true).when(transport).isOnline();
         doReturn(request).when(transport).receive();
         doReturn(true).when(user).isPermitted(request);
 
@@ -223,7 +223,7 @@ public class AbstractConnectorLinkTest {
         // preparing test data
         AbstractConnectorLink link = spy(connectorLink);
         doReturn(true).when(link).isStarted();
-        doReturn(true).when(transport).isEngineOnline();
+        doReturn(true).when(transport).isOnline();
 
         // acting
         ServerCommandRequest remoteCommand = link.getCommandRequest();
@@ -242,7 +242,7 @@ public class AbstractConnectorLinkTest {
         ServerCommandRequest request = mock(ServerCommandRequest.class);
         AbstractConnectorLink link = spy(connectorLink);
         doReturn(true).when(link).isStarted();
-        doReturn(true).when(transport).isEngineOnline();
+        doReturn(true).when(transport).isOnline();
         doReturn(request).when(transport).receive();
 
         // acting
@@ -264,7 +264,7 @@ public class AbstractConnectorLinkTest {
         UnitMessage response = mock(UnitMessage.class);
         AbstractConnectorLink link = spy(connectorLink);
         doReturn(true).when(link).isStarted();
-        doReturn(true).when(transport).isEngineOnline();
+        doReturn(true).when(transport).isOnline();
         doReturn(true).when(user).isPermitted(response);
 
         // acting
@@ -286,7 +286,7 @@ public class AbstractConnectorLinkTest {
         UnitMessage response = mock(UnitMessage.class);
         AbstractConnectorLink link = spy(connectorLink);
         doReturn(true).when(link).isStarted();
-        doReturn(true).when(transport).isEngineOnline();
+        doReturn(true).when(transport).isOnline();
 
         // acting
         link.deliveryUnitMessage(response);

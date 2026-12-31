@@ -37,6 +37,11 @@ Fax number: 217-356-3356
 */
 package org.visualcti.server.connector.link.transport;
 
+import static org.visualcti.server.connector.link.transport.Deliverer.State.OFFLINE;
+import static org.visualcti.server.connector.link.transport.Deliverer.State.ONLINE;
+import static org.visualcti.server.connector.link.transport.Deliverer.State.STARTING;
+import static org.visualcti.server.connector.link.transport.Deliverer.State.STOPPING;
+
 import java.io.IOException;
 import org.visualcti.server.connector.link.Link;
 import org.visualcti.server.core.unit.message.UnitMessage;
@@ -68,82 +73,31 @@ public interface ActionResultDeliverer extends UnitMessageDeliverer, TransportPa
      */
     default void send(UnitMessage event) throws IOException {
         if (isOnline()) {
-            // preparing event for delivering to the connected client
-            // putting it in the output queue in case of remote connection
-            preparingEventDelivery(event);
+            // transferring the packet for delivery to client
+            forSenderPacket(
+                    // building message-packet and putting it to the output queue
+                    buildFor(
+                            // preparing unit-event's string representation
+                            event.asString(event.getXML(), true)
+                    )
+            );
         } else {
             throw new IOException("Transport is not ready for data exchange");
         }
     }
 
     /**
-     * <action>
-     * Preparing event for delivering to the connected client.<BR/>
-     * Usually putting it to the output queue in order to deliver to the connected client in the low-level manner
-     *
-     * @param event event's instance to delivery to the connected client
-     * @throws IOException if the packet cannot be prepared for the data exchange
-     * @see UnitMessage
-     * @see #deliveryPacket(byte[])
-     * @see #send(UnitMessage)
-     */
-    default void preparingEventDelivery(UnitMessage event) throws IOException {
-        // do nothing
-    }
-
-    /**
-     * <low-level>
+     * <lowest-level>
      * Delivering the packet(binary) to the connected client
      *
-     * @param binaryEventPacket packet of the event-message as binary to deliver to the connected client
+     * @param packetData packet of the event-message as binary to deliver to the connected client
      * @throws IOException if something went wrong
      * @see UnitMessage
-     * @see #preparingEventDelivery(UnitMessage)
+     * @see #send(UnitMessage)
+     * @see #deliveringTo()
      */
-    default void deliveryPacket(byte[] binaryEventPacket) throws IOException {
+    default void deliveryPacketData(byte[] packetData) throws IOException {
         throw new UnsupportedOperationException("Not supported yet.");
-    }
-
-    /**
-     * <notify>
-     * To notify that the delivery the events to the client is starting
-     *
-     * @see #deliveringTo()
-     * @see UnitMessageDeliverer#isStartingDeliveryTo()
-     */
-    default void startingDeliveryTo() {
-        // doing nothing
-    }
-
-    /**
-     * <accessor>
-     * To check if the process of delivery event-messages to the client is active
-     *
-     * @return true if the process of delivery is active
-     * @see #startedDeliveryTo()
-     */
-    default boolean isOnlineDeliveryTo() {
-        return false;
-    }
-
-    /**
-     * <notify>
-     * To notify that the delivery the events to the client is started
-     *
-     * @see #deliveringTo()
-     */
-    default void startedDeliveryTo() {
-        // do nothing
-    }
-
-    /**
-     * <notify>
-     * To notify that the delivery the events to the client is finished
-     *
-     * @see #deliveringTo()
-     */
-    default void stoppedDeliveryTo() {
-        // do nothing
     }
 
     /**
@@ -151,9 +105,10 @@ public interface ActionResultDeliverer extends UnitMessageDeliverer, TransportPa
      * Taking the packet to delivery
      *
      * @return packet of the event as binary to delivery or null if there is no any sent packet
+     * @see MessagePacket
      * @see #deliveringTo()
      */
-    default byte[] takeOutputPacket() {
+    default MessagePacket takeSenderPacket() {
         return null;
     }
 
@@ -162,71 +117,89 @@ public interface ActionResultDeliverer extends UnitMessageDeliverer, TransportPa
      * The main loop of delivering the events to the connected client
      *
      * @see UnitMessageDeliverer#transportIsStarting()
+     * @see UnitMessageDeliverer#transportIsOnline()
      * @see UnitMessageDeliverer#isOnline()
      * @see UnitMessageDeliverer#dispatchEvent(String)
      * @see UnitMessageDeliverer#dispatchError(String)
      * @see UnitMessageDeliverer#dispatchError(Throwable, String)
-     * @see UnitMessageDeliverer#shouldStopDeliveringFrom()
+     * @see Deliverer.Runnable#setSenderState(Deliverer.State)
+     * @see Deliverer.Runnable#setReceiverState(Deliverer.State)
      * @see TransportPart#connectionIsBroken()
-     * @see #startedDeliveryTo()
-     * @see #stoppedDeliveryTo()
-     * @see #takeOutputPacket()
-     * @see #isStoppingDeliveryTo()
-     * @see #deliveryPacket(byte[])
-     * @see #startedDeliveryTo()
-     * @see #stoppedDeliveryTo()
+     * @see #takeSenderPacket()
+     * @see #deliveryPacketData(byte[])
      */
     default void deliveringTo() {
         // notifying that the delivery of packets to the connected client is active but not yet working
-        startingDeliveryTo();
+        setSenderState(STARTING);
         //
         // waiting for all transport's threads starts
         if (transportIsStarting()) {
             dispatchEvent("Delivery packets to connected client starts.");
         } else {
+            // failed, finishing up the delivery of packets to the connected client
             dispatchError("Transport is not ready for delivery.");
-            // last activity of the deliverer of packets to the connected client
-            stoppedDeliveryTo();
+            // notifying transport that the sender to the connected client gone offline
+            setSenderState(OFFLINE);
             return;
         }
-        // notifying that the deliverer of packets to the connected client is working now
-        startedDeliveryTo();
+        // notifying that the deliverer of packets to the connected client is working now (deliverer's online)
+        setSenderState(ONLINE);
         //
-        // scanning the queue to send events
+        // waiting for all transport deliverers been online
+        if (!transportIsOnline()) {
+            // failed, finishing up the delivery of packets to the connected client
+            dispatchError("Transport is not ready for delivery.");
+            // notifying transport that the sender to the connected client gone offline
+            setSenderState(OFFLINE);
+            // request to stop the receiver
+            stopDeliveringFrom();
+            return;
+        }
+        //
+        // scanning the queue to send events to the connected client
         while (isOnline()) {
             // getting the packet from the sent-packets queue
-            final byte[] packet = takeOutputPacket();
-            // checking is the delivery stopping
-            if (isStoppingDeliveryTo()) {
-                // detected delivery stopping packet in the sent-packets queue leaving the main loop
+            final MessagePacket packet = takeSenderPacket();
+            if (packet == null) {
+                // taken nothing from output packets pool skipping below steps ¯\_(ツ)_/¯
+                continue;
+            }
+            //
+            // analyzing taken packet's properties
+            if (packet.isLast()) {
+                // detected delivery stopping packet leaving the main loop
+                break;
+            } else if (packet.isEmpty()) {
+                // taken packet has no data so skipping data delivering to the connected client
+                continue;
+            }
+            //
+            // packet's data delivering to the connected client
+            try {
+                deliveryPacketData(packet.data());
+            } catch (IOException e) {
+                // something went wrong during data delivery therefore leaving the main loop
+                dispatchError(e, "Cannot delivery the event to the client.");
+                // marking the transport as broken (the exception caught)
+                connectionIsBroken();
+                // leaving the main loop
                 break;
             }
-            if (packet != null && packet.length > 0) {
-                try {
-                    deliveryPacket(packet);
-                } catch (IOException e) {
-                    // something went wrong therefore leaving the main loop
-                    dispatchError(e, "Cannot delivery the event to the client.");
-                    // marking the transport as broken (the exception caught)
-                    connectionIsBroken();
-                    // leaving the main loop
-                    break;
-                }
-            }
         }
-        // stopping of the packets receiving process as well
-        shouldStopDeliveringFrom();
-        // last activity of the deliverer of packets to the connected client
-        stoppedDeliveryTo();
+        // request to stop the receiver
+        stopDeliveringFrom();
+        //
+        // notifying transport that the sender to the connected client gone offline
+        setSenderState(OFFLINE);
     }
 
     /**
-     * <action>
-     * Checking is the delivery stopping
-     *
-     * @return true if the delivery stopping packet is detected in the sent-packets queue
+     * Requesting stop packets' delivery for the transport's receiver
      */
-    default boolean isStoppingDeliveryTo() {
-        return false;
+    default void stopDeliveringFrom() {
+        // putting empty MessagePacket for receiver
+        forReceiverPacket(MessagePacket.EMPTY);
+        // stopping of the packets receiving process as well
+        setReceiverState(STOPPING);
     }
 }

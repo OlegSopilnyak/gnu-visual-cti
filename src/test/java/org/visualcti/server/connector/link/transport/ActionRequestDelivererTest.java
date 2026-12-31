@@ -40,7 +40,8 @@ package org.visualcti.server.connector.link.transport;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -58,8 +59,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
@@ -78,6 +79,7 @@ public class ActionRequestDelivererTest {
     Link link;
     UUID linkId;
     ActionRequestDeliverer deliverer;
+    MessagePacket receivedPacket;
 
     @Before
     public void setUp() throws Exception {
@@ -85,27 +87,29 @@ public class ActionRequestDelivererTest {
         link = mock(Link.class);
         doReturn(linkId).when(link).getId();
         deliverer = spy(new TestDeliverer());
+        receivedPacket = mock(MessagePacket.class);
     }
 
     @Test
     public void shouldReceiveRequestFromConnected() throws IOException {
         // preparing test data
         final String xmlAsText = commandRequestXmlTemplate.replaceAll("linkId", linkId.toString());
-        deliverer = spy(new TestDeliverer() {
-            @Override
-            public byte[] takeReceivedPacket() {
-                return xmlAsText.getBytes();
-            }
-        });
-        doReturn(true).when(deliverer).isOnline();
+        byte[] outputPacket = xmlAsText.getBytes();
+        doReturn(outputPacket).when(receivedPacket).data();
+        doReturn(Deliverer.State.ONLINE).when(deliverer).getSenderState();
+        doReturn(Deliverer.State.ONLINE).when(deliverer).getReceiverState();
 
         // acting
         ServerCommandRequest received = deliverer.receive();
 
         // check the behavior
         verify(deliverer).isOnline();
-        verify(deliverer).isStoppingDeliveryFrom();
+        verify(deliverer).isSenderOnline();
+        verify(deliverer).isReceiverOnline();
         verify(deliverer).takeReceivedPacket();
+        verify(receivedPacket).isEmpty();
+        verify(receivedPacket).isLast();
+        verify(receivedPacket).data();
         verify(deliverer).load(any(InputStream.class));
         // check results
         assertThat(received).isNotNull();
@@ -114,22 +118,28 @@ public class ActionRequestDelivererTest {
 
     @Test
     public void shouldNotReceiveRequestFromConnected_NoDataReceived() throws IOException {
-        doReturn(true).when(deliverer).isOnline();
+        doReturn(true).when(receivedPacket).isEmpty();
+        doReturn(Deliverer.State.ONLINE).when(deliverer).getSenderState();
+        doReturn(Deliverer.State.ONLINE).when(deliverer).getReceiverState();
 
         // acting
         ServerCommandRequest received = deliverer.receive();
 
         // check the behavior
         verify(deliverer).isOnline();
-        verify(deliverer).isStoppingDeliveryFrom();
+        verify(deliverer).isSenderOnline();
+        verify(deliverer).isReceiverOnline();
         verify(deliverer).takeReceivedPacket();
+        verify(receivedPacket).isLast();
+        verify(receivedPacket).isEmpty();
+        verify(receivedPacket, never()).data();
         verify(deliverer, never()).load(any(InputStream.class));
         // check results
         assertThat(received).isNull();
     }
 
     @Test
-    public void shouldNotReceiveRequestFromConnected_NotOnline() {
+    public void shouldNotReceiveRequestFromConnected_NotOnline() throws IOException {
         // preparing test data
 
         // acting
@@ -137,7 +147,9 @@ public class ActionRequestDelivererTest {
 
         // check the behavior
         verify(deliverer).isOnline();
-        verify(deliverer, never()).isStoppingDeliveryFrom();
+        verify(deliverer).isSenderOnline();
+        verify(deliverer, never()).isReceiverOnline();
+        verify(deliverer, never()).takeReceivedPacket();
         // check results
         assertThat(error).isInstanceOf(IOException.class);
         assertThat(error.getMessage()).startsWith("Transport is not ready");
@@ -147,168 +159,230 @@ public class ActionRequestDelivererTest {
     public void shouldDoingDeliveryLoop_RequestPacketsReceived() throws IOException {
         // preparing test data
         final String xmlAsText = commandRequestXmlTemplate.replaceAll("linkId", linkId.toString());
+        byte[] xmlAsBytes = xmlAsText.getBytes();
+        MessagePacket packet = mock(MessagePacket.class);
         deliverer = spy(new TestDeliverer() {
             @Override
             public byte[] receivePacket() {
-                return xmlAsText.getBytes();
+                return xmlAsBytes;
+            }
+
+            @Override
+            public MessagePacket buildFor(byte[] packetData) {
+                return packet;
             }
         });
-        int iterationsCount = 2;
-        int inLoopIterationsCount = iterationsCount * 2;
-        when(deliverer.isOnline())
-                .thenReturn(true)
-                .thenReturn(true)
-                .thenReturn(false);
-        doReturn(true).when(deliverer).isStartingDeliveryTo();
-        doReturn(true).when(deliverer).isStartingDeliveryFrom();
+        when(deliverer.getReceiverState())
+                .thenReturn(Deliverer.State.ONLINE)
+                .thenReturn(Deliverer.State.ONLINE)
+                .thenReturn(Deliverer.State.ONLINE)
+                .thenReturn(Deliverer.State.OFFLINE);
+        doReturn(Deliverer.State.ONLINE).when(deliverer).getSenderState();
+        ArgumentCaptor<byte[]> receivedPacketCaptor = ArgumentCaptor.forClass(byte[].class);
 
         // acting
         deliverer.deliveringFrom();
 
-        ArgumentCaptor<byte[]> packetCaptor = ArgumentCaptor.forClass(byte[].class);
         // check the behavior
-        verify(deliverer).startingDeliveryFrom();
+        verify(deliverer).setReceiverState(Deliverer.State.STARTING);
         verify(deliverer).transportIsStarting();
-        verify(deliverer).isStartingDeliveryTo();
+        verify(deliverer).isStartingDelivererTo();
         verify(deliverer).isStartingDeliveryFrom();
-        verify(deliverer).startedDeliveryFrom();
-        verify(deliverer, times(inLoopIterationsCount)).isStoppingDeliveryFrom();
-        verify(deliverer, times(iterationsCount)).isSkipReceivePacket();
-        verify(deliverer, times(iterationsCount)).receivePacket();
-        verify(deliverer, times(iterationsCount)).putReceivedPacket(packetCaptor.capture());
-        verify(deliverer).shouldStopDeliveringTo();
-        verify(deliverer).stoppedDeliveryFrom();
+        verify(deliverer).dispatchEvent(anyString());
+        verify(deliverer).setReceiverState(Deliverer.State.ONLINE);
+        verify(deliverer).transportIsOnline();
+        verify(deliverer, atLeast(3)).isOnline();
+        verify(deliverer).skipDataReceiving();
+        verify(deliverer).receivePacket();
+        verify(deliverer).buildFor(receivedPacketCaptor.capture());
+        verify(deliverer).forReceiverPacket(packet);
+        verify(deliverer).stopDeliveringTo();
+        verify(deliverer).forSenderPacket(MessagePacket.EMPTY);
+        verify(deliverer).setSenderState(Deliverer.State.STOPPING);
+        verify(deliverer).setReceiverState(Deliverer.State.OFFLINE);
         // check results
-        packetCaptor.getAllValues().forEach(packet -> assertThat(packet).isEqualTo(xmlAsText.getBytes()));
+        assertThat(receivedPacketCaptor.getValue()).isEqualTo(xmlAsBytes);
     }
 
     @Test
     public void shouldDoingDeliveryLoop_NothingReceived() throws IOException {
         // preparing test data
-        int iterationsCount = 2;
-        int inLoopIterationsCount = iterationsCount * 2;
-        when(deliverer.isOnline())
-                .thenReturn(true)
-                .thenReturn(true)
-                .thenReturn(false);
-        doReturn(true).when(deliverer).isStartingDeliveryTo();
-        doReturn(true).when(deliverer).isStartingDeliveryFrom();
+        when(deliverer.getReceiverState())
+                .thenReturn(Deliverer.State.ONLINE)
+                .thenReturn(Deliverer.State.ONLINE)
+                .thenReturn(Deliverer.State.ONLINE)
+                .thenReturn(Deliverer.State.OFFLINE);
+        doReturn(Deliverer.State.ONLINE).when(deliverer).getSenderState();
 
         // acting
         deliverer.deliveringFrom();
 
         // check the behavior
-        verify(deliverer).startingDeliveryFrom();
+        verify(deliverer).setReceiverState(Deliverer.State.STARTING);
         verify(deliverer).transportIsStarting();
-        verify(deliverer).isStartingDeliveryTo();
+        verify(deliverer).isStartingDelivererTo();
         verify(deliverer).isStartingDeliveryFrom();
-        verify(deliverer).startedDeliveryFrom();
-        verify(deliverer, times(iterationsCount)).isSkipReceivePacket();
-        verify(deliverer, times(iterationsCount)).receivePacket();
-        verify(deliverer, times(inLoopIterationsCount)).isStoppingDeliveryFrom();
-        verify(deliverer, never()).putReceivedPacket(any(byte[].class));
-        verify(deliverer).shouldStopDeliveringTo();
-        verify(deliverer).stoppedDeliveryFrom();
+        verify(deliverer).dispatchEvent(anyString());
+        verify(deliverer).setReceiverState(Deliverer.State.ONLINE);
+        verify(deliverer).transportIsOnline();
+        verify(deliverer, atLeast(3)).isOnline();
+        verify(deliverer).skipDataReceiving();
+        verify(deliverer).receivePacket();
+        verify(deliverer, never()).buildFor(any(byte[].class));
+        verify(deliverer, never()).forReceiverPacket(any(MessagePacket.class));
+        verify(deliverer).stopDeliveringTo();
+        verify(deliverer).forSenderPacket(MessagePacket.EMPTY);
+        verify(deliverer).setSenderState(Deliverer.State.STOPPING);
+        verify(deliverer).setReceiverState(Deliverer.State.OFFLINE);
         // check results
     }
 
     @Test
-    public void shouldNotDoingDeliveryLoop_NotOnline() {
+    public void shouldNotDoingDeliveryLoop_NotStaring() {
         // preparing test data
 
         // acting
         deliverer.deliveringFrom();
 
         // check the behavior
-        verify(deliverer).startingDeliveryFrom();
+        verify(deliverer).setReceiverState(Deliverer.State.STARTING);
         verify(deliverer).transportIsStarting();
-        verify(deliverer, atLeastOnce()).isStartingDeliveryTo();
+        verify(deliverer, atLeast(5)).isStartingDelivererTo();
         verify(deliverer, never()).isStartingDeliveryFrom();
-        verify(deliverer, never()).startedDeliveryFrom();
-        verify(deliverer, never()).shouldStopDeliveringTo();
+        verify(deliverer).dispatchError(anyString());
+        verify(deliverer).setReceiverState(Deliverer.State.OFFLINE);
+        verify(deliverer, never()).dispatchEvent(anyString());
+        verify(deliverer, never()).setReceiverState(Deliverer.State.ONLINE);
+        verify(deliverer, never()).transportIsOnline();
+        // check results
+    }
+
+    @Test
+    public void shouldNotDoingDeliveryLoop_NotOnline() throws IOException {
+        // preparing test data
+        doReturn(Deliverer.State.STARTING).when(deliverer).getSenderState();
+        doReturn(Deliverer.State.STARTING).when(deliverer).getReceiverState();
+
+        // acting
+        deliverer.deliveringFrom();
+
+        // check the behavior
+        verify(deliverer).setReceiverState(Deliverer.State.STARTING);
+        verify(deliverer).transportIsStarting();
+        verify(deliverer).isStartingDelivererTo();
+        verify(deliverer).isStartingDeliveryFrom();
+        verify(deliverer).dispatchEvent(anyString());
+        verify(deliverer).setReceiverState(Deliverer.State.ONLINE);
+        verify(deliverer).transportIsOnline();
+        verify(deliverer, atLeast(5)).isOnline();
+        verify(deliverer, never()).skipDataReceiving();
+        verify(deliverer, never()).receivePacket();
         // check results
     }
 
     @Test
     public void shouldDoingDeliveryLoop_ReceivePacketThrows() throws IOException {
         // preparing test data
-        final String xmlAsText = commandRequestXmlTemplate.replaceAll("linkId", linkId.toString());
         doThrow(IOException.class).when(deliverer).receivePacket();
-        when(deliverer.isOnline())
-                .thenReturn(true)
-                .thenReturn(true)
-                .thenReturn(false);
-        doReturn(true).when(deliverer).isStartingDeliveryTo();
-        doReturn(true).when(deliverer).isStartingDeliveryFrom();
+        when(deliverer.getReceiverState())
+                .thenReturn(Deliverer.State.ONLINE)
+                .thenReturn(Deliverer.State.ONLINE)
+                .thenReturn(Deliverer.State.ONLINE)
+                .thenReturn(Deliverer.State.OFFLINE);
+        doReturn(Deliverer.State.ONLINE).when(deliverer).getSenderState();
 
         // acting
         deliverer.deliveringFrom();
 
-        ArgumentCaptor<byte[]> packetCaptor = ArgumentCaptor.forClass(byte[].class);
         // check the behavior
-        verify(deliverer).startingDeliveryFrom();
+        ArgumentCaptor<Exception> exceptionCaptor = ArgumentCaptor.forClass(Exception.class);
+        verify(deliverer).setReceiverState(Deliverer.State.STARTING);
         verify(deliverer).transportIsStarting();
-        verify(deliverer).isStartingDeliveryTo();
+        verify(deliverer).isStartingDelivererTo();
         verify(deliverer).isStartingDeliveryFrom();
-        verify(deliverer).startedDeliveryFrom();
-        verify(deliverer).isStoppingDeliveryFrom();
-        verify(deliverer).isSkipReceivePacket();
+        verify(deliverer).dispatchEvent(anyString());
+        verify(deliverer).setReceiverState(Deliverer.State.ONLINE);
+        verify(deliverer).transportIsOnline();
+        verify(deliverer, atLeast(2)).isOnline();
+        verify(deliverer).skipDataReceiving();
         verify(deliverer).receivePacket();
-        verify(deliverer, never()).putReceivedPacket(any(byte[].class));
-        verify(deliverer).shouldStopDeliveringTo();
-        verify(deliverer).stoppedDeliveryFrom();
+        verify(deliverer).dispatchError(exceptionCaptor.capture(), anyString());
+        verify(deliverer).connectionIsBroken();
+        verify(deliverer, never()).buildFor(any(byte[].class));
+        verify(deliverer, never()).forReceiverPacket(any(MessagePacket.class));
+        verify(deliverer).stopDeliveringTo();
+        verify(deliverer).forSenderPacket(MessagePacket.EMPTY);
+        verify(deliverer).setSenderState(Deliverer.State.STOPPING);
+        verify(deliverer).setReceiverState(Deliverer.State.OFFLINE);
         // check results
-        packetCaptor.getAllValues().forEach(packet -> assertThat(packet).isEqualTo(xmlAsText.getBytes()));
+        Exception exception = exceptionCaptor.getValue();
+        assertThat(exception).isInstanceOf(IOException.class);
     }
 
     @Test
     public void shouldDoingDeliveryLoop_RequestPacketsReceived_MultiThreads() throws IOException, ExecutionException, InterruptedException {
         // preparing test data
         ScheduledExecutorService executorService = Executors.newScheduledThreadPool(2);
-        AtomicBoolean online = new AtomicBoolean(true);
+        AtomicReference<Deliverer.State> receiverState = new AtomicReference<>(Deliverer.State.ONLINE);
         AtomicInteger counter = new AtomicInteger(0);
         final String xmlAsText = commandRequestXmlTemplate.replaceAll("linkId", linkId.toString());
+        byte[] xmlAsBytes = xmlAsText.getBytes();
+        MessagePacket packet = mock(MessagePacket.class);
         deliverer = spy(new TestDeliverer() {
             @Override
             public byte[] receivePacket() {
                 counter.incrementAndGet();
-                return xmlAsText.getBytes();
+                return xmlAsBytes;
             }
 
             @Override
-            public boolean isOnline() {
-                return online.get();
+            public MessagePacket buildFor(byte[] packetData) {
+                return packet;
+            }
+
+            @Override
+            public Deliverer.State getReceiverState() {
+                return receiverState.get();
             }
         });
-        doReturn(true).when(deliverer).isStartingDeliveryTo();
-        doReturn(true).when(deliverer).isStartingDeliveryFrom();
-        ScheduledFuture<Boolean> future = executorService.schedule(() -> online.getAndSet(false), 100, TimeUnit.MILLISECONDS);
+        doReturn(Deliverer.State.ONLINE).when(deliverer).getSenderState();
+//        doReturn(true).when(deliverer).isStartingDelivererTo();
+//        doReturn(true).when(deliverer).isStartingDeliveryFrom();
+        ScheduledFuture<Deliverer.State> future = executorService.schedule(
+                () -> receiverState.getAndSet(Deliverer.State.STOPPING),
+                100, TimeUnit.MILLISECONDS
+        );
 
         // acting
         executorService.submit(() -> deliverer.deliveringFrom()).get();
 
         int iterationsCount = counter.get();
-        int inLoopIterationsCount = iterationsCount * 2;
-        ArgumentCaptor<byte[]> packetCaptor = ArgumentCaptor.forClass(byte[].class);
+        ArgumentCaptor<byte[]> receivedPacketCaptor = ArgumentCaptor.forClass(byte[].class);
         // check the behavior
-        verify(deliverer).startingDeliveryFrom();
+        verify(deliverer).setReceiverState(Deliverer.State.STARTING);
         verify(deliverer).transportIsStarting();
-        verify(deliverer).isStartingDeliveryTo();
+        verify(deliverer).isStartingDelivererTo();
         verify(deliverer).isStartingDeliveryFrom();
-        verify(deliverer).startedDeliveryFrom();
-        verify(deliverer, times(iterationsCount)).isSkipReceivePacket();
+        verify(deliverer).dispatchEvent(anyString());
+        verify(deliverer).setReceiverState(Deliverer.State.ONLINE);
+        verify(deliverer).transportIsOnline();
+        verify(deliverer, times(iterationsCount + 2)).isOnline();
+        verify(deliverer, times(iterationsCount)).skipDataReceiving();
         verify(deliverer, times(iterationsCount)).receivePacket();
-        verify(deliverer, times(iterationsCount)).putReceivedPacket(packetCaptor.capture());
-        verify(deliverer, times(inLoopIterationsCount)).isStoppingDeliveryFrom();
-        verify(deliverer).shouldStopDeliveringTo();
-        verify(deliverer).stoppedDeliveryFrom();
+        verify(deliverer, times(iterationsCount)).buildFor(receivedPacketCaptor.capture());
+        verify(deliverer, times(iterationsCount)).forReceiverPacket(packet);
+        verify(deliverer).stopDeliveringTo();
+        verify(deliverer).forSenderPacket(MessagePacket.EMPTY);
+        verify(deliverer).setSenderState(Deliverer.State.STOPPING);
+        verify(deliverer).setReceiverState(Deliverer.State.OFFLINE);
         // check results
-        packetCaptor.getAllValues().forEach(packet -> assertThat(packet).isEqualTo(xmlAsText.getBytes()));
+        receivedPacketCaptor.getAllValues().forEach(binaryPacket -> assertThat(binaryPacket).isEqualTo(xmlAsBytes));
+        assertThat(future.get()).isSameAs(Deliverer.State.ONLINE);
         assertThat(future.isDone()).isTrue();
-        assertThat(future.get()).isTrue();
         executorService.shutdown();
     }
 
+    // inner class-deliverer
     private class TestDeliverer implements ActionRequestDeliverer {
         @Override
         public Link getLink() {
@@ -318,6 +392,21 @@ public class ActionRequestDelivererTest {
         @Override
         public byte[] receivePacket() {
             return null;
+        }
+
+        @Override
+        public MessagePacket takeReceivedPacket() {
+            return receivedPacket;
+        }
+
+        @Override
+        public Deliverer.State getSenderState() {
+            return Deliverer.State.OFFLINE;
+        }
+
+        @Override
+        public Deliverer.State getReceiverState() {
+            return Deliverer.State.OFFLINE;
         }
     }
 }

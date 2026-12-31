@@ -40,6 +40,7 @@ package org.visualcti.server.connector.link.adapter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.Executor;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -47,8 +48,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.visualcti.server.connector.link.Link;
 import org.visualcti.server.connector.link.Transport;
-import org.visualcti.server.core.unit.message.UnitMessage;
-import org.visualcti.server.unit.RunnableUnitAdapter;
+import org.visualcti.server.connector.link.transport.Deliverer;
+import org.visualcti.server.connector.link.transport.MessagePacket;
 
 /**
  * <connector>
@@ -60,10 +61,10 @@ import org.visualcti.server.unit.RunnableUnitAdapter;
  *
  * @author Sopilnyak Oleg
  * @version 3.2
- * @see RunnableUnitAdapter
+ * @see TransportDeliverersRunnable
  * @see Transport
  */
-public abstract class AbstractLinkTransport extends RunnableUnitAdapter implements Transport {
+public abstract class AbstractLinkTransport extends TransportDeliverersRunnable implements Transport {
     // requesting login 3 times before reject
     private final static int MAX_ATTEMPTS = 3;
     // the special packet to stop transport's messages exchange
@@ -71,15 +72,15 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
     // the flag to indicate that transport is authenticated
     private volatile boolean authenticated = false;
     // outgoing packets stuff
-    private volatile DelivererState sendingState = DelivererState.OFFLINE;
+//    private volatile DelivererState sendingState = DelivererState.OFFLINE;
 //    private final AtomicBoolean sendingActive = new AtomicBoolean(false);
 //    private final AtomicBoolean sendingOnline = new AtomicBoolean(false);
-    protected final BlockingQueue<String> sentEventPackets = new LinkedBlockingQueue<>();
+    protected final BlockingQueue<MessagePacket> sentEventPackets = new LinkedBlockingQueue<>();
     // incoming packets stuff
-    private volatile DelivererState receivingState = DelivererState.OFFLINE;
+//    private volatile DelivererState receivingState = DelivererState.OFFLINE;
 //    private final AtomicBoolean receivingActive = new AtomicBoolean(false);
 //    private final AtomicBoolean receivingOnline = new AtomicBoolean(false);
-    protected final BlockingQueue<String> receivedCommandPackets = new LinkedBlockingQueue<>();
+    protected final BlockingQueue<MessagePacket> receivedCommandPackets = new LinkedBlockingQueue<>();
     protected final AtomicBoolean skipPacketsReceiving = new AtomicBoolean(false);
     // I/O streams to provide data exchange
     protected final InputStream connectedIn;
@@ -89,70 +90,16 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
         connectedIn = connection.getInputStream();
         connectedOut = connection.getOutputStream();
     }
-
-    @Override
-    public boolean isStartingDeliveryTo() {
-        return sendingState == DelivererState.STARTING;
-    }
-
-    @Override
-    public void startingDeliveryTo() {
-        sendingState = DelivererState.STARTING;
-    }
-
-    @Override
-    public boolean isOnlineDeliveryTo() {
-        return sendingState == DelivererState.ONLINE;
-    }
-
-    @Override
-    public void startedDeliveryTo() {
-        sendingState = DelivererState.ONLINE;
-    }
-
-    @Override
-    public void stoppedDeliveryTo() {
-        sendingState = DelivererState.OFFLINE;
-    }
-
-    @Override
-    public boolean isStartingDeliveryFrom() {
-        return receivingState == DelivererState.STARTING;
-    }
-
-    @Override
-    public void startingDeliveryFrom() {
-        receivingState = DelivererState.STARTING;
-    }
-
-    @Override
-    public boolean isOnlineDeliveryFrom() {
-        return receivingState == DelivererState.ONLINE;
-    }
-
-    @Override
-    public void startedDeliveryFrom() {
-        receivingState = DelivererState.ONLINE;
-    }
-
-    @Override
-    public void stoppedDeliveryFrom() {
-        receivingState = DelivererState.OFFLINE;
-    }
-
-    /**
-     * <accessor>
-     * To check are all transport's threads offline (stopped well)
-     *
-     * @return true if transport is ready for data exchange
-     */
-//    public boolean isTransportOffline() {
-//        return !sendingOnline.get() && !receivingOnline.get();
+//
+//    @Override
+//    public boolean isStartingDelivererTo() {
+//        return sendingState == DelivererState.STARTING;
 //    }
-    @Override
-    public boolean isEngineOnline() {
-        return isOnline();
-    }
+
+//    @Override
+//    public boolean isStartingDeliveryFrom() {
+//        return receivingState == DelivererState.STARTING;
+//    }
 
     @Override
     public int maxAuthenticationAttempts() {
@@ -191,24 +138,26 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
             return;
         }
         // all queues' threads are working now, to stop them put last-packet-message to all queues
-        if (!shouldStopDeliveringTo() || !shouldStopDeliveringFrom()) {
-            dispatchError("Unable to initiate stopping the transport");
-            return;
-        }
-        // to wait for the threads' stopping
+        stopDeliveringTo();
+        stopDeliveringFrom();
+//        if (!stopDeliveringTo() || !stoppingDeliveryFrom()) {
+//            dispatchError("Unable to initiate stopping the transport");
+//            return;
+//        }
+        // to wait for the threads' stopping during 400 milliseconds
         waitForWorkingThreads(false, 400);
     }
 
-    @Override
-    public boolean shouldStopDeliveringTo() {
-        return canStopWorking(sentEventPackets);
-    }
-
-    @Override
-    public boolean shouldStopDeliveringFrom() {
-        return canStopWorking(receivedCommandPackets);
-    }
-
+    //    @Override
+//    public boolean stoppingDeliveringTo() {
+//        return canStopWorking(sentEventPackets);
+//    }
+//
+//    @Override
+//    public boolean stoppingDeliveryFrom() {
+//        return canStopWorking(receivedCommandPackets);
+//    }
+//
     @Override
     public void currentUnitState(final UnitState unitState) {
         // updating the state of the unit
@@ -243,40 +192,76 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
         System.out.println(Thread.currentThread().getName() + ":== " + message + ". Online: " + isOnline());
     }
 
-    /**
-     * <action>
-     * Preparing event for delivering to the connected client.<BR/>
-     * Usually putting it to the output queue in order to deliver to the connected client in the low-level manner
-     *
-     * @param event event's instance to delivery to the connected client
-     * @throws IOException if the packet cannot be prepared for the data exchange
-     * @see UnitMessage
-     * @see #deliveryPacket(byte[])
-     * @see #send(UnitMessage)
-     */
     @Override
-    public void preparingEventDelivery(final UnitMessage event) throws IOException {
-        if (event == null || !sentEventPackets.offer(event.asString(event.getXML(), true))) {
-            throw new IOException("Cannot put the event for delivery.");
+    public void forSenderPacket(final MessagePacket packet) {
+        if (isOnline() && packet != null) {
+            if (!sentEventPackets.offer(packet)) {
+                dispatchError("Cannot transfer for sending " + packet);
+            }
         }
     }
 
     /**
      * <action>
-     * Taking the packet to delivery
+     * Pop up the packet for delivery to the connected client
      *
      * @return packet of the event as binary to delivery or null if there is no any sent packet
+     * @see MessagePacket
      * @see #deliveringTo()
      */
     @Override
-    public byte[] takeOutputPacket() {
-        try {
-            final String packet = sentEventPackets.poll(100, TimeUnit.MILLISECONDS);
-            // transforming to the binary (bytes array)
-            return isEmptyString.test(packet) ? null : packet.getBytes();
-        } catch (InterruptedException e) {
-            dispatchError(e, "Cannot pool the event's packet to delivery.");
-            return null;
+    public MessagePacket takeSenderPacket() {
+        if (isOnline()) {
+            try {
+                return Optional.ofNullable(
+                        sentEventPackets.poll(100, TimeUnit.MILLISECONDS)
+                ).orElse(MessagePacket.EMPTY);
+            } catch (InterruptedException e) {
+                dispatchError(e, "Cannot pool the event's packet to delivery.");
+                return MessagePacket.EMPTY;
+            }
+        } else {
+            return MessagePacket.EMPTY;
+        }
+    }
+
+    /**
+     * <action>
+     * Transferring the packet for delivery from client
+     *
+     * @param packet the event's packet to delivery
+     * @see MessagePacket
+     */
+    @Override
+    public void forReceiverPacket(final MessagePacket packet) {
+        if (isOnline() && packet != null) {
+            if (!receivedCommandPackets.offer(packet)) {
+                dispatchError("Cannot transfer received " + packet);
+            }
+        }
+    }
+
+    /**
+     * <action>
+     * Pop up the packet for delivered from the connected client
+     *
+     * @return packet of the request as binary delivered from the connected client or null if there is no any received packet
+     * @see MessagePacket
+     * @see #receive()
+     */
+    @Override
+    public MessagePacket takeReceivedPacket() {
+        if (isOnline()) {
+            try {
+                return Optional.ofNullable(
+                        receivedCommandPackets.poll(100, TimeUnit.MILLISECONDS)
+                ).orElse(MessagePacket.EMPTY);
+            } catch (InterruptedException e) {
+                dispatchError(e, "Cannot pool the received packet.");
+                return MessagePacket.EMPTY;
+            }
+        } else {
+            return MessagePacket.EMPTY;
         }
     }
 
@@ -288,43 +273,8 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
      * @return true if it needs to pause packets receiving
      */
     @Override
-    public boolean isSkipReceivePacket() {
+    public boolean skipDataReceiving() {
         return skipPacketsReceiving.get();
-    }
-
-    /**
-     * <action>
-     * Taking the delivered packet
-     *
-     * @return packet of the request as binary delivered from the connected client or null if there is no any received packet
-     */
-    @Override
-    public byte[] takeReceivedPacket() {
-        try {
-            final String packet = receivedCommandPackets.poll(100L, TimeUnit.MILLISECONDS);
-            // transforming to the binary (bytes array)
-            return isEmptyString.test(packet) ? null : packet.getBytes();
-        } catch (InterruptedException e) {
-            dispatchError(e, "Cannot pool the received packet.");
-            return null;
-        }
-    }
-
-    /**
-     * <action>
-     * Preparing delivered packet from the connected client.<BR/>
-     * Usually putting it to the input queue in order to receive it further
-     *
-     * @param packet binary packet's instance delivered from the connected client
-     * @throws IOException if something went wrong
-     * @see #deliveringFrom() ()
-     * @see #takeReceivedPacket()
-     */
-    @Override
-    public void putReceivedPacket(final byte[] packet) throws IOException {
-        if (packet == null || packet.length == 0 || !receivedCommandPackets.offer(new String(packet))) {
-            throw new IOException("Cannot put the received packet.");
-        }
     }
 
     /**
@@ -356,19 +306,21 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
     }
 
     /// private methods
-    // stopping the tread which is working with queue putting special packet to it
-    private static boolean canStopWorking(final BlockingQueue<String> queue) {
-        return queue.offer(LAST_PACKET);
-    }
-
-    // to wait for the working threads states changed
-    private void waitForWorkingThreads(boolean online, long howLongMilliseconds) throws IOException {
-        long stepRange = 50;
-        // waiting for transport's readiness during input parameter milliseconds maximum
-        for(long step = 0; step < howLongMilliseconds; step += stepRange) {
-            if (isOnlineDeliveryTo() == online && isOnlineDeliveryFrom() == online)
+//    // stopping the tread which is working with queue putting special packet to it
+//    private static boolean canStopWorking(final BlockingQueue<String> queue) {
+//        return queue.offer(LAST_PACKET);
+//    }
+//
+    // to wait for the working threads states' become
+    private void waitForWorkingThreads(final Deliverer.State state, long howLongMilliseconds) throws IOException {
+        final long stepRange = 50;
+        // waiting for transport's state's becoming during input parameter milliseconds maximum
+        for (long step = 0; step < howLongMilliseconds; step += stepRange) {
+            if (getSenderState() == state && getReceiverState() == state) {
                 // working threads states became as expected
                 return;
+            }
+            // sleeping for 50 milliseconds
             try {
                 TimeUnit.MILLISECONDS.sleep(stepRange);
             } catch (InterruptedException e) {
@@ -379,10 +331,15 @@ public abstract class AbstractLinkTransport extends RunnableUnitAdapter implemen
             }
         }
         // working threads states didn't become as expected
-        final String failedMessage = "Transport: Working Thread-States didn't become as expected: " +
-                (online ? "Online":"Offline") +" in " + howLongMilliseconds + " milliseconds";
+        final String failedMessage = "Transport:  The State didn't become as expected: " +
+                (state == Deliverer.State.ONLINE ? "[Online]" : "[Offline]") + " during " +
+                howLongMilliseconds + " milliseconds";
         dispatchError(failedMessage);
         throw new IOException(failedMessage);
+    }
+
+    private void waitForWorkingThreads(boolean online, long howLongMilliseconds) throws IOException {
+        waitForWorkingThreads(online ? Deliverer.State.ONLINE : Deliverer.State.OFFLINE, howLongMilliseconds);
     }
 
     // waiting for transport's readiness during 1 second maximum

@@ -100,41 +100,41 @@ public interface Transport extends Authenticator, ActionResultDeliverer, ActionR
     default void connectionIsBroken() {
         currentUnitState(UnitState.BROKEN);
     }
+//
+//    /**
+//     * <accessor>
+//     * To check is Transport online (authenticated messages exchange is working to the both directions)
+//     *
+//     * @return true if Transport is online
+//     * @see RunnableServerUnit#isStarted()
+//     * @see UnitMessageDeliverer#isOnline()
+//     */
+//    @Override
+//    default boolean isOnline() {
+//        return isOnlineDeliveryTo() && isOnlineDeliveryFrom();
+//    }
+//
+//    /**
+//     * <accessor>
+//     * To check is Transport offline (messages exchange isn't working to any direction)
+//     *
+//     * @return true if Transport is offline
+//     * @see RunnableServerUnit#isStopped()
+//     */
+//    default boolean isOffline() {
+//        return getSenderState() == Deliverer.State.OFFLINE && getReceiverState() == Deliverer.State.OFFLINE;
+//    }
 
-    /**
-     * <accessor>
-     * To check is Transport online (authenticated messages exchange is working to the both directions)
-     *
-     * @return true if Transport is online
-     * @see RunnableServerUnit#isStarted()
-     * @see UnitMessageDeliverer#isOnline()
-     */
-    @Override
-    default boolean isOnline() {
-        return isOnlineDeliveryTo() && isOnlineDeliveryFrom();
-    }
-
-    /**
-     * <accessor>
-     * To check is Transport offline (messages exchange isn't working to any direction)
-     *
-     * @return true if Transport is offline
-     * @see RunnableServerUnit#isStopped()
-     */
-    default boolean isOffline() {
-        return !isOnlineDeliveryTo() && !isOnlineDeliveryFrom();
-    }
-
-    /**
-     * <accessor>
-     * To check is transport ready for data exchange with associated connected client
-     *
-     * @return true if transport is ready for data exchange
-     * @see #isOnline()
-     */
-    default boolean isEngineOnline() {
-        return isOnline();
-    }
+//    /**
+//     * <accessor>
+//     * To check is transport ready for data exchange with associated connected client
+//     *
+//     * @return true if transport is ready for data exchange
+//     * @see #isOnline()
+//     */
+//    default boolean isEngineOnline() {
+//        return isOnline();
+//    }
 
     /**
      * <accessor>

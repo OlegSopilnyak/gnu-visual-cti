@@ -185,7 +185,7 @@ class SocketLinkTransport extends AbstractLinkTransport implements Transport {
 
     // to check readiness of the transport
     private void checkReadiness() throws IOException {
-        if (!isEngineOnline()) {
+        if (!isOnline()) {
             throw new IOException("SocketLink Transport isn't ready");
         }
     }

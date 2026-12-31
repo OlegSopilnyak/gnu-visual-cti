@@ -37,10 +37,14 @@ Fax number: 217-356-3356
 */
 package org.visualcti.server.connector.link.transport;
 
+import static org.visualcti.server.connector.link.transport.Deliverer.State.OFFLINE;
+import static org.visualcti.server.connector.link.transport.Deliverer.State.ONLINE;
+import static org.visualcti.server.connector.link.transport.Deliverer.State.STARTING;
+import static org.visualcti.server.connector.link.transport.Deliverer.State.STOPPING;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Optional;
-import java.util.concurrent.TimeUnit;
 import org.visualcti.core.XmlAware;
 import org.visualcti.server.connector.link.Link;
 import org.visualcti.server.core.unit.message.command.ServerCommandRequest;
@@ -67,27 +71,33 @@ public interface ActionRequestDeliverer extends UnitMessageDeliverer, TransportP
      * To receive the server command request from connected client in the low-level manner asynchronously<BR/>
      * Usually put it to the command queue for {@link Link#getCommandRequest()}
      *
-     * @return server command request
+     * @return server command request or null if not available
      * @throws IOException if transport is not ready for data exchange
      * @see ServerCommandRequest
      * @see Link#getCommandRequest()
      */
     default ServerCommandRequest receive() throws IOException {
         if (isOnline()) {
-            // checking is the delivery stopping
-            if (isStoppingDeliveryFrom()) {
-                // detected delivery stopping packet in the received-packets queue returns null
+            // getting the packet from the received-packets queue
+            final MessagePacket packet = takeReceivedPacket();
+            if (packet == null) {
+                // taken nothing from input packets pool, leaving the method returning null ¯\_(ツ)_/¯
                 return null;
             }
-            // getting the packet from the received-packets queue
-            final byte[] packet = takeReceivedPacket();
+            //
+            // analyzing taken packet's properties
+            if (packet.isLast()) {
+                // detected delivery stopping packet, leaving the method returning null
+                return null;
+            } else if (packet.isEmpty()) {
+                // taken packet has no data so leaving the method returning null
+                return null;
+            }
             //
             // converting received binary packet as xml-text to the message's xml-element
-            return packet == null || packet.length == 0
-                    ? null
-                    : Optional.ofNullable(UnitMessages.factorySingleton()
+            return Optional.ofNullable(UnitMessages.factorySingleton()
                             // building command request from received message's xml-element
-                            .build(load(new ByteArrayInputStream(packet)), ServerCommandRequest.class))
+                            .build(load(new ByteArrayInputStream(packet.data())), ServerCommandRequest.class))
                     .map(commandRequest -> {
                         // assigning link-id for received command request
                         commandRequest.setLinkId(getLink().getId().toString());
@@ -110,22 +120,14 @@ public interface ActionRequestDeliverer extends UnitMessageDeliverer, TransportP
 
     /**
      * <action>
-     * Checking is the delivery stopping
-     *
-     * @return true if the delivery stopping packet is detected in the received-packets queue
-     */
-    default boolean isStoppingDeliveryFrom() {
-        return false;
-    }
-
-    /**
-     * <action>
      * Taking the delivered packet
      *
      * @return packet of the request as binary delivered from the connected client or null if there is no any received packet
      * @throws IOException if the packet cannot be prepared for the data exchange
+     * @see MessagePacket
+     * @see #receive()
      */
-    default byte[] takeReceivedPacket() throws IOException {
+    default MessagePacket takeReceivedPacket() throws IOException {
         return null;
     }
 
@@ -135,62 +137,61 @@ public interface ActionRequestDeliverer extends UnitMessageDeliverer, TransportP
      *
      * @see UnitMessageDeliverer#transportIsStarting()
      * @see UnitMessageDeliverer#isOnline()
-     * @see UnitMessageDeliverer#shouldStopDeliveringTo()
      * @see UnitMessageDeliverer#dispatchEvent(String)
      * @see UnitMessageDeliverer#dispatchError(String)
      * @see UnitMessageDeliverer#dispatchError(Throwable, String)
-     * @see #startedDeliveryFrom()
-     * @see #stoppedDeliveryFrom()
-     * @see #isStoppingDeliveryFrom()
-     * @see #isSkipReceivePacket()
+     * @see Deliverer.Runnable#setSenderState(Deliverer.State)
+     * @see Deliverer.Runnable#setReceiverState(Deliverer.State)
+     * @see TransportPart#connectionIsBroken()
+     * @see #skipDataReceiving()
      * @see #receivePacket()
-     * @see #putReceivedPacket(byte[])
      * @see TransportPart#connectionIsBroken()
      */
     default void deliveringFrom() {
         // notifying that the delivery of packets from the connected client is active but not yet working
-        startingDeliveryFrom();
+        setReceiverState(STARTING);
         //
         // waiting for all transport's threads starts
         if (transportIsStarting()) {
             dispatchEvent("Delivery packets from connected client starts.");
         } else {
             dispatchError("Transport is not ready for delivery.");
+            // notifying transport that the sender to the connected client gone offline
+            setReceiverState(OFFLINE);
             return;
         }
         // notifying that the deliverer of packets from the connected client is working now
-        startedDeliveryFrom();
+        setReceiverState(ONLINE);
+        //
+        // waiting for all transport deliverers been online
+        if (!transportIsOnline()) {
+            // failed, finishing up the delivery of packets from the connected client
+            // notifying transport that the receiver from the connected client gone offline
+            setReceiverState(OFFLINE);
+            // request to stop the sender
+            stopDeliveringTo();
+            return;
+        }
         //
         // receiving packets
         while (isOnline()) {
-            // checking is the delivery stopping
-            if (isStoppingDeliveryFrom()) {
-                // detected delivery stopping packet in the received-packets queue leaving the main loop
-                break;
-            } else if (isSkipReceivePacket()) {
+            // checking would it need to ignore steps below
+            if (skipDataReceiving()) {
                 // for testing purposes only
                 sleepFor(100);
                 // to skip sent packet's receiving below
                 continue;
             }
             //
-            // receiving the packet as binary from the connected client if is there
+            // receiving the raw packet as binary from the connected client if a packet is there
             try {
-                final byte[] packet = receivePacket();
-                // checking is the delivery stopping
-                if (isStoppingDeliveryFrom()) {
-                    // detected delivery stopping packet in the received-packets queue leaving the main loop
-                    break;
-                }
-                //
-                // analyzing received packet
-                if (packet != null && packet.length > 0) {
-                    // transferring the delivered from the connected client packet data
-                    // putting it to the input queue in order to take it further
-                    putReceivedPacket(packet);
-                } else {
+                final byte[] rawPacket = receivePacket();
+                if (rawPacket == null) {
                     // there is no received data so waiting for 50 millis before the next packet getting try
                     sleepFor(50);
+                } else {
+                    // transferring the packet for further receiving by receive() method
+                    forReceiverPacket(buildFor(rawPacket));
                 }
             } catch (IOException e) {
                 // something went wrong therefore leaving the main loop
@@ -201,78 +202,21 @@ public interface ActionRequestDeliverer extends UnitMessageDeliverer, TransportP
                 break;
             }
         }
+        // request to stop the sender
+        stopDeliveringTo();
+        //
+        // notifying transport that the receiver from the connected client gone offline
+        setReceiverState(OFFLINE);
+    }
+
+    /**
+     * Requesting stop packets' delivery for the transport's sender
+     */
+    default void stopDeliveringTo() {
+        // putting empty MessagePacket for sender
+        forSenderPacket(MessagePacket.EMPTY);
         // stopping of the packets sending process as well
-        shouldStopDeliveringTo();
-        // last activity of the deliverer of packets from the connected client
-        stoppedDeliveryFrom();
-    }
-
-    /**
-     * <action>
-     * Preparing delivered packet from the connected client.<BR/>
-     * Usually putting it to the input queue in order to receive it further
-     *
-     * @param packet packet's instance delivered from the connected client
-     * @throws IOException if something went wrong
-     * @see #deliveringFrom() ()
-     * @see #takeReceivedPacket()
-     */
-    default void putReceivedPacket(byte[] packet) throws IOException {
-        // do nothing here
-    }
-
-    /**
-     * <low-level>
-     * To receive the server command request from connected client in the low-level manner
-     *
-     * @return server command request
-     * @throws IOException if something went wrong
-     * @see #deliveringFrom()
-     */
-    default byte[] receivePacket() throws IOException {
-        throw new UnsupportedOperationException("Not supported yet.");
-    }
-
-    /**
-     * <notify>
-     * To notify that the delivery the events to the client is starting
-     *
-     * @see #deliveringFrom()
-     * @see UnitMessageDeliverer#isStartingDeliveryFrom()
-     */
-    default void startingDeliveryFrom() {
-        // doing nothing
-    }
-
-    /**
-     * <accessor>
-     * To check if the process of delivery event-messages to the client is active
-     *
-     * @return true if the process of delivery is active
-     * @see #startedDeliveryFrom()
-     */
-    default boolean isOnlineDeliveryFrom() {
-        return false;
-    }
-
-    /**
-     * <notify>
-     * To notify that the delivery the requests from the client is started
-     *
-     * @see #deliveringFrom()
-     */
-    default void startedDeliveryFrom() {
-        // do nothing
-    }
-
-    /**
-     * <notify>
-     * To notify that the delivery the requests from the client is stopped
-     *
-     * @see #deliveringFrom()
-     */
-    default void stoppedDeliveryFrom() {
-        // do nothing
+        setSenderState(STOPPING);
     }
 
     /**
@@ -282,17 +226,19 @@ public interface ActionRequestDeliverer extends UnitMessageDeliverer, TransportP
      *
      * @return true if it needs to pause packets receiving
      */
-    default boolean isSkipReceivePacket() {
+    default boolean skipDataReceiving() {
         return false;
     }
 
-    // waiting for milliseconds provided by parameter
-    static void sleepFor(long millis) {
-        try {
-            TimeUnit.MILLISECONDS.sleep(millis);
-            Thread.sleep(millis);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
+    /**
+     * <lowest-level>
+     * To receive the server command request from connected client in the low-level manner
+     *
+     * @return server command request
+     * @throws IOException if something went wrong
+     * @see #deliveringFrom()
+     */
+    default byte[] receivePacket() throws IOException {
+        throw new UnsupportedOperationException("Not supported yet.");
     }
 }

@@ -51,18 +51,7 @@ import java.util.concurrent.TimeUnit;
  * @author Sopilnyak Oleg
  * @version 3.2
  */
-public interface UnitMessageDeliverer {
-    /**
-     * The state of the transport deliverer's thread
-     *
-     * @see ActionRequestDeliverer
-     * @see ActionResultDeliverer
-     */
-    enum DelivererState {
-        OFFLINE,
-        STARTING,
-        ONLINE
-    }
+public interface UnitMessageDeliverer extends Deliverer.Runnable, MessagePacket.Builder {
     /**
      * <action>
      * Waiting for the sender's and receiver's threads of transport are starting during 1 second maximum
@@ -72,7 +61,7 @@ public interface UnitMessageDeliverer {
     default boolean transportIsStarting() {
         for (int i = 0; i < 10; i++) {
             try {
-                if (isStartingDeliveryTo() && isStartingDeliveryFrom()) {
+                if (isStartingDelivererTo() && isStartingDeliveryFrom()) {
                     // transport's threads are starting
                     return true;
                 }
@@ -86,52 +75,24 @@ public interface UnitMessageDeliverer {
     }
 
     /**
-     * <accessor>
-     * To check the state of the sender's thread
-     *
-     * @return true if the sender's thread of transport is starting
-     */
-    default boolean isStartingDeliveryTo() {
-        return false;
-    }
-
-    /**
-     * <accessor>
-     * To check the state of the receiver's thread
-     *
-     * @return true if the receiver's thread of transport is starting
-     */
-    default boolean isStartingDeliveryFrom() {
-        return false;
-    }
-
-    /**
-     * <accessor>
-     * To check is the Deliverer online (messages exchange is working to the both directions)
-     *
-     * @return true if Deliverer is online
-     */
-    default boolean isOnline() {
-        return false;
-    }
-
-    /**
      * <action>
-     * To request the stopping of the delivery the events to the client
+     * Waiting for the sender's and receiver's threads of transport are been online, during 1 second maximum
      *
-     * @return true if attempt to launch stopping of the packets' sender was successful
+     * @return true if transport is in online state
      */
-    default boolean shouldStopDeliveringTo() {
-        return false;
-    }
-
-    /**
-     * <action>
-     * To request the stopping of the delivery the events from the client
-     *
-     * @return true if attempt to launch stopping of the receiver was successful
-     */
-    default boolean shouldStopDeliveringFrom() {
+    default boolean transportIsOnline() {
+        for (int i = 0; i < 10; i++) {
+            try {
+                if (isOnline()) {
+                    // transport's threads are working as expected
+                    return true;
+                }
+                TimeUnit.MILLISECONDS.sleep(100);
+            } catch (InterruptedException e) {
+                // doing nothing here
+            }
+        }
+        // transport isn't in online state
         return false;
     }
 
@@ -164,5 +125,20 @@ public interface UnitMessageDeliverer {
      */
     default void dispatchEvent(String description) {
         // doing nothing here
+    }
+
+    /**
+     * <action>
+     * To sleep for milliseconds provided by parameter
+     *
+     * @param millis milliseconds to sleep
+     */
+    default void sleepFor(long millis) {
+        try {
+            TimeUnit.MILLISECONDS.sleep(millis);
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }
