@@ -197,9 +197,12 @@ public interface ActionResultDeliverer extends UnitMessageDeliverer, TransportPa
      * Requesting stop packets' delivery for the transport's receiver
      */
     default void stopDeliveringFrom() {
-        // putting empty MessagePacket for receiver
-        forReceiverPacket(MessagePacket.EMPTY);
-        // stopping of the packets receiving process as well
-        setReceiverState(STOPPING);
+        // putting the last MessagePacket for receiver
+        forReceiverPacket(buildLastPacket());
+        // checking if the receiver is working
+        if (getReceiverState() == ONLINE) {
+            // initialize stopping of the packets receiving process because it's working
+            setReceiverState(STOPPING);
+        }
     }
 }

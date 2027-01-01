@@ -91,6 +91,22 @@ public class ActionRequestDelivererTest {
     }
 
     @Test
+    public void shouldStopDeliveringTo() {
+        // preparing test data
+        MessagePacket packet = mock(MessagePacket.class);
+        doReturn(packet).when(deliverer).buildLastPacket();
+        doReturn(Deliverer.State.ONLINE).when(deliverer).getSenderState();
+
+        // acting
+        deliverer.stopDeliveringTo();
+
+        // check the behavior
+        verify(deliverer).buildLastPacket();
+        verify(deliverer).forSenderPacket(packet);
+        verify(deliverer).setSenderState(Deliverer.State.STOPPING);
+    }
+
+    @Test
     public void shouldReceiveRequestFromConnected() throws IOException {
         // preparing test data
         final String xmlAsText = commandRequestXmlTemplate.replaceAll("linkId", linkId.toString());
@@ -139,7 +155,7 @@ public class ActionRequestDelivererTest {
     }
 
     @Test
-    public void shouldNotReceiveRequestFromConnected_NotOnline() throws IOException {
+    public void shouldNotReceiveRequestFromConnected_NotOnline() {
         // preparing test data
 
         // acting
@@ -366,7 +382,7 @@ public class ActionRequestDelivererTest {
         verify(deliverer).dispatchEvent(anyString());
         verify(deliverer).setReceiverState(Deliverer.State.ONLINE);
         verify(deliverer).transportIsOnline();
-        verify(deliverer, times(iterationsCount + 2)).isOnline();
+        verify(deliverer, atLeast(iterationsCount * 2)).isOnline();
         verify(deliverer, times(iterationsCount)).skipDataReceiving();
         verify(deliverer, times(iterationsCount)).receivePacket();
         verify(deliverer, times(iterationsCount)).buildFor(receivedPacketCaptor.capture());

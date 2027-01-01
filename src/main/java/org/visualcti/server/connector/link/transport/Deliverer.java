@@ -85,6 +85,7 @@ public interface Deliverer {
             }
         }
 
+
         /**
          * <accessor>
          * Gets the state of the transport's deliverer of responses to the connected client
@@ -146,6 +147,7 @@ public interface Deliverer {
                     return false;
             }
         }
+
 
         /**
          * <accessor>

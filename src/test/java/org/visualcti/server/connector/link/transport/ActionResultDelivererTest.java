@@ -43,6 +43,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -50,7 +51,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.visualcti.server.connector.link.transport.Deliverer.State.STOPPING;
 
 import java.io.IOException;
 import java.util.concurrent.ExecutionException;
@@ -71,6 +71,22 @@ public class ActionResultDelivererTest {
     @Before
     public void setUp() throws Exception {
         deliverer = spy(new TestDeliverer());
+    }
+
+    @Test
+    public void shouldStopDeliveringFrom() {
+        // preparing test data
+        MessagePacket packet = mock(MessagePacket.class);
+        doReturn(packet).when(deliverer).buildLastPacket();
+        doReturn(Deliverer.State.ONLINE).when(deliverer).getReceiverState();
+
+        // acting
+        deliverer.stopDeliveringFrom();
+
+        // check the behavior
+        verify(deliverer).buildLastPacket();
+        verify(deliverer).forReceiverPacket(packet);
+        verify(deliverer).setReceiverState(Deliverer.State.STOPPING);
     }
 
     @Test
@@ -260,7 +276,9 @@ public class ActionResultDelivererTest {
     public void shouldNotDoingDeliveryLoop_NotOnline() {
         // preparing test data
         doReturn(Deliverer.State.STARTING).when(deliverer).getSenderState();
-        doReturn(Deliverer.State.STARTING).when(deliverer).getReceiverState();
+        doReturn(Deliverer.State.STARTING)
+                .doReturn(Deliverer.State.ONLINE)
+                .when(deliverer).getReceiverState();
 
         // acting
         deliverer.deliveringTo();
@@ -271,13 +289,13 @@ public class ActionResultDelivererTest {
         verify(deliverer).isStartingDelivererTo();
         verify(deliverer).isStartingDeliveryFrom();
         verify(deliverer, atLeast(10)).getSenderState();
-        verify(deliverer).getReceiverState();
+        verify(deliverer, atLeastOnce()).getReceiverState();
         verify(deliverer).isStartingDelivererTo();
         verify(deliverer).dispatchError(anyString());
         verify(deliverer).setSenderState(Deliverer.State.OFFLINE);
         verify(deliverer).stopDeliveringFrom();
         verify(deliverer).forReceiverPacket(MessagePacket.EMPTY);
-        verify(deliverer).setReceiverState(STOPPING);
+        verify(deliverer).setReceiverState(Deliverer.State.STOPPING);
         // check results
     }
 

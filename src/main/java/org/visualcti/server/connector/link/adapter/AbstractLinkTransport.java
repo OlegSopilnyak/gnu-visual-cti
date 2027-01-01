@@ -42,9 +42,11 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.visualcti.server.connector.link.Link;
 import org.visualcti.server.connector.link.Transport;
@@ -67,19 +69,15 @@ import org.visualcti.server.connector.link.transport.MessagePacket;
 public abstract class AbstractLinkTransport extends TransportDeliverersRunnable implements Transport {
     // requesting login 3 times before reject
     private final static int MAX_ATTEMPTS = 3;
-    // the special packet to stop transport's messages exchange
-    private final static String LAST_PACKET = "LAST_MESSAGE_PACKET";
+    // the special packet's content to stop transport's messages exchange
+    private final static String LAST_PACKET_CONTENT = "LAST_MESSAGE_PACKET";
+    // the special packet instance to stop transport's messages exchange
+    private static volatile MessagePacket builtLastPacket = null;
     // the flag to indicate that transport is authenticated
     private volatile boolean authenticated = false;
     // outgoing packets stuff
-//    private volatile DelivererState sendingState = DelivererState.OFFLINE;
-//    private final AtomicBoolean sendingActive = new AtomicBoolean(false);
-//    private final AtomicBoolean sendingOnline = new AtomicBoolean(false);
     protected final BlockingQueue<MessagePacket> sentEventPackets = new LinkedBlockingQueue<>();
     // incoming packets stuff
-//    private volatile DelivererState receivingState = DelivererState.OFFLINE;
-//    private final AtomicBoolean receivingActive = new AtomicBoolean(false);
-//    private final AtomicBoolean receivingOnline = new AtomicBoolean(false);
     protected final BlockingQueue<MessagePacket> receivedCommandPackets = new LinkedBlockingQueue<>();
     protected final AtomicBoolean skipPacketsReceiving = new AtomicBoolean(false);
     // I/O streams to provide data exchange
@@ -90,16 +88,6 @@ public abstract class AbstractLinkTransport extends TransportDeliverersRunnable 
         connectedIn = connection.getInputStream();
         connectedOut = connection.getOutputStream();
     }
-//
-//    @Override
-//    public boolean isStartingDelivererTo() {
-//        return sendingState == DelivererState.STARTING;
-//    }
-
-//    @Override
-//    public boolean isStartingDeliveryFrom() {
-//        return receivingState == DelivererState.STARTING;
-//    }
 
     @Override
     public int maxAuthenticationAttempts() {
@@ -119,45 +107,58 @@ public abstract class AbstractLinkTransport extends TransportDeliverersRunnable 
     @Override
     public void startUnitRunnable() throws IOException {
         if (isOnline()) {
-            // all queues' threads are working now
+            // all deliverers' threads are working now
             return;
         }
+        // preparing stuff to launch deliverers threads
+        final long waitForMilliseconds = 500;
+        final CountDownLatch latch = new CountDownLatch(2);
         final Executor executor = getLink().asynchronousTasks();
+        //
         // launching sending packets process
-        executor.execute(this::deliveringTo);
+        executor.execute(() -> {
+            latch.countDown();
+            deliveringTo();
+        });
+        //
         // launching receiving packets process
-        executor.execute(this::deliveringFrom);
+        executor.execute(() -> {
+            latch.countDown();
+            deliveringFrom();
+        });
+        //
+        // waiting for all deliverers launch
+        try {
+            if (!latch.await(waitForMilliseconds, TimeUnit.MILLISECONDS)) {
+                final String message = "Some Transport's Deliverers aren't Started.";
+                dispatchError(new TimeoutException(), message);
+                throw new IOException(message);
+            }
+        } catch (InterruptedException e) {
+            final String message = "Broken CountDownLatch.";
+            dispatchError(e, message);
+            throw new IOException(message, e);
+        }
+        //
         // to wait for the threads' starting during half of second
-        waitForWorkingThreads(true, 500);
+        waitForWorkingThreads(true, waitForMilliseconds);
     }
+
 
     @Override
     public void stopUnitRunnable() throws IOException {
         if (isOffline()) {
-            // all queues' threads are not working at the moment
+            // all deliverers' threads are not working at the moment
             return;
         }
-        // all queues' threads are working now, to stop them put last-packet-message to all queues
+        //
+        // all deliverers' threads are working now, to stop them put last-packet-message to all queues
         stopDeliveringTo();
         stopDeliveringFrom();
-//        if (!stopDeliveringTo() || !stoppingDeliveryFrom()) {
-//            dispatchError("Unable to initiate stopping the transport");
-//            return;
-//        }
-        // to wait for the threads' stopping during 400 milliseconds
-        waitForWorkingThreads(false, 400);
+        //
+        // to wait for the threads' stopping during 900 milliseconds
+        waitForWorkingThreads(false, 900);
     }
-
-    //    @Override
-//    public boolean stoppingDeliveringTo() {
-//        return canStopWorking(sentEventPackets);
-//    }
-//
-//    @Override
-//    public boolean stoppingDeliveryFrom() {
-//        return canStopWorking(receivedCommandPackets);
-//    }
-//
     @Override
     public void currentUnitState(final UnitState unitState) {
         // updating the state of the unit
@@ -166,15 +167,10 @@ public abstract class AbstractLinkTransport extends TransportDeliverersRunnable 
         switch (unitState) {
             case ACTIVE:
                 log("Unit state changed to ACTIVE");
-                //
-//                // to wait for the threads' starting
-//                waitForWorkingThreads(true);
+                // doing nothing here
                 break;
             case PASSIVE:
                 log("Unit state changed to PASSIVE");
-//                //
-//                // to wait for the threads' stopping
-//                waitForWorkingThreads(false);
                 // cleaning all queues content
                 sentEventPackets.clear();
                 receivedCommandPackets.clear();
@@ -188,16 +184,17 @@ public abstract class AbstractLinkTransport extends TransportDeliverersRunnable 
         }
     }
 
-    void log(String message) {
-        System.out.println(Thread.currentThread().getName() + ":== " + message + ". Online: " + isOnline());
-    }
-
+    /**
+     * <action>
+     * Transferring the packet for delivery to client
+     *
+     * @param packet the event's packet to delivery
+     * @see MessagePacket
+     */
     @Override
     public void forSenderPacket(final MessagePacket packet) {
-        if (isOnline() && packet != null) {
-            if (!sentEventPackets.offer(packet)) {
-                dispatchError("Cannot transfer for sending " + packet);
-            }
+        if (packet != null && !sentEventPackets.offer(packet)) {
+            dispatchError("Cannot transfer for sending " + packet);
         }
     }
 
@@ -234,10 +231,8 @@ public abstract class AbstractLinkTransport extends TransportDeliverersRunnable 
      */
     @Override
     public void forReceiverPacket(final MessagePacket packet) {
-        if (isOnline() && packet != null) {
-            if (!receivedCommandPackets.offer(packet)) {
-                dispatchError("Cannot transfer received " + packet);
-            }
+        if (packet != null && !receivedCommandPackets.offer(packet)) {
+            dispatchError("Cannot transfer received " + packet);
         }
     }
 
@@ -263,6 +258,53 @@ public abstract class AbstractLinkTransport extends TransportDeliverersRunnable 
         } else {
             return MessagePacket.EMPTY;
         }
+    }
+
+    /**
+     * <builder>
+     * To create new message packet
+     *
+     * @param packet packet as string
+     * @return new message packet instance
+     * @see MessagePacket
+     */
+    @Override
+    public MessagePacket buildFor(final String packet) {
+        return LAST_PACKET_CONTENT.equals(packet) ? buildLastPacket() : new TransportMessagePaket(packet);
+    }
+
+    /**
+     * <builder>
+     * To create new message packet
+     *
+     * @param packet binary packet as byte array
+     * @return new message packet instance
+     * @see MessagePacket
+     */
+    @Override
+    public MessagePacket buildFor(final byte[] packet) {
+        return new TransportMessagePaket(packet);
+    }
+
+    /**
+     * <builder>
+     * To build or get the last message packet
+     *
+     * @return the last message packet instance
+     * @see MessagePacket
+     * @see MessagePacket#isLast()
+     */
+    @Override
+    public MessagePacket buildLastPacket() {
+        if (builtLastPacket != null) {
+            return builtLastPacket;
+        }
+        synchronized (MessagePacket.class) {
+            if (builtLastPacket == null) {
+                builtLastPacket = new TransportMessagePaket(LAST_PACKET_CONTENT, true);
+            }
+        }
+        return builtLastPacket;
     }
 
     /**
@@ -306,17 +348,17 @@ public abstract class AbstractLinkTransport extends TransportDeliverersRunnable 
     }
 
     /// private methods
-//    // stopping the tread which is working with queue putting special packet to it
-//    private static boolean canStopWorking(final BlockingQueue<String> queue) {
-//        return queue.offer(LAST_PACKET);
-//    }
-//
-    // to wait for the working threads states' become
-    private void waitForWorkingThreads(final Deliverer.State state, long howLongMilliseconds) throws IOException {
+    // logging transport's activity
+    private void log(String message) {
+//        System.out.println(Thread.currentThread().getName() + ":== " + message + ". Online: " + isOnline());
+    }
+
+    // to wait for the deliverers states becoming to expected one during milliseconds
+    private void waitForWorkingThreads(final Deliverer.State expected, final long howLong) throws IOException {
         final long stepRange = 50;
         // waiting for transport's state's becoming during input parameter milliseconds maximum
-        for (long step = 0; step < howLongMilliseconds; step += stepRange) {
-            if (getSenderState() == state && getReceiverState() == state) {
+        for (long step = 0; step < howLong; step += stepRange) {
+            if (getSenderState() == expected && getReceiverState() == expected) {
                 // working threads states became as expected
                 return;
             }
@@ -332,8 +374,8 @@ public abstract class AbstractLinkTransport extends TransportDeliverersRunnable 
         }
         // working threads states didn't become as expected
         final String failedMessage = "Transport:  The State didn't become as expected: " +
-                (state == Deliverer.State.ONLINE ? "[Online]" : "[Offline]") + " during " +
-                howLongMilliseconds + " milliseconds";
+                (expected == Deliverer.State.ONLINE ? "[Online]" : "[Offline]") + " during " +
+                howLong + " milliseconds";
         dispatchError(failedMessage);
         throw new IOException(failedMessage);
     }
@@ -342,144 +384,59 @@ public abstract class AbstractLinkTransport extends TransportDeliverersRunnable 
         waitForWorkingThreads(online ? Deliverer.State.ONLINE : Deliverer.State.OFFLINE, howLongMilliseconds);
     }
 
-    // waiting for transport's readiness during 1 second maximum
-//    private boolean transportIsStarted() {
-//        for (int i = 0; i < 10 && !isStarted(); i++) {
-//            try {
-//                TimeUnit.MILLISECONDS.sleep(100);
-//            } catch (InterruptedException e) {
-//                // doing nothing here
-//            }
-//        }
-//        return isStarted();
-//    }
+    /// inner classes
+    private static final class TransportMessagePaket implements MessagePacket {
+        private final byte[] binary;
+        private final boolean last;
+        private final boolean empty;
 
-    // sending unit events from the sent-event packets queue to the sender's implementation
-//    private void sendingPackets() {
-//        if (transportIsStarted()) {
-//            dispatchEvent("Transport's packets sending starts.");
-//        } else {
-//            dispatchError("Transport is not ready.");
-//            return;
-//        }
-//        // setting up thread is working flag
-//        sendingOnline.getAndSet(true);
-//        log("Started sending packets");
-//        //
-//        // scanning the sent-event packets queue
-//        while (isEngineOnline()) {
-//            try {
-//                // getting the packet from the sent-event packets queue
-//                final String eventPacket = sentEventPackets.poll(100L, TimeUnit.MILLISECONDS);
-//                if (LAST_PACKET.equals(eventPacket)) {
-//                    // last packet is sent stopping packets queue processing leaving the main loop
-//                    log("Last packet in sending packets");
-//                    break;
-//                }
-//                if (isEmptyString.negate().test(eventPacket)) {
-//                    // valid packet is ready to send physically
-//                    sendPacket(eventPacket);
-//                }
-//            } catch (InterruptedException | IOException e) {
-//                log("Exception: Cannot send the event");
-//                e.printStackTrace(System.err);
-//                // something went wrong therefore leaving the main loop
-//                dispatchError(e, "Cannot send the event.");
-//                // marking the transport as broken (the exception caught)
-//                currentUnitState(UnitState.BROKEN);
-//                // leaving the main loop
-//                break;
-//            }
-//        }
-//        // setting up thread is working flag
-//        sendingOnline.getAndSet(false);
-//        // stopping of the packets receiving thread as well
-//        if (receivingOnline.get() && cannotStopWorking(receivedCommandPackets)) {
-//            // marking the whole transport as broken
-//            currentUnitState(UnitState.BROKEN);
-//        }
-//        log("Stopped sending packets");
-//        // cleaning the sent-event packets queue
-//        sentEventPackets.clear();
-//    }
-//
-//    private static boolean stopped(BlockingQueue<String> packetsQueue) {
-//        return packetsQueue.contains(LAST_PACKET);
-//    }
-//
-//    // receiving unit command packets from receiver's implementation and put them to the packets queue
-//    private void receivingPackets() {
-//        if (transportIsStarted()) {
-//            dispatchEvent("Transport's packets receiving starts.");
-//        } else {
-//            dispatchError("Transport is not ready.");
-//            return;
-//        }
-//        // setting up thread is working flag
-//        receivingOnline.getAndSet(true);
-//        log("Started receiving packets");
-//        //
-//        // receiving packets
-//        while (isEngineOnline()) {
-//            try {
-//                if (stopped(receivedCommandPackets)) {
-//                    // last packet is sent stopping packets queue processing leaving the main loop
-//                    log("Last packet in receiving packets");
-//                    break;
-//                }
-//                // to check pause receiving flag value
-//                if (needReceivingPause.get()) {
-//                    // for testing purposes only
-//                    sleepFor(50);
-//                    continue;
-//                }
-//                // getting sent packet if any
-//                final String packet = receivePacket();
-//                if (stopped(receivedCommandPackets)) {
-//                    log("Last packet in receiving packets");
-//                    // last packet is sent stopping packets queue processing leaving the main loop
-//                    break;
-//                } else if (isEmptyString.negate().test(packet)) {
-//                    // received packet is not an empty string
-//                    if (receivedCommandPackets.offer(packet)) {
-//                        // the packet is received and put to the queue
-//                        dispatchEvent("Received command-packet: " + packet);
-//                    } else {
-//                        // failed to put the received command-packet to the queue ¯\_(ツ)_/¯
-//                        dispatchError("Cannot put the received command-packet to the queue. Packet: " + packet);
-//                    }
-//                } else {
-//                    // there is no data to receive waiting for the next packet in 50 millis
-//                    sleepFor(50);
-//                }
-//            } catch (IOException e) {
-//                e.printStackTrace(System.err);
-//                // something went wrong therefore leaving the main loop
-//                dispatchError(e, "Cannot receive the command-packet.");
-//                // marking the transport as broken (the exception caught)
-//                currentUnitState(UnitState.BROKEN);
-//                // leaving the main loop
-//                break;
-//            }
-//        }
-//        // setting up thread is working flag
-//        receivingOnline.getAndSet(false);
-//        // stopping of the packets sending thread as well
-//        if (sendingOnline.get() && cannotStopWorking(sentEventPackets)) {
-//            // marking the whole transport as broken (cannot put last-packet to the send-events queue)
-//            currentUnitState(UnitState.BROKEN);
-//        }
-//        log("Stopped receiving packets");
-//        // cleaning the received-command packets queue
-//        receivedCommandPackets.clear();
-//    }
-//
-//    private void sleepFor(long millis) {
-//        try {
-//            TimeUnit.MILLISECONDS.sleep(millis);
-//            Thread.sleep(millis);
-//        } catch (InterruptedException e) {
-//            Thread.currentThread().interrupt();
-//        }
-//    }
+        public TransportMessagePaket(final byte[] binary) {
+            this.empty = binary == null || binary.length == 0;
+            this.binary = this.empty ? new byte[0] : binary;
+            last = false;
+        }
+
+        public TransportMessagePaket(final String message) {
+            this(message, false);
+        }
+
+        public TransportMessagePaket(final String message, final boolean last) {
+            this.empty = message == null || message.trim().isEmpty();
+            this.last = last;
+            this.binary = this.empty || this.last ? new byte[0] : message.getBytes();
+        }
+
+        /**
+         * <accessor>
+         * To get binary data of message
+         *
+         * @return binary data of message
+         */
+        @Override
+        public byte[] data() {
+            return binary;
+        }
+
+        /**
+         * <accessor>
+         * To check if message is last in the packets stream
+         *
+         * @return true if message is last in the packets stream
+         */
+        @Override
+        public boolean isLast() {
+            return last;
+        }
+
+        /**
+         * <accessor>
+         * To check if message is empty
+         *
+         * @return true if message is empty
+         */
+        @Override
+        public boolean isEmpty() {
+            return empty;
+        }
+    }
 }

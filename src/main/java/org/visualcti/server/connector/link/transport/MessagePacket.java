@@ -61,7 +61,7 @@ public interface MessagePacket {
 
         @Override
         public boolean isLast() {
-            return true;
+            return false;
         }
 
         @Override
@@ -119,6 +119,18 @@ public interface MessagePacket {
          * @see MessagePacket
          */
         default MessagePacket buildFor(byte[] packet) {
+            return MessagePacket.EMPTY;
+        }
+
+        /**
+         * <builder>
+         * To build or get the last message packet
+         *
+         * @return the last message packet instance
+         * @see MessagePacket
+         * @see MessagePacket#isLast()
+         */
+        default MessagePacket buildLastPacket() {
             return MessagePacket.EMPTY;
         }
     }

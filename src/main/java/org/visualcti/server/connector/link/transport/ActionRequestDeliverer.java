@@ -123,11 +123,10 @@ public interface ActionRequestDeliverer extends UnitMessageDeliverer, TransportP
      * Taking the delivered packet
      *
      * @return packet of the request as binary delivered from the connected client or null if there is no any received packet
-     * @throws IOException if the packet cannot be prepared for the data exchange
      * @see MessagePacket
      * @see #receive()
      */
-    default MessagePacket takeReceivedPacket() throws IOException {
+    default MessagePacket takeReceivedPacket() {
         return null;
     }
 
@@ -189,8 +188,9 @@ public interface ActionRequestDeliverer extends UnitMessageDeliverer, TransportP
                 if (rawPacket == null) {
                     // there is no received data so waiting for 50 millis before the next packet getting try
                     sleepFor(50);
-                } else {
-                    // transferring the packet for further receiving by receive() method
+                } else if (isOnline()) {
+                    // if transport is online then transferring the received packet
+                    // for further receiving by receive() method
                     forReceiverPacket(buildFor(rawPacket));
                 }
             } catch (IOException e) {
@@ -213,10 +213,13 @@ public interface ActionRequestDeliverer extends UnitMessageDeliverer, TransportP
      * Requesting stop packets' delivery for the transport's sender
      */
     default void stopDeliveringTo() {
-        // putting empty MessagePacket for sender
-        forSenderPacket(MessagePacket.EMPTY);
-        // stopping of the packets sending process as well
-        setSenderState(STOPPING);
+        // putting last MessagePacket for sender
+        forSenderPacket(buildLastPacket());
+        // checking if the sender is working
+        if (getSenderState() == ONLINE) {
+            // initialize stopping of the packets sending process because it's working
+            setSenderState(STOPPING);
+        }
     }
 
     /**
