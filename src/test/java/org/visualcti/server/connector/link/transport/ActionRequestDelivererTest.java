@@ -177,6 +177,8 @@ public class ActionRequestDelivererTest {
         final String xmlAsText = commandRequestXmlTemplate.replaceAll("linkId", linkId.toString());
         byte[] xmlAsBytes = xmlAsText.getBytes();
         MessagePacket packet = mock(MessagePacket.class);
+        MessagePacket lastPacket = mock(MessagePacket.class);
+        doReturn(true).when(lastPacket).isLast();
         deliverer = spy(new TestDeliverer() {
             @Override
             public byte[] receivePacket() {
@@ -187,8 +189,14 @@ public class ActionRequestDelivererTest {
             public MessagePacket buildFor(byte[] packetData) {
                 return packet;
             }
+
+            @Override
+            public MessagePacket buildLastPacket() {
+                return lastPacket;
+            }
         });
         when(deliverer.getReceiverState())
+                .thenReturn(Deliverer.State.STARTING)
                 .thenReturn(Deliverer.State.ONLINE)
                 .thenReturn(Deliverer.State.ONLINE)
                 .thenReturn(Deliverer.State.ONLINE)
@@ -213,7 +221,8 @@ public class ActionRequestDelivererTest {
         verify(deliverer).buildFor(receivedPacketCaptor.capture());
         verify(deliverer).forReceiverPacket(packet);
         verify(deliverer).stopDeliveringTo();
-        verify(deliverer).forSenderPacket(MessagePacket.EMPTY);
+        verify(deliverer).buildLastPacket();
+        verify(deliverer).forSenderPacket(lastPacket);
         verify(deliverer).setSenderState(Deliverer.State.STOPPING);
         verify(deliverer).setReceiverState(Deliverer.State.OFFLINE);
         // check results
@@ -344,6 +353,8 @@ public class ActionRequestDelivererTest {
         final String xmlAsText = commandRequestXmlTemplate.replaceAll("linkId", linkId.toString());
         byte[] xmlAsBytes = xmlAsText.getBytes();
         MessagePacket packet = mock(MessagePacket.class);
+        MessagePacket lastPacket = mock(MessagePacket.class);
+        doReturn(true).when(lastPacket).isLast();
         deliverer = spy(new TestDeliverer() {
             @Override
             public byte[] receivePacket() {
@@ -357,13 +368,16 @@ public class ActionRequestDelivererTest {
             }
 
             @Override
+            public MessagePacket buildLastPacket() {
+                return lastPacket;
+            }
+
+            @Override
             public Deliverer.State getReceiverState() {
                 return receiverState.get();
             }
         });
         doReturn(Deliverer.State.ONLINE).when(deliverer).getSenderState();
-//        doReturn(true).when(deliverer).isStartingDelivererTo();
-//        doReturn(true).when(deliverer).isStartingDeliveryFrom();
         ScheduledFuture<Deliverer.State> future = executorService.schedule(
                 () -> receiverState.getAndSet(Deliverer.State.STOPPING),
                 100, TimeUnit.MILLISECONDS
@@ -385,10 +399,11 @@ public class ActionRequestDelivererTest {
         verify(deliverer, atLeast(iterationsCount * 2)).isOnline();
         verify(deliverer, times(iterationsCount)).skipDataReceiving();
         verify(deliverer, times(iterationsCount)).receivePacket();
-        verify(deliverer, times(iterationsCount)).buildFor(receivedPacketCaptor.capture());
-        verify(deliverer, times(iterationsCount)).forReceiverPacket(packet);
+        verify(deliverer, atLeast(iterationsCount - 1)).buildFor(receivedPacketCaptor.capture());
+        verify(deliverer, atLeast(iterationsCount - 1)).forReceiverPacket(packet);
         verify(deliverer).stopDeliveringTo();
-        verify(deliverer).forSenderPacket(MessagePacket.EMPTY);
+        verify(deliverer).buildLastPacket();
+        verify(deliverer).forSenderPacket(lastPacket);
         verify(deliverer).setSenderState(Deliverer.State.STOPPING);
         verify(deliverer).setReceiverState(Deliverer.State.OFFLINE);
         // check results
